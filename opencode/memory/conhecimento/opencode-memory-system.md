@@ -77,7 +77,7 @@ Layout local (máquina de trabalho):
 
 - **Prefixos das regras:** `p-` nas **pessoais** (público), `w-` nas de **trabalho**
   (privado) — evita colisão de número entre os dois buckets.
-- **`opencode.json`:** `instructions: ["~/.config/opencode/rules/*/*.md"]`.
+- **`opencode.json`:** `instructions: ["~/.config/opencode/rules/*/*.md"]` (o porquê e o valor exato: ver `opencode-instructions-setup.md`).
 - **Máquina pessoal:** só o `~/.dotfiles` → `rules/personal/` + `memory/personal/`.
   Setup completo sem o privado. Glob que não casa é **ignorado** (docs), então o
   **mesmo `opencode.json` serve nas duas máquinas** (o que é por máquina é o resto:
@@ -134,6 +134,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 
 ## Futuro (a fazer)
 - **Registrar o trabalho em andamento** para poder perguntar *"Onde paramos?"* e o agente saber onde o Dalton estava na **última sessão**. Rascunho: um `memory/current/` (ou um `memory/current.md`) com a **frente ativa** (o card em foco, o **passo atual**, o **próximo passo**, o último commit/PR) — atualizado ao longo da sessão e lido **só** quando ele perguntar.
+- **Planos para tarefas avulsas (não-card):** hoje um plano é sempre `memory/work/plans/card/<CARD-KEY>/` — preso a um card do Jira. Falta acomodar **planos do que não é card** (um projeto pessoal, um estudo, um experimento). Questões em aberto: **onde moram** (bucket `personal/`? um `plans/<slug>/` sem o nível `card/`?), **como fica o frontmatter** (o `cards:` vazio? um `slug`?), e o que muda no `AGENTS.md` (hoje diz "planos só existem no `work/`") e na hierarquia (hoje `parent = <CARD-KEY>`). O nome da pasta deixa de ser necessariamente um CARD-KEY.
 - **Revisar as pastas `memory/` antigas** (resquício do Claude Code, fora deste acervo) — podem ter planos e conhecimentos importantes. A lista está no doc de acervo (privado).
 
 ## Histórico
