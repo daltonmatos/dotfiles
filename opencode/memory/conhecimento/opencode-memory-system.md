@@ -2,6 +2,7 @@
 name: opencode-memory-system
 description: Como funciona a memória do Dalton no opencode — memory/{personal,work}/{conhecimento,plans}/, frontmatter, regras de ler/criar/atualizar/sincronizar o plano com o card do Jira; e o versionamento em dois dotfiles (público × privado, buckets personal/work).
 type: knowledge
+visibility: public
 repos: []
 cards: []
 tags: [opencode, memoria, agents, planos, conhecimento, meta, processo, dotfiles, publico-privado]
@@ -21,7 +22,26 @@ Cada bucket tem os **2 lugares** (a convenção é a mesma dentro de cada um):
 - `conhecimento/*.md` — **memórias globais** (receitas/achados transversais, sem dono de card).
 - `plans/card/<CARD-KEY>/plan.md` — o **plano de execução** de cada card (1 pasta por card).
 
-Tudo com **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `cards`, `repos`, `tags`, `updated`.
+Tudo com **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `visibility`, `cards`, `repos`, `tags`, `updated`.
+
+## `visibility` (público × privado)
+Campo do frontmatter que **declara a intenção** de um conhecimento. O **bucket manda** —
+é o repo (o symlink) que decide o que é publicado — mas o campo permite marcar uma
+intenção diferente:
+
+| Bucket | `visibility` | Significado |
+|---|---|---|
+| `personal/` | `public` | normal (o esperado) |
+| `personal/` | `private` | ⚠️ **alerta** — privado no repo público |
+| `work/` | `private` | normal (o esperado) |
+| `work/` | `public` | 📤 **fila de promoção** — genérico, pode ir pro público |
+
+- **Na criação**, o agente **pergunta ao Dalton** quando houver dúvida entre público e
+  privado — a resposta decide o **bucket** e o campo (então o campo nasce igual ao path).
+- **Divergência** (campo ≠ bucket) é sempre **intenção de mover**, nunca autorização pra
+  publicar. Um `grep -rl 'visibility: public' memory/work/conhecimento/` é a fila de
+  promoção.
+- A checagem é por **convenção** (sem hook): o agente aplica ao criar/atualizar.
 
 ## Versionamento — público × privado
 Dois repos dotfiles com **estrutura idêntica**; a visibilidade fica **no symlink local**,

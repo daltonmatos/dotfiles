@@ -64,11 +64,23 @@ buckets: `personal/` (público) e `work/` (privado — onde vive o acervo de tra
 
 - **Plano de card:** ao começar a trabalhar num card, crie `memory/work/plans/card/<CARD-KEY>/plan.md` (`<CARD-KEY>` = a chave do Jira). Puxe o contexto do card (Jira) e escreva: objetivo, impedimentos, tarefas, links. Enquanto o card estiver aberto, **atualize esse mesmo arquivo** (não crie outro).
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `plan.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
-- **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{work,personal}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. Se já houver um sobre o tema, **atualize** em vez de duplicar.
+- **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{work,personal}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
-- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD).
+- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `visibility` (ver abaixo), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD).
 - **Na dúvida** entre *card-tied* (plano) e *conhecimento*: **pergunte** ao Dalton antes de criar.
 - Ao **criar/atualizar**, mostre o **path** e o **conteúdo** ao Dalton (pra ele conferir).
+
+### `visibility` (público × privado)
+Campo do frontmatter que **declara a intenção** de um conhecimento. O **bucket manda** (é
+o repo que decide o que é publicado), mas o campo permite marcar uma intenção diferente:
+
+- `personal/` + `public` e `work/` + `private` → o normal.
+- `work/` + `public` → 📤 **fila de promoção**: é genérico, pode ir pro público.
+- `personal/` + `private` → ⚠️ **alerta**: algo privado no repo público.
+
+Ao criar um conhecimento, **na dúvida, pergunte ao Dalton** — a resposta decide o bucket
+**e** o campo. Divergência (campo ≠ bucket) é sempre **intenção de mover**, nunca uma
+autorização pra publicar.
 
 ### Card × plano (sincronizar)
 
