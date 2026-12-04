@@ -108,6 +108,25 @@ fica só o **porquê**:
 - **Nada é injetado automaticamente** — só o **índice** (no `AGENTS.md`) entra no contexto; o conteúdo é lido **sob demanda**.
 - **Busca barata:** `ls`/`glob` em `memory/*/plans/card/` (os nomes das pastas = os CARD-KEYs) e `grep` no frontmatter em `memory/*/conhecimento/`.
 
+## Onde mexer (manutenção deste sistema)
+Quando for melhorar o memory system, o alvo depende do **tipo** de mudança:
+
+> **Muda o que o agente DEVE FAZER** → `AGENTS.md` (normativo, injetado).
+> **Muda o PORQUÊ / o desenho / a história** → **este doc** (descritivo, sob demanda).
+> **É regra de um tema específico** → o arquivo em `rules/{personal,work}/` (o `AGENTS.md` só indexa).
+
+| Melhoria | Onde mexe |
+|---|---|
+| Nova regra de um tema ("sempre rodar X antes de Y") | `rules/personal/p-NN-<tema>.md` **+ 1 linha** no índice do `AGENTS.md` |
+| Mudar o **comportamento** da memória (perguntar antes de criar, `visibility` obrigatório) | `AGENTS.md` (seção `Memórias`) |
+| Mudar a **estrutura/layout** (novo bucket, renomear `personal/`, mudar o glob) | **este doc** + `AGENTS.md` (caminhos) + `opencode.json` (glob) + os dois `install.conf.yaml` |
+| Novo **campo** no frontmatter | `AGENTS.md` (a lista) + **este doc** (a explicação) |
+| Documentar o **porquê**, histórico, achados | **este doc** |
+| Implementar o **"Onde paramos?"** | `AGENTS.md` (regra) + **este doc** (desenho) + um arquivo novo em `memory/` |
+
+**A disciplina que evita a "quebra":** quando a mudança toca os dois, o **enunciado
+normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete a regra.
+
 ## Por que assim
 - **Independe do path do código** — fim do resquício do Claude Code (que era por projeto, `~/.claude/projects/<path>/memory`).
 - **Consultável de qualquer sessão**, sem **engordar** o contexto (nada é injetado; busca-se quando precisa).
