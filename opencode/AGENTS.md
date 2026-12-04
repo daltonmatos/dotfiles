@@ -21,10 +21,10 @@ perguntar. → detalhe em `rules/01-review-antes-de-commitar.md`.
 - `06-verificacao.md` — API/CLI do Temporal; `curl --max-time`; nunca `until`.
 - `07-respostas.md` — pt-BR, fatos com `arquivo:linha`, dizer worktree/branch.
 - `08-jira-subtarefas.md` — subtarefas no Jira (criar enxuto, herdar do pai, sessão do MCP expira).
-- `12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
 - `09-fluxo-commits-e2e-pr.md` — ordem de entrega: commits → E2E locais → PR (o PR nasce com os resultados dos E2E).
 - `10-instalacoes.md` — instalações (global/local) **só com OK**: dizer o que falta, por quê, o comando exato e o impacto; preferir o que já existe.
 - `11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); não há editar/apagar; rascunho + OK antes de enviar.
+- `12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
 
 ## Memórias (NÃO ler automaticamente)
 
