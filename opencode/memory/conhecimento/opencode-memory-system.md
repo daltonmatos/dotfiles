@@ -22,12 +22,12 @@ Cada bucket tem os **2 lugares** (a convenção é a mesma dentro de cada um):
 - `conhecimento/*.md` — **memórias globais** (receitas/achados transversais, sem dono de card).
 - `plans/card/<CARD-KEY>/plan.md` — o **plano de execução** de cada card (1 pasta por card).
 
-Tudo com **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `visibility`, `cards`, `repos`, `tags`, `updated`.
+Tudo com **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `cards`, `repos`, `tags`, `updated` — e, **só nos conhecimentos**, `visibility`.
 
 ## `visibility` (público × privado)
-Campo do frontmatter que **declara a intenção** de um conhecimento. O **bucket manda** —
-é o repo (o symlink) que decide o que é publicado — mas o campo permite marcar uma
-intenção diferente:
+Campo do frontmatter que **declara a intenção** de um **conhecimento**. **Planos não têm**
+esse campo (são sempre do `work/`). O **bucket manda** — é o repo (o symlink) que decide o
+que é publicado — mas o campo permite marcar uma intenção diferente:
 
 | Bucket | `visibility` | Significado |
 |---|---|---|
@@ -102,17 +102,11 @@ Layout local (máquina de trabalho):
 - **Sanitização:** o bucket `personal/` é limpo antes de virar público — sem nomes
   internos de sistemas, chaves de projeto nem identificadores de conta.
 
-## Como o agente usa (a regra vive no `AGENTS.md`)
+## Como o agente usa
+**As regras operacionais vivem no `AGENTS.md`** (ele é injetado em toda sessão) — aqui
+fica só o **porquê**:
 - **Nada é injetado automaticamente** — só o **índice** (no `AGENTS.md`) entra no contexto; o conteúdo é lido **sob demanda**.
-- **Ler barato:** `ls`/`glob` em `memory/*/plans/card/` (os **nomes das pastas = os CARD-KEYs**); `grep` no **frontmatter** em `memory/*/conhecimento/`.
-- **Criar/atualizar:** plano ao começar um card (e **atualiza o mesmo** enquanto ele estiver aberto); conhecimento p/ achado **transversal** (não duplica). **Na dúvida** entre card-tied e conhecimento → **perguntar**.
-- **Sincronizar card × plano:** o **plano** é a **fonte da verdade**; o **card** é a **vista do time**. O plano tem **2 partes** (team-facing no topo; interna no fim). **Sob pedido**, a descrição do card fica **igual à parte team-facing** (não um resumo).
-
-## Hierarquia (Pai × `cards:`)
-- **Regra:** o plano de um sub-card registra `**Pai:** <KEY>` (1ª linha do corpo, logo após o frontmatter) **e** `cards: [<sub>, <pai>]`. Assim `grep 'cards:.*<pai>'` acha o pai e os filhos.
-- **Aplicado em todos os `.md` da pasta do card** (o `plan.md` e os anexos), não só no `plan.md`.
-- ⚠️ **Gap conhecido (e aceito):** o frontmatter só guarda o **pai direto** — não dá pra enumerar todos os filhos pela memória (só os diretos, e só os que **têm plano**).
-- **Regra:** **hierarquia** (quem é filho de quem, "o que falta") → a fonte é o **Jira** (`parent = <KEY>`); a memória só responde **"o que temos"**. Não duplicar a árvore no frontmatter (envelhece).
+- **Busca barata:** `ls`/`glob` em `memory/*/plans/card/` (os nomes das pastas = os CARD-KEYs) e `grep` no frontmatter em `memory/*/conhecimento/`.
 
 ## Por que assim
 - **Independe do path do código** — fim do resquício do Claude Code (que era por projeto, `~/.claude/projects/<path>/memory`).

@@ -1,8 +1,11 @@
 # Regras do Dalton — índice
 
-> Regras em `~/.config/opencode/rules/`, em dois buckets: `personal/` (público) e
-> `work/` (privado). O opencode carrega via `opencode.json` → `instructions`
-> (`rules/*/*.md`). Abaixo, o essencial + os ponteiros.
+> Regras em `~/.config/opencode/rules/`, em dois buckets: `personal/` (público) e `work/`
+> (privado). O opencode carrega via `opencode.json` → `instructions` (`rules/*/*.md`).
+> **`personal/` é publicado** (porta de mão única) — na dúvida, `work/`.
+>
+> O **detalhe do sistema** (os dois repos, versionamento, `visibility`, hierarquia) está
+> no conhecimento `opencode-memory-system`, em `memory/personal/conhecimento/`.
 
 ## A REGRA (a mais importante): review do Dalton antes de commitar
 
@@ -11,7 +14,7 @@ do Dalton **depois** de ele revisar a mudança no editor. Mostrar o diff/plano e
 "confirma" **NÃO é** esse OK; nem um "siga" anterior (o "siga" cobre a direção, não o
 commit). Deixar no working tree, informar worktree/branch, dizer o resultado de
 build/testes e **PARAR**. Vale igual para texto externo (PR/Jira/Slack). Na dúvida,
-perguntar. → detalhe em `rules/p-01-review-antes-de-commitar.md`.
+perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 
 ## Demais regras (detalhe em `rules/personal/`)
 
@@ -27,60 +30,40 @@ perguntar. → detalhe em `rules/p-01-review-antes-de-commitar.md`.
 - `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); não há editar/apagar; rascunho + OK antes de enviar.
 - `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
 
-## Layout: dois repos (público × privado)
-O `~/.config/opencode/` é montado por **dois repos dotfiles** de **mesma estrutura**,
-cada um linkado pelo seu próprio `install.conf.yaml` (dotbot):
-
-- `~/.dotfiles` (**público**) → linka `AGENTS.md`, `rules/personal`, `memory/personal`.
-- `~/.dotfiles-work` (**privado**) → linka `rules/work`, `memory/work`.
-
-- **Regra de visibilidade:** `personal/` **é publicado** (porta de mão única); o que
-  citar trabalho vai pro `work/`. Na dúvida, `work/`.
-- **Os repos não se citam** — a máquina pessoal tem só o público e continua funcionando
-  (glob que não casa é ignorado).
+**Ao criar uma regra nova:** prefixo `p-` nas **pessoais** (bucket `personal/`, público) e
+`w-` nas de **trabalho** (bucket `work/`, privado) — evita colisão de número entre os dois.
 
 ## Memórias (NÃO ler automaticamente)
 
 Planos de cards e conhecimentos globais ficam em `~/.config/opencode/memory/`, em dois
-buckets: `personal/` (público) e `work/` (privado — onde vive o acervo de trabalho):
+buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `work/`.**
 
-- `memory/work/plans/card/<CARD-KEY>/` — o **plano de execução** de cada card (1 pasta por card; ex.: `PROJ-123/plan.md`).
-- `memory/{personal,work}/conhecimento/*.md` — **memórias globais** (receitas/achados transversais, sem dono de card).
+> **Ao criar/atualizar um conhecimento** — ou ao mexer na **estrutura/convenção** da memória
+> — **leia antes** o doc do sistema (`memory/personal/conhecimento/opencode-memory-system.md`):
+> é onde estão o porquê e as convenções (buckets, `visibility`). **Plano não precisa** — as
+> regras dele estão aqui embaixo.
 
 > **Não leia esses arquivos no início da sessão.** Leia-os **só** quando o usuário pedir algo ligado a um card/tema específico (ex.: "o plano do PROJ-123", "como faço o auth do serviço X em staging").
 >
 > Para **localizar barato** (sem engordar o contexto), **não** faça `read` em vários arquivos "pra ver":
 > - **Listar os cards com plano** → `ls`/`glob` em `memory/*/plans/card/`: **os nomes das pastas são os CARD-KEYs** (não leia os `plan.md`).
 > - **Card em foco** → vá **direto** no path `memory/*/plans/card/<CARD-KEY>/` e leia o `plan.md`.
-> - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
-> - Todo arquivo tem frontmatter: `name`, `description`, `type` (`plan`|`knowledge`), `cards`, `repos`, `tags`, `updated`.
+> - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`, `visibility:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
 
 ### Hierarquia × memória
 
-- Para **quem é filho de quem** (a árvore do épico, "o que falta"), a fonte é o **Jira** — `searchJiraIssuesUsingJql` com `parent = <KEY>`. A memória **não** enumera filhos.
-- `grep 'cards:.*<KEY>'` responde **"o que temos sobre esse card/épico"** — e só conhece os cards que **têm plano** (os sem plano não aparecem). Não confunda com a árvore do Jira: a memória é um **cache do que a gente trabalhou**, não um espelho da hierarquia.
+- Para **quem é filho de quem** (a árvore do épico, "o que falta"), a fonte é o **Jira** (busca por `parent = <CARD-KEY>`). A memória **não** enumera filhos — **sem acesso ao Jira na sessão, avise**, não invente a árvore.
+- `grep 'cards:.*<CARD-KEY>'` responde **"o que temos sobre esse card/épico"** — e só conhece os cards que **têm plano** (os sem plano não aparecem).
 
 ### Criar / atualizar
 
 - **Plano de card:** ao começar a trabalhar num card, crie `memory/work/plans/card/<CARD-KEY>/plan.md` (`<CARD-KEY>` = a chave do Jira). Puxe o contexto do card (Jira) e escreva: objetivo, impedimentos, tarefas, links. Enquanto o card estiver aberto, **atualize esse mesmo arquivo** (não crie outro).
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `plan.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
-- **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{work,personal}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
+- **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
-- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `visibility` (ver abaixo), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD).
+- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**, o campo declara a intenção).
 - **Na dúvida** entre *card-tied* (plano) e *conhecimento*: **pergunte** ao Dalton antes de criar.
 - Ao **criar/atualizar**, mostre o **path** e o **conteúdo** ao Dalton (pra ele conferir).
-
-### `visibility` (público × privado)
-Campo do frontmatter que **declara a intenção** de um conhecimento. O **bucket manda** (é
-o repo que decide o que é publicado), mas o campo permite marcar uma intenção diferente:
-
-- `personal/` + `public` e `work/` + `private` → o normal.
-- `work/` + `public` → 📤 **fila de promoção**: é genérico, pode ir pro público.
-- `personal/` + `private` → ⚠️ **alerta**: algo privado no repo público.
-
-Ao criar um conhecimento, **na dúvida, pergunte ao Dalton** — a resposta decide o bucket
-**e** o campo. Divergência (campo ≠ bucket) é sempre **intenção de mover**, nunca uma
-autorização pra publicar.
 
 ### Card × plano (sincronizar)
 
