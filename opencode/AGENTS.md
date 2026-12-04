@@ -32,6 +32,9 @@ perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 
 **Ao criar uma regra nova:** prefixo `p-` nas **pessoais** (bucket `personal/`, público) e
 `w-` nas de **trabalho** (bucket `work/`, privado) — evita colisão de número entre os dois.
+O **H1** do arquivo e as **referências** entre regras usam esse key: `# p-07. Respostas`,
+`# w-09. …`; cite outra regra como `(p-01)`, `(w-09)` — **nunca "regra N"** (o número colide
+entre os buckets: há um `# 8` e um `# 9` em cada lado).
 
 ## Memórias (NÃO ler automaticamente)
 

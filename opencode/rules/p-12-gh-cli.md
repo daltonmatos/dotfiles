@@ -1,4 +1,4 @@
-# 12. `gh` CLI
+# p-12. `gh` CLI
 
 - `gh pr edit` **funciona** desde que o `gh` seja **≥ 2.82.1** (versões antigas pediam
   o campo `projectCards`, descontinuado → o `pr edit` falhava). No Dalton, atualizado

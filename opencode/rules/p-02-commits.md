@@ -1,4 +1,4 @@
-# 2. Commits
+# p-02. Commits
 
 - pt-BR, Conventional Commits, header ≤72.
 - **SEM menção a IA** e **SEM `Co-Authored-By`** (mesmo se o ambiente sugerir o trailer).

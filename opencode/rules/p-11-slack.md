@@ -1,4 +1,4 @@
-# 11. Slack (via MCP)
+# p-11. Slack (via MCP)
 
 - **A entrada da tool é Markdown, convertida pro mrkdwn do Slack.** Então:
   - `**negrito**` (markdown) → `*negrito*` (Slack) = negrito
@@ -19,4 +19,4 @@
 - **Resposta dentro de uma thread existente NÃO leva título** — vai só o corpo.
 - **Não há tool de editar/apagar mensagem** no MCP (só ler/buscar/enviar/agendar/
   rascunho/reagir/canvas). O que é enviado **fica** → revisar antes de postar.
-- Sempre **mostrar o rascunho e esperar o OK** antes de enviar (mesma regra 1).
+- Sempre **mostrar o rascunho e esperar o OK** antes de enviar (mesma p-01).

@@ -1,4 +1,4 @@
-# 3. Comentários de código em português
+# p-03. Comentários de código em português
 
 - SEMPRE em português (código, doc comments, comentários de teste). Identificadores
   seguem em inglês.

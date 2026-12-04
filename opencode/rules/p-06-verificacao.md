@@ -1,4 +1,4 @@
-# 6. Verificação
+# p-06. Verificação
 
 - Resultado de workflow do Temporal: pela **API/CLI** (fonte da verdade), não por log
   de shell.

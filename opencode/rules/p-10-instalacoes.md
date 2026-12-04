@@ -1,4 +1,4 @@
-# 10. Instalações — nunca sem OK
+# p-10. Instalações — nunca sem OK
 
 - **NUNCA** instalar pacote/binário — global ou local — sem **avisar antes, explicar
   por quê e pedir o OK explícito**. Vale para `npm i -g`, `pip install`, `go install`,

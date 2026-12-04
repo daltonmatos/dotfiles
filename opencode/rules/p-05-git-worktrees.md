@@ -1,4 +1,4 @@
-# 5. Git worktrees
+# p-05. Git worktrees
 
 - Trabalhar em **worktrees**, não no checkout principal (que roda Docker/e2e).
 - Layout: `<repo>/main` (principal) + `<repo>/pr<N>` (uma por PR).

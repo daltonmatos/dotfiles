@@ -1,4 +1,4 @@
-# 1. Review do Dalton ANTES de qualquer coisa sair da máquina (a mais importante)
+# p-01. Review do Dalton ANTES de qualquer coisa sair da máquina (a mais importante)
 
 - **NUNCA** rodar `git commit`, `git push`, `gh pr create` ou `gh pr edit` sem o OK
   explícito do Dalton **depois** de ele ter revisado a mudança no editor dele.
