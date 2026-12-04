@@ -61,7 +61,7 @@ buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `wo
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `plan.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
 - **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
-- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**, o campo declara a intenção).
+- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**).
 - **Na dúvida** entre *card-tied* (plano) e *conhecimento*: **pergunte** ao Dalton antes de criar.
 - Ao **criar/atualizar**, mostre o **path** e o **conteúdo** ao Dalton (pra ele conferir).
 

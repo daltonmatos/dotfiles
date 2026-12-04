@@ -25,23 +25,21 @@ Cada bucket tem os **2 lugares** (a convenção é a mesma dentro de cada um):
 Tudo com **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `cards`, `repos`, `tags`, `updated` — e, **só nos conhecimentos**, `visibility`.
 
 ## `visibility` (público × privado)
-Campo do frontmatter que **declara a intenção** de um **conhecimento**. **Planos não têm**
-esse campo (são sempre do `work/`). O **bucket manda** — é o repo (o symlink) que decide o
-que é publicado — mas o campo permite marcar uma intenção diferente:
+Campo do frontmatter que registra a **intenção** de um conhecimento. O **bucket manda** —
+é o repo (o symlink) que decide o que é publicado — e o campo só diz se aquele
+conhecimento **pretende** morar do outro lado.
 
-| Bucket | `visibility` | Significado |
-|---|---|---|
-| `personal/` | `public` | normal (o esperado) |
-| `personal/` | `private` | ⚠️ **alerta** — privado no repo público |
-| `work/` | `private` | normal (o esperado) |
-| `work/` | `public` | 📤 **fila de promoção** — genérico, pode ir pro público |
+Ele existe pra permitir marcar um genérico que **ainda** está no `work/` sem precisar
+movê-lo — a **fila de promoção**:
 
-- **Na criação**, o agente **pergunta ao Dalton** quando houver dúvida entre público e
-  privado — a resposta decide o **bucket** e o campo (então o campo nasce igual ao path).
-- **Divergência** (campo ≠ bucket) é sempre **intenção de mover**, nunca autorização pra
-  publicar. Um `grep -rl 'visibility: public' memory/work/conhecimento/` é a fila de
-  promoção.
-- A checagem é por **convenção** (sem hook): o agente aplica ao criar/atualizar.
+```sh
+grep -rl 'visibility: public' memory/work/conhecimento/
+```
+
+No sentido oposto, um `personal/` com `private` seria um **alerta** (privado no repo
+público). A checagem é por **convenção** (sem hook).
+
+> **A regra** (os valores e o que fazer na criação) vive no `AGENTS.md`; aqui fica o porquê.
 
 ## Versionamento — público × privado
 Dois repos dotfiles com **estrutura idêntica**; a visibilidade fica **no symlink local**,
