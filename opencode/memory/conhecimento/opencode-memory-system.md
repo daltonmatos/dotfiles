@@ -74,7 +74,9 @@ Layout local (máquina de trabalho):
 ```
 
 - **Prefixos das regras:** `p-` nas **pessoais** (público), `w-` nas de **trabalho**
-  (privado) — evita colisão de número entre os dois buckets.
+  (privado). A numeração é **independente por bucket** (cada um começa em `01`), então o
+  que identifica uma regra é o **key** (`p-01`, `w-02`) — e é ele que o `H1` e as
+  referências usam (norma no `AGENTS.md`).
 - **`opencode.json`:** `instructions: ["~/.config/opencode/rules/*/*.md"]` (o porquê e o valor exato: ver `opencode-instructions-setup.md`).
 - **Máquina pessoal:** só o `~/.dotfiles` → `rules/personal/` + `memory/personal/`.
   Setup completo sem o privado. Glob que não casa é **ignorado** (docs), então o
@@ -138,6 +140,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 ## Histórico
 - **2026-11-30 — migração do acervo:** o acervo antigo (Claude Code, por projeto) foi **copiado** pra cá: 24 planos + 13 conhecimentos, com frontmatter novo; as pastas originais foram arquivadas (`.tar.gz` em `~/Documents/`) e aposentadas. Ficaram de fora as `feedback_*`/`MEMORY.md` (viraram regras/índices) e os arquivos efêmeros.
 - **2026-12-04 — dois repos + buckets `personal/work`:** `AGENTS.md` + regras sanitizadas no público (`a2637b1`, `1444baf`, `f365259`); layout migrado (`0c51661`).
+- **2026-12-04 — key como identidade das regras:** o `H1` e as referências passaram a usar o key (`# p-NN.` / `# w-NN.`; cita-se `(p-01)`, `(w-02)`), nunca "regra N"; as regras de trabalho foram renumeradas pra começar em `01` (`w-01`/`w-02`).
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
 
 ## Retomar / descobrir a sessão (backup)

@@ -31,10 +31,11 @@ perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 - `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
 
 **Ao criar uma regra nova:** prefixo `p-` nas **pessoais** (bucket `personal/`, público) e
-`w-` nas de **trabalho** (bucket `work/`, privado) — evita colisão de número entre os dois.
+`w-` nas de **trabalho** (bucket `work/`, privado). A numeração é **independente por bucket**
+(cada um começa em `01`), então o que identifica a regra é o **key** (`p-01`, `w-02`).
 O **H1** do arquivo e as **referências** entre regras usam esse key: `# p-07. Respostas`,
-`# w-02. …`; cite outra regra como `(p-01)`, `(w-02)` — **nunca "regra N"** (o número colide
-entre os buckets: há um `# 8` e um `# 9` em cada lado).
+`# w-02. …`; cite outra regra como `(p-01)`, `(w-02)` — **nunca "regra N"** (o número
+sozinho colide entre os buckets: `p-01` e `w-01` são regras diferentes).
 
 ## Memórias (NÃO ler automaticamente)
 
