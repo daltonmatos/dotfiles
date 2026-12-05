@@ -76,3 +76,11 @@ buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `wo
 - Quando o Dalton pedir *"atualize o card com o plano local"*, a **descrição do card** deve ficar **igual à parte team-facing do plano** (substituindo o que estava) — **não** um resumo.
 - A parte **interna** fica **só no plano**; **nunca** vai pro card.
 - Toda mudança relevante entra **primeiro no plano**; o card só é atualizado **sob pedido**. Não invente no card o que não está no plano.
+
+### Frentes ativas (`current.md`) — "o que temos pra fazer?"
+
+Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work/current.md`) com as **frentes ativas** daquele bucket (card/slug, passo atual, próximo passo, último commit/PR). É um **ponteiro**; a fonte da verdade é o `plan.md`.
+
+- Quando o Dalton perguntar **"o que temos pra fazer?" / "onde paramos?" / "o que vem?"**, leia **os dois** `current.md` e liste **todas** as frentes, dizendo de qual bucket veio (pessoal × trabalho). Arquivo ausente = bucket sem frente (ignore).
+- **Mantenha o `current.md` do bucket relevante atualizado** ao longo da sessão: registre a frente ao começar/avançar/bloquear; ao fechar o card, remova a frente.
+- **Sem frontmatter** (não é acervo): só o cabeçalho e a linha `> Atualizado: <data>`.

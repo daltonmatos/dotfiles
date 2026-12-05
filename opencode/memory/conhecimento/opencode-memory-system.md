@@ -17,12 +17,13 @@ updated: 2026-12-04
 - `memory/personal/` — bucket **público** (linkado do repo `~/.dotfiles`).
 - `memory/work/` — bucket **privado** (linkado do repo `~/.dotfiles-work`).
 
-Cada bucket tem os **2 lugares** (a convenção é a mesma dentro de cada um):
+Cada bucket tem os **3 lugares** (a convenção é a mesma dentro de cada um):
 
 - `conhecimento/*.md` — **memórias globais** (receitas/achados transversais, sem dono de card).
 - `plans/card/<CARD-KEY>/plan.md` — o **plano de execução** de cada card (1 pasta por card).
+- `current.md` — as **frentes ativas** daquele bucket (ponteiro pro "onde paramos?"); **não** é acervo.
 
-Tudo com **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `cards`, `repos`, `tags`, `updated` — e, **só nos conhecimentos**, `visibility`.
+`conhecimento/` e `plans/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`), `cards`, `repos`, `tags`, `updated` — e, **só nos conhecimentos**, `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
 
 ## `visibility` (público × privado)
 Campo do frontmatter que registra a **intenção** de um conhecimento. O **bucket manda** —
@@ -107,6 +108,7 @@ Layout local (máquina de trabalho):
 fica só o **porquê**:
 - **Nada é injetado automaticamente** — só o **índice** (no `AGENTS.md`) entra no contexto; o conteúdo é lido **sob demanda**.
 - **Busca barata:** `ls`/`glob` em `memory/*/plans/card/` (os nomes das pastas = os CARD-KEYs) e `grep` no frontmatter em `memory/*/conhecimento/`.
+- **"Onde paramos?"** — lê os **dois** `current.md` (`memory/*/current.md`) e lista as frentes ativas de cada bucket (pessoal × trabalho).
 
 ## Onde mexer (manutenção deste sistema)
 Quando for melhorar o memory system, o alvo depende do **tipo** de mudança:
@@ -122,7 +124,7 @@ Quando for melhorar o memory system, o alvo depende do **tipo** de mudança:
 | Mudar a **estrutura/layout** (novo bucket, renomear `personal/`, mudar o glob) | **este doc** + `AGENTS.md` (caminhos) + `opencode.json` (glob) + os dois `install.conf.yaml` |
 | Novo **campo** no frontmatter | `AGENTS.md` (a lista) + **este doc** (a explicação) |
 | Documentar o **porquê**, histórico, achados | **este doc** |
-| Implementar o **"Onde paramos?"** | `AGENTS.md` (regra) + **este doc** (desenho) + um arquivo novo em `memory/` |
+| Mexer no **`current.md`** (frentes ativas) | `AGENTS.md` (regra) + **este doc** (desenho) + o `current.md` de cada bucket |
 
 **A disciplina que evita a "quebra":** quando a mudança toca os dois, o **enunciado
 normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete a regra.
@@ -133,7 +135,6 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **Buckets por visibilidade** — o mesmo sistema serve a máquina pessoal e a de trabalho, e o que é privado nunca vaza pro público.
 
 ## Futuro (a fazer)
-- **Registrar o trabalho em andamento** para poder perguntar *"Onde paramos?"* e o agente saber onde o Dalton estava na **última sessão**. Rascunho: um `memory/current/` (ou um `memory/current.md`) com a **frente ativa** (o card em foco, o **passo atual**, o **próximo passo**, o último commit/PR) — atualizado ao longo da sessão e lido **só** quando ele perguntar.
 - **Planos para tarefas avulsas (não-card):** hoje um plano é sempre `memory/work/plans/card/<CARD-KEY>/` — preso a um card do Jira. Falta acomodar **planos do que não é card** (um projeto pessoal, um estudo, um experimento). Questões em aberto: **onde moram** (bucket `personal/`? um `plans/<slug>/` sem o nível `card/`?), **como fica o frontmatter** (o `cards:` vazio? um `slug`?), e o que muda no `AGENTS.md` (hoje diz "planos só existem no `work/`") e na hierarquia (hoje `parent = <CARD-KEY>`). O nome da pasta deixa de ser necessariamente um CARD-KEY.
 - **Revisar as pastas `memory/` antigas** (resquício do Claude Code, fora deste acervo) — podem ter planos e conhecimentos importantes. A lista está no doc de acervo (privado).
 
@@ -141,6 +142,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **2026-11-30 — migração do acervo:** o acervo antigo (Claude Code, por projeto) foi **copiado** pra cá: 24 planos + 13 conhecimentos, com frontmatter novo; as pastas originais foram arquivadas (`.tar.gz` em `~/Documents/`) e aposentadas. Ficaram de fora as `feedback_*`/`MEMORY.md` (viraram regras/índices) e os arquivos efêmeros.
 - **2026-12-04 — dois repos + buckets `personal/work`:** `AGENTS.md` + regras sanitizadas no público (`a2637b1`, `1444baf`, `f365259`); layout migrado (`0c51661`).
 - **2026-12-04 — key como identidade das regras:** o `H1` e as referências passaram a usar o key (`# p-NN.` / `# w-NN.`; cita-se `(p-01)`, `(w-02)`), nunca "regra N"; as regras de trabalho foram renumeradas pra começar em `01` (`w-01`/`w-02`).
+- **2026-12-04 — `current.md` (frentes ativas):** cada bucket ganhou um `current.md` com as frentes ativas; o agente lê os **dois** no "o que temos pra fazer?/onde paramos?" e mantém o do bucket relevante atualizado. Fecha o débito "Onde paramos?".
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
 
 ## Retomar / descobrir a sessão (backup)
