@@ -30,6 +30,7 @@ perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 - `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); não há editar/apagar; rascunho + OK antes de enviar.
 - `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
 - `p-13-mcp-indisponivel.md` — avisar (e não inventar) quando faltar um MCP.
+- `p-14-artefatos-da-memoria.md` — artefato citado pela memória não mora no `/tmp`: conhecimento versionado dentro da memória, runtime num dir estável.
 
 **Ao criar uma regra nova:** prefixo `p-` nas **pessoais** (bucket `personal/`, público) e
 `w-` nas de **trabalho** (bucket `work/`, privado). A numeração é **independente por bucket**
@@ -80,6 +81,7 @@ demais podem estar nos dois.
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `plan.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
 - **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
+- **Artefato citado pela memória não mora no `/tmp`** — ver `p-14` (conhecimento versionado dentro da memória; runtime num dir estável do usuário).
 - **Frontmatter obrigatório**: `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`|`idea`|`watch`), `cards` (lista; vazia nos não-card), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos planos não-card e nos watches**, também `status` (planos: `ativo`|`pausado`|`concluido`|`abandonado`; watches: `ativo`|`arquivado`) — plano de card não precisa (o Jira tem). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**). **Só nos watches**, também `kind`, `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**.
   - **Matriz por tipo:** `knowledge` → +`visibility`; `plan` de card → `cards: [<KEY>]`, sem `status`/`visibility`; `plan` de projeto → +`status`, `cards: []`; `idea` → sem `status`/`visibility`, `cards: []`; `watch` → +`kind`/`url`/`last_checked`/`last_seen_ts` (por `kind`)/âncoras do `kind`. Tabela completa: doc do sistema, `## Campos do frontmatter`.
 - **Na dúvida** entre *card-tied* (plano), *projeto*, *ideia*, *watch* e *conhecimento*: **pergunte** ao Dalton antes de criar.

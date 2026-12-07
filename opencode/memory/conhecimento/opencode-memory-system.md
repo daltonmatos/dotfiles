@@ -26,6 +26,8 @@ Cada bucket tem os **lugares** (a convenção é a mesma dentro de cada um):
 - `watches/<slug>.md` — **ponteiro** pra item externo acompanhado (thread do Slack, PR, issue, Jira, página); **1 arquivo** por watch.
 - `current.md` — as **frentes ativas** daquele bucket (ponteiro pro "onde paramos?"); **não** é acervo.
 
+> **Arquivos de apoio** (script, payload, patch) de uma memória vão numa pasta de **mesmo slug ao lado** do `.md` — `conhecimento/<slug>.md` **+** `conhecimento/<slug>/` (o plano de card já tem o container: `plans/card/<KEY>/`). **Só texto, pequeno e não-secreto**: binário, log, captura e backup ficam num **dir estável do usuário** (`~/e2e-<fluxo>/`), fora do repo. Regra: `p-14`.
+
 `conhecimento/`, `plans/`, `ideias/` e `watches/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
 
 ### Campos do frontmatter
@@ -235,6 +237,10 @@ Layout local (máquina de trabalho):
   dependem de glob do opencode.
 - **Sanitização:** o bucket `personal/` é limpo antes de virar público — sem nomes
   internos de sistemas, chaves de projeto nem identificadores de conta.
+- **Artefato citado pela memória NÃO mora no `/tmp`** — `/tmp` é limpo no boot, então o ponteiro
+  vira link quebrado. **Regra completa: `p-14`.** Achado em 2026-12-07: uma receita de E2E **já
+  avisava** ("não usar `/tmp`") e mesmo assim havia ponteiros; e num plano de card os artefatos
+  **já tinham sumido** (schema de payload, scripts de E2E) — o conhecimento se perdeu.
 
 ## Skills (e agentes) versionados
 
@@ -325,7 +331,10 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **Buckets por visibilidade** — o mesmo sistema serve a máquina pessoal e a de trabalho, e o que é privado nunca vaza pro público.
 
 ## Futuro (a fazer)
-- **Migrar `plans/card/` pra arquivo único:** hoje é `plans/card/<CARD-KEY>/plan.md` (pasta com **um** arquivo só) e o destino é `plans/card/<CARD-KEY>.md`, igual a `plans/projeto/`. Fecha a assimetria "card = pasta, projeto = arquivo" e deixa o lookup num glob só (`plans/*/*.md`). É mecânico (`mv`), sem mudar conteúdo; **falta nos dois buckets** (no `work/` há planos de card antigos).
+- **Migrar `plans/card/` pra `<CARD-KEY>.md` + `<CARD-KEY>/`:** hoje é `plans/card/<CARD-KEY>/plan.md`. O motivo original — "pasta com **um** arquivo só" — **caducou**: a pasta ganhou função com a `p-14` (é o container dos artefatos). Mas a **assimetria** ficou *pior*: a `p-14` padronizou `<slug>.md` **+** `<slug>/` para conhecimento/ideia/watch/projeto, então o card virou a **única exceção** — e a `p-14` carrega um caso especial só pra ele. Padronizar fecha isso e deixa **um idioma só de lookup**: *o nome do arquivo é o slug/KEY* (hoje, nos cards, é o nome da **pasta**), e `glob plans/*/*.md` acha todos os planos (card + projeto) de uma vez.
+  - **Destino:** `plans/card/<CARD-KEY>.md` (entrada) **+** `plans/card/<CARD-KEY>/` (artefatos, quando houver). O `plan.md` deixa de existir.
+  - **Custo:** mecânico (`mv`), sem mudar conteúdo — **25 planos** (todos no bucket `work/`; o `personal/` não tem nenhum) + **~10 arquivos que citam o path**: o `AGENTS.md` (3 lugares: listar os cards, card em foco, sincronizar plano × card), os dois `current.md`, o doc do sistema, a `p-14` (o caso especial sai) e alguns planos/conhecimentos.
+  - **Quando:** não vale fazer sozinha (as referências são a maior parte do custo) — fazer junto da próxima passada na estrutura da memória.
 - **Tipos `task` / `decisao` / `estudo`:** ficaram de fora de propósito. `task` = comprometido sem Jira, menor que um projeto; a diferença pra `ideia` é só comprometimento, então só vale se o atrito aparecer. `decisao` (ADR: contexto → opções → decisão → consequências; registro, não plano) é o candidato de maior valor. `estudo` = plano com progresso. **Só criar quando houver dor** — cada tipo custa 1 template + 1 linha no `AGENTS.md`.
 - **Revisar as pastas `memory/` antigas** (resquício do Claude Code, fora deste acervo) — podem ter planos e conhecimentos importantes. A lista está no doc de acervo (privado).
 - **Shard dos `watches/` se crescer:** hoje é `flat`; se passar de ~algumas centenas de arquivos, shardar por `kind/` ou por ano. Decisão e porquê: `## watches/` acima.
