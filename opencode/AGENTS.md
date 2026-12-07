@@ -38,6 +38,11 @@ O **H1** do arquivo e as **referências** entre regras usam esse key: `# p-07. R
 `# w-02. …`; cite outra regra como `(p-01)`, `(w-02)` — **nunca "regra N"** (o número
 sozinho colide entre os buckets: `p-01` e `w-01` são regras diferentes).
 
+## Skills (versionadas)
+
+As **skills** do opencode vivem nos dotfiles, com o mesmo split personal × work:
+`~/.dotfiles/opencode/skills/` (público) e `~/.dotfiles-work/opencode/skills/` (privado), linkadas em `~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md` (o `personal/`/`work/` não entra no ID) e os arquivos de apoio (`scripts/`, `references/`) moram dentro da pasta da skill. **Agentes** ainda não são versionados (ver o doc do sistema, `## Futuro`).
+
 ## Memórias (NÃO ler automaticamente)
 
 Planos de card, planos de projeto, ideias, **watches** (itens externos acompanhados) e

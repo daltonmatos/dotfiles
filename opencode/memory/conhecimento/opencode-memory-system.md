@@ -5,7 +5,7 @@ type: knowledge
 visibility: public
 repos: []
 cards: []
-tags: [opencode, memoria, agents, planos, projetos, ideias, watches, conhecimento, meta, processo, dotfiles, publico-privado]
+tags: [opencode, memoria, agents, planos, projetos, ideias, watches, skills, conhecimento, meta, processo, dotfiles, publico-privado]
 updated: 2026-12-07
 ---
 
@@ -236,6 +236,25 @@ Layout local (máquina de trabalho):
 - **Sanitização:** o bucket `personal/` é limpo antes de virar público — sem nomes
   internos de sistemas, chaves de projeto nem identificadores de conta.
 
+## Skills (e agentes) versionados
+
+Além de regras e memória, as **skills** do opencode também vivem nos dotfiles, com o mesmo split personal × work:
+
+```
+~/.dotfiles/opencode/skills/<id>/SKILL.md        (personal, público)
+~/.dotfiles-work/opencode/skills/<id>/SKILL.md    (work, privado)
+
+~/.config/opencode/skills/personal -> ~/.dotfiles/opencode/skills
+~/.config/opencode/skills/work     -> ~/.dotfiles-work/opencode/skills
+```
+
+- O **ID** da skill é a **pasta que contém o `SKILL.md`** (`.../work/<id>/SKILL.md` → `<id>`) — o `personal/`/`work/` **não** entra no ID.
+- **Verificado (2026-12-07):** o opencode descobre skills **através do symlink** e **recursivamente** — carreguei `keyvault-secret-migrator` pelo ID e o base dir veio como `.../skills/work/keyvault-secret-migrator`.
+- Arquivos de apoio (`scripts/`, `references/`) moram **dentro** da pasta da skill (também versionados) — ex.: a skill `keyvault-secret-migrator` leva o `scripts/check-secret-keyvault.zsh`.
+- Primeira skill: **`keyvault-secret-migrator`** (work) — porta do agente homônimo do Claude (`~/.claude/agents/`).
+
+> **Agentes:** ainda **não** versionados — fazer quando houver caso (ver `## Futuro`). Diferente da skill (instruções carregadas sob demanda pelo agente principal), um **agente** é um **perfil** (modelo/permissões/modo) que roda como sessão própria (primário ou subagente). O análogo seria `~/.config/opencode/agents/{personal,work}/`.
+
 ## Como o agente usa
 **As regras operacionais vivem no `AGENTS.md`** (ele é injetado em toda sessão) — aqui
 fica só o **porquê**:
@@ -310,6 +329,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **Tipos `task` / `decisao` / `estudo`:** ficaram de fora de propósito. `task` = comprometido sem Jira, menor que um projeto; a diferença pra `ideia` é só comprometimento, então só vale se o atrito aparecer. `decisao` (ADR: contexto → opções → decisão → consequências; registro, não plano) é o candidato de maior valor. `estudo` = plano com progresso. **Só criar quando houver dor** — cada tipo custa 1 template + 1 linha no `AGENTS.md`.
 - **Revisar as pastas `memory/` antigas** (resquício do Claude Code, fora deste acervo) — podem ter planos e conhecimentos importantes. A lista está no doc de acervo (privado).
 - **Shard dos `watches/` se crescer:** hoje é `flat`; se passar de ~algumas centenas de arquivos, shardar por `kind/` ou por ano. Decisão e porquê: `## watches/` acima.
+- **Agentes versionados:** portar/versionar **agentes** do opencode nos dotfiles (`opencode/agents/{personal,work}/` + symlinks `~/.config/opencode/agents/{personal,work}`), **quando aparecer um caso** que peça perfil próprio (modelo/permissões/modo) ou **subagente isolado** — não só instruções (isso já é skill). Verificar se a descoberta recursa/atravessa symlink (como fizemos com skills e rules).
 
 ## Histórico
 - **2026-11-30 — migração do acervo:** o acervo antigo (Claude Code, por projeto) foi **copiado** pra cá: 24 planos + 13 conhecimentos, com frontmatter novo; as pastas originais foram arquivadas (`.tar.gz` em `~/Documents/`) e aposentadas. Ficaram de fora as `feedback_*`/`MEMORY.md` (viraram regras/índices) e os arquivos efêmeros.
@@ -319,6 +339,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **2026-12-06 — tipos `projeto` e `ideia`:** `plans/projeto/<slug>.md` (plano de projeto, arquivo único) e `ideias/<slug>.md` (inbox, `type: idea`). O card segue como pasta até a migração (débito no `## Futuro`); `task`/`decisao`/`estudo` ficaram pra depois.
 - **2026-12-06 — `instructions` com path relativo não carregava as regras:** o config tinha `"rules/*/*.md"`, que o opencode resolve a partir do **workspace** (não do config) e ignora em silêncio fora do `~/.config/opencode`. Corrigido para `"~/.config/opencode/rules/*/*.md"`; as 12 regras voltaram a entrar. Config pode ser `.json` ou `.jsonc`.
 - **2026-12-07 — tipo `watch`:** `watches/<slug>.md` pra **acompanhar itens externos** (thread do Slack, PR, issue, Jira, página) — `kind`, `url`, âncoras do `kind` e **dois tempos** (`last_seen_ts` = último item visto, por `kind`; `last_checked` = quando olhei); `flat` (escape hatch de shard no `## Futuro`). Kinds iniciais: `slack-thread`, `github-pr`, `github-issue`, `jira`, `generic`.
+- **2026-12-07 — skills versionadas:** `opencode/skills/{personal,work}/` + symlinks `~/.config/opencode/skills/{personal,work}`; primeira skill **`keyvault-secret-migrator`** (work, porta do agente do Claude). Descoberta via symlink/recursão **verificada**. **Agentes** ficam pro futuro.
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
 
 ## Retomar / descobrir a sessão (backup)
