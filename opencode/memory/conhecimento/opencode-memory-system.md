@@ -254,7 +254,7 @@ Um `watch` é um **ponteiro curado** pra algo externo (thread do Slack, PR, issu
 página) que se quer **acompanhar**: `type: watch`, com `kind`, `url`, as **âncoras do
 `kind`** e `last_seen_ts` (quando olhei por último). O agente responde o pedido lendo o
 `.md` e, pro conteúdo, usando a **integração do `kind`** (Slack/GitHub/Jira) — **sem o MCP
-disponível, avisa e devolve só o `url`** (a regra vive no `AGENTS.md`).
+disponível, avisa e devolve só o `url`** (a regra vive na `p-13`).
 
 **Kinds:** `slack-thread` (`slack.channel_id`+`slack.thread_ts`), `github-pr`/`github-issue`
 (`repo`+`number`), `jira` (`key`), `generic` (só `url`). `kind` é string livre — novos kinds

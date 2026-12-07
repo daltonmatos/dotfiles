@@ -29,6 +29,7 @@ perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 - `p-10-instalacoes.md` — instalações (global/local) **só com OK**: dizer o que falta, por quê, o comando exato e o impacto; preferir o que já existe.
 - `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); não há editar/apagar; rascunho + OK antes de enviar.
 - `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
+- `p-13-mcp-indisponivel.md` — avisar (e não inventar) quando faltar um MCP.
 
 **Ao criar uma regra nova:** prefixo `p-` nas **pessoais** (bucket `personal/`, público) e
 `w-` nas de **trabalho** (bucket `work/`, privado). A numeração é **independente por bucket**
@@ -94,7 +95,7 @@ Um `watch` é um **ponteiro curado** pra algo externo (thread do Slack, PR, issu
 - **"link da thread/PR/página sobre X"** → `grep` no frontmatter (`description`/`tags`/`repos`/`kind`) em `memory/*/watches/*.md` → devolva a `url`.
 - **"teve novas na <Y>?"** → ache o `.md`, leia pelo `kind` e reporte o que veio **depois** de `last_seen_ts`; ao final **atualize** o `last_seen_ts` (é o "você olhou").
 - **"não vejo há >N dias"** → `grep last_seen_ts` em `memory/*/watches/*.md` + filtro de data.
-- **MCP:** ler um watch usa a integração do `kind` (**Slack**, **GitHub**, **Jira**). **Se o MCP não estiver disponível/autenticado, avise** e devolva só o `url` que já está no arquivo — **nunca invente** o conteúdo.
+- **MCP:** ler um watch usa a integração do `kind` (**Slack**, **GitHub**, **Jira**). Se o MCP faltar, vale a **`p-13`** (avise e não invente): devolva só o `url` que já está no arquivo.
 
 ### Frentes ativas (`current.md`) — "o que temos pra fazer?"
 
