@@ -26,7 +26,7 @@ Cada bucket tem os **lugares** (a convenção é a mesma dentro de cada um):
 - `watches/<slug>.md` — **ponteiro** pra item externo acompanhado (thread do Slack, PR, issue, Jira, página); **1 arquivo** por watch.
 - `current.md` — as **frentes ativas** daquele bucket (ponteiro pro "onde paramos?"); **não** é acervo.
 
-`conhecimento/`, `plans/`, `ideias/` e `watches/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_seen_ts` e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
+`conhecimento/`, `plans/`, `ideias/` e `watches/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
 
 ### Campos do frontmatter
 
@@ -43,13 +43,14 @@ Cada bucket tem os **lugares** (a convenção é a mesma dentro de cada um):
 | `visibility` | **obrigatório** | — | — | — | — |
 | `kind` | — | — | — | — | **obrigatório** |
 | `url` | — | — | — | — | **obrigatório** |
-| `last_seen_ts` | — | — | — | — | **obrigatório** |
+| `last_seen_ts` | — | — | — | — | **por `kind`** |
+| `last_checked` | — | — | — | — | **obrigatório** |
 | âncoras do `kind` | — | — | — | — | **por `kind`** |
 
 - **`name` = slug = nome do arquivo** (sem extensão) — não existe campo `slug` separado (duplicar convida à divergência).
 - **`cards` é obrigatório mesmo vazio** nos não-card: é o que mantém `grep 'cards:.*<KEY>'` funcionando com um schema só.
 - **`status`** ∈ `ativo`|`pausado`|`concluido`|`abandonado` (planos) · `ativo`|`arquivado` (watches); card **não** tem (o Jira é a fonte).
-- **`watch`** (`kind`, `url`, `last_seen_ts`, âncoras): `kind` ∈ `slack-thread`|`github-pr`|`github-issue`|`jira`|`generic`; âncoras por `kind` (`slack: {channel_id, thread_ts}`, `repo`+`number`, `key`); `last_seen_ts` = ISO ("quando olhei por último"). Ver `## watches/`.
+- **`watch`** (`kind`, `url`, `last_checked`, `last_seen_ts`, âncoras): `kind` ∈ `slack-thread`|`github-pr`|`github-issue`|`jira`|`generic`; âncoras por `kind` (`slack: {channel_id, thread_ts}`, `repo`+`number`, `key`); **dois tempos** — `last_seen_ts` = âncora do último item **visto** (por `kind`; ausente no `generic`) e `last_checked` = quando olhei por último (ISO). Ver `## watches/`.
 - **`visibility`** só em conhecimento (fila de promoção). Plano e ideia não têm: **a visibilidade é o bucket** — o que é privado vai pro `work/`.
 
 ### Exemplos
@@ -114,7 +115,7 @@ updated: 2026-12-06
 ---
 ```
 
-**Watch** (`watches/<slug>.md`) — `kind` + `url` + `last_seen_ts` + âncoras do `kind`; `status` `ativo`|`arquivado`:
+**Watch** (`watches/<slug>.md`) — `kind` + `url` + **dois tempos** (`last_seen_ts`, `last_checked`) + âncoras do `kind`; `status` `ativo`|`arquivado`:
 
 ```yaml
 ---
@@ -127,7 +128,8 @@ cards: []
 repos: [app-x]
 tags: [slack, migracao, aws]
 updated: 2026-12-07
-last_seen_ts: 2026-12-06T14:20:00-03:00
+last_seen_ts: "1795530847.319919"
+last_checked: 2026-12-07T10:59:00-03:00
 slack: { channel_id: C0B2N0D38V8, thread_ts: "1795530847.319919" }
 url: https://stonepgto.slack.com/archives/C0B2N0D38V8/p1795530847319919
 ---
@@ -252,13 +254,22 @@ não é frente**). O **formato do item é fixo** — pra sair sempre igual — e
 
 Um `watch` é um **ponteiro curado** pra algo externo (thread do Slack, PR, issue, Jira,
 página) que se quer **acompanhar**: `type: watch`, com `kind`, `url`, as **âncoras do
-`kind`** e `last_seen_ts` (quando olhei por último). O agente responde o pedido lendo o
+`kind`** e **dois tempos** (`last_seen_ts`, `last_checked`). O agente responde o pedido lendo o
 `.md` e, pro conteúdo, usando a **integração do `kind`** (Slack/GitHub/Jira) — **sem o MCP
 disponível, avisa e devolve só o `url`** (a regra vive na `p-13`).
 
 **Kinds:** `slack-thread` (`slack.channel_id`+`slack.thread_ts`), `github-pr`/`github-issue`
 (`repo`+`number`), `jira` (`key`), `generic` (só `url`). `kind` é string livre — novos kinds
 não mudam o schema.
+
+### Dois tempos: `last_seen_ts` × `last_checked`
+
+São conceitos **diferentes**, e um campo só gerava bug:
+
+- **`last_seen_ts`** = âncora do **último item visto** (o que já foi lido) → responde **"teve novas?"** (o que veio depois). Formato por `kind` (no `slack-thread`, o ts do Slack, que vai direto no `oldest` do `slack_read_thread`); **ausente no `generic`** (não há conteúdo pra "novas").
+- **`last_checked`** = quando o agente **olhou por último** (ISO) → responde **"não vejo há >N dias"**.
+
+Por que separar: uma thread **movimentada que você nunca abre** tem `last_seen_ts` recente (não alertaria no filtro de negligência), mas `last_checked` velho (alerta); e uma thread **quieta** tem `last_seen_ts` velho (falso alarme) mas `last_checked` recente. Um campo só acertaria uma pergunta e erraria a outra.
 
 ### Decisão: `flat` (não shard por `kind/` nem por ano)
 
@@ -307,7 +318,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **2026-12-04 — `current.md` (frentes ativas):** cada bucket ganhou um `current.md` com as frentes ativas; o agente lê os **dois** no "o que temos pra fazer?/onde paramos?" e mantém o do bucket relevante atualizado. Fecha o débito "Onde paramos?".
 - **2026-12-06 — tipos `projeto` e `ideia`:** `plans/projeto/<slug>.md` (plano de projeto, arquivo único) e `ideias/<slug>.md` (inbox, `type: idea`). O card segue como pasta até a migração (débito no `## Futuro`); `task`/`decisao`/`estudo` ficaram pra depois.
 - **2026-12-06 — `instructions` com path relativo não carregava as regras:** o config tinha `"rules/*/*.md"`, que o opencode resolve a partir do **workspace** (não do config) e ignora em silêncio fora do `~/.config/opencode`. Corrigido para `"~/.config/opencode/rules/*/*.md"`; as 12 regras voltaram a entrar. Config pode ser `.json` ou `.jsonc`.
-- **2026-12-07 — tipo `watch`:** `watches/<slug>.md` pra **acompanhar itens externos** (thread do Slack, PR, issue, Jira, página) — `kind`, `url`, âncoras do `kind` e `last_seen_ts`; `flat` (escape hatch de shard no `## Futuro`). Kinds iniciais: `slack-thread`, `github-pr`, `github-issue`, `jira`, `generic`.
+- **2026-12-07 — tipo `watch`:** `watches/<slug>.md` pra **acompanhar itens externos** (thread do Slack, PR, issue, Jira, página) — `kind`, `url`, âncoras do `kind` e **dois tempos** (`last_seen_ts` = último item visto, por `kind`; `last_checked` = quando olhei); `flat` (escape hatch de shard no `## Futuro`). Kinds iniciais: `slack-thread`, `github-pr`, `github-issue`, `jira`, `generic`.
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
 
 ## Retomar / descobrir a sessão (backup)
