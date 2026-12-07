@@ -1,12 +1,12 @@
 ---
 name: opencode-memory-system
-description: Como funciona a memória do Dalton no opencode — memory/{personal,work}/{conhecimento,ideias,plans}/, frontmatter, tipos de plano (card/projeto/ideia), regras de ler/criar/atualizar/sincronizar o plano com o card do Jira; e o versionamento em dois dotfiles (público × privado, buckets personal/work).
+description: Como funciona a memória do Dalton no opencode — memory/{personal,work}/{conhecimento,ideias,watches,plans}/, frontmatter, tipos (card/projeto/ideia/watch), regras de ler/criar/atualizar/sincronizar o plano com o card do Jira; e o versionamento em dois dotfiles (público × privado, buckets personal/work).
 type: knowledge
 visibility: public
 repos: []
 cards: []
-tags: [opencode, memoria, agents, planos, projetos, ideias, conhecimento, meta, processo, dotfiles, publico-privado]
-updated: 2026-12-06
+tags: [opencode, memoria, agents, planos, projetos, ideias, watches, conhecimento, meta, processo, dotfiles, publico-privado]
+updated: 2026-12-07
 ---
 
 # Sistema de memória do Dalton no opencode (meta)
@@ -23,27 +23,33 @@ Cada bucket tem os **lugares** (a convenção é a mesma dentro de cada um):
 - `plans/card/<CARD-KEY>/plan.md` — o **plano de execução** de cada card (1 pasta por card).
 - `plans/projeto/<slug>.md` — o **plano de execução** de um projeto (não-card); **1 arquivo** por projeto.
 - `ideias/<slug>.md` — **inbox**: ideia que ainda não é tarefa nem projeto; **1 arquivo** por ideia.
+- `watches/<slug>.md` — **ponteiro** pra item externo acompanhado (thread do Slack, PR, issue, Jira, página); **1 arquivo** por watch.
 - `current.md` — as **frentes ativas** daquele bucket (ponteiro pro "onde paramos?"); **não** é acervo.
 
-`conhecimento/`, `plans/` e `ideias/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
+`conhecimento/`, `plans/`, `ideias/` e `watches/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_seen_ts` e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
 
 ### Campos do frontmatter
 
-| Campo | `knowledge` | `plan` (card) | `plan` (projeto) | `idea` |
-|---|---|---|---|---|
-| `name` | obrigatório | obrigatório | obrigatório | obrigatório |
-| `description` | obrigatório | obrigatório | obrigatório | obrigatório |
-| `type` | `knowledge` | `plan` | `plan` | `idea` |
-| `cards` | `[]` | `[<KEY>]` | `[]` | `[]` |
-| `repos` | `[]` | `[]` | `[]` | `[]` |
-| `tags` | `[...]` | `[...]` | `[...]` | `[...]` |
-| `updated` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` |
-| `status` | — | — | **obrigatório** | — |
-| `visibility` | **obrigatório** | — | — | — |
+| Campo | `knowledge` | `plan` (card) | `plan` (projeto) | `idea` | `watch` |
+|---|---|---|---|---|---|
+| `name` | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório |
+| `description` | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório |
+| `type` | `knowledge` | `plan` | `plan` | `idea` | `watch` |
+| `cards` | `[]` | `[<KEY>]` | `[]` | `[]` | `[]` |
+| `repos` | `[]` | `[]` | `[]` | `[]` | `[]` |
+| `tags` | `[...]` | `[...]` | `[...]` | `[...]` | `[...]` |
+| `updated` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` |
+| `status` | — | — | **obrigatório** | — | **obrigatório** |
+| `visibility` | **obrigatório** | — | — | — | — |
+| `kind` | — | — | — | — | **obrigatório** |
+| `url` | — | — | — | — | **obrigatório** |
+| `last_seen_ts` | — | — | — | — | **obrigatório** |
+| âncoras do `kind` | — | — | — | — | **por `kind`** |
 
 - **`name` = slug = nome do arquivo** (sem extensão) — não existe campo `slug` separado (duplicar convida à divergência).
 - **`cards` é obrigatório mesmo vazio** nos não-card: é o que mantém `grep 'cards:.*<KEY>'` funcionando com um schema só.
-- **`status`** ∈ `ativo`|`pausado`|`concluido`|`abandonado`; card **não** tem (o Jira é a fonte).
+- **`status`** ∈ `ativo`|`pausado`|`concluido`|`abandonado` (planos) · `ativo`|`arquivado` (watches); card **não** tem (o Jira é a fonte).
+- **`watch`** (`kind`, `url`, `last_seen_ts`, âncoras): `kind` ∈ `slack-thread`|`github-pr`|`github-issue`|`jira`|`generic`; âncoras por `kind` (`slack: {channel_id, thread_ts}`, `repo`+`number`, `key`); `last_seen_ts` = ISO ("quando olhei por último"). Ver `## watches/`.
 - **`visibility`** só em conhecimento (fila de promoção). Plano e ideia não têm: **a visibilidade é o bucket** — o que é privado vai pro `work/`.
 
 ### Exemplos
@@ -108,9 +114,28 @@ updated: 2026-12-06
 ---
 ```
 
+**Watch** (`watches/<slug>.md`) — `kind` + `url` + `last_seen_ts` + âncoras do `kind`; `status` `ativo`|`arquivado`:
+
+```yaml
+---
+name: migracao-app-x-aws
+description: Migração da app X para AWS (decisões de infra).
+type: watch
+kind: slack-thread
+status: ativo
+cards: []
+repos: [app-x]
+tags: [slack, migracao, aws]
+updated: 2026-12-07
+last_seen_ts: 2026-12-06T14:20:00-03:00
+slack: { channel_id: C0B2N0D38V8, thread_ts: "1795530847.319919" }
+url: https://stonepgto.slack.com/archives/C0B2N0D38V8/p1795530847319919
+---
+```
+
 ### Classes × tipos
 
-São **duas classes** de acervo (`knowledge`, `plan`) mais o **inbox** (`idea`):
+São **duas classes** de acervo (`knowledge`, `plan`) mais o **inbox** (`idea`) e os **ponteiros** (`watch`):
 
 | `type` | Onde | Tem execução? | Identidade |
 |---|---|---|---|
@@ -118,8 +143,9 @@ São **duas classes** de acervo (`knowledge`, `plan`) mais o **inbox** (`idea`):
 | `plan` (card) | `plans/card/<CARD-KEY>/plan.md` | sim | CARD-KEY do Jira |
 | `plan` (projeto) | `plans/projeto/<slug>.md` | sim | slug |
 | `idea` | `ideias/<slug>.md` | **não** | slug |
+| `watch` | `watches/<slug>.md` | **não** (ponteiro pra item externo) | slug |
 
-- **Discriminador card × projeto × ideia:** card tem Jira; projeto é comprometido e tem próximo passo; ideia **não** é comprometida e não tem execução.
+- **Discriminador card × projeto × ideia × watch:** card tem Jira; projeto é comprometido e tem próximo passo; ideia **não** é comprometida e não tem execução; watch é **ponteiro** pra algo externo que se acompanha (não é trabalho meu).
 - **Ideia não é plano** — por isso mora fora de `plans/` e **não** entra no `current.md` como frente. Promover é `mv` de um arquivo só: `ideias/x.md` → `plans/projeto/x.md`, trocando `type: idea` → `type: plan` e somando `status`.
 - **Projeto é arquivo, não pasta** — o plano de um projeto é um documento, e material extra vai pra `conhecimento/` (ou pro futuro `decisao`), não pra irmãos do plano. Isso mantém o lookup em `ls plans/projeto/`.
 
@@ -212,7 +238,7 @@ Layout local (máquina de trabalho):
 **As regras operacionais vivem no `AGENTS.md`** (ele é injetado em toda sessão) — aqui
 fica só o **porquê**:
 - **Nada é injetado automaticamente** — só o **índice** (no `AGENTS.md`) entra no contexto; o conteúdo é lido **sob demanda**.
-- **Busca barata:** `ls`/`glob` em `memory/*/plans/card/` (nomes das pastas = CARD-KEYs), `memory/*/plans/projeto/` e `memory/*/ideias/` (nomes dos arquivos = slugs), e `grep` no frontmatter em `memory/*/conhecimento/`.
+- **Busca barata:** `ls`/`glob` em `memory/*/plans/card/` (nomes das pastas = CARD-KEYs), `memory/*/plans/projeto/`, `memory/*/ideias/` e `memory/*/watches/` (nomes dos arquivos = slugs), e `grep` no frontmatter em `memory/*/conhecimento/`.
 - **"Onde paramos?"** — lê os **dois** `current.md` (`memory/*/current.md`) e lista as frentes ativas de cada bucket (pessoal × trabalho).
 
 ## `current.md` — as frentes ativas
@@ -221,6 +247,28 @@ O `current.md` na raiz de cada bucket lista as **frentes ativas** (card ou proje
 não é frente**). O **formato do item é fixo** — pra sair sempre igual — e vive no `AGENTS.md`
 (seção "Frentes ativas"); aqui fica só o **porquê**: um formato estável é o que deixa o agente
 **ler e reportar as duas frentes** (pessoal × trabalho) sem adivinhar campo.
+
+## `watches/` — itens externos acompanhados
+
+Um `watch` é um **ponteiro curado** pra algo externo (thread do Slack, PR, issue, Jira,
+página) que se quer **acompanhar**: `type: watch`, com `kind`, `url`, as **âncoras do
+`kind`** e `last_seen_ts` (quando olhei por último). O agente responde o pedido lendo o
+`.md` e, pro conteúdo, usando a **integração do `kind`** (Slack/GitHub/Jira) — **sem o MCP
+disponível, avisa e devolve só o `url`** (a regra vive no `AGENTS.md`).
+
+**Kinds:** `slack-thread` (`slack.channel_id`+`slack.thread_ts`), `github-pr`/`github-issue`
+(`repo`+`number`), `jira` (`key`), `generic` (só `url`). `kind` é string livre — novos kinds
+não mudam o schema.
+
+### Decisão: `flat` (não shard por `kind/` nem por ano)
+
+`watches/<slug>.md` **flat**, com `kind` no frontmatter — **não** `watches/<kind>/<slug>.md`.
+
+- O que identifica é o **frontmatter** (o agente já busca por `grep`), não a pasta.
+- O filesystem aguenta tranquilo (ext4 com `dir_index` escala a ~10⁵–10⁶ arquivos/dir); o
+  custo real é a **saída de `ls`/`glob`** poluir o contexto — e watches são **dezenas**.
+- **Escape hatch** (se um dia passar de algumas centenas): shardar por `kind/` ou por ano —
+  migração trivial (`mv`). Anotado no `## Futuro`.
 
 ## Onde mexer (manutenção deste sistema)
 Quando for melhorar o memory system, o alvo depende do **tipo** de mudança:
@@ -250,6 +298,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **Migrar `plans/card/` pra arquivo único:** hoje é `plans/card/<CARD-KEY>/plan.md` (pasta com **um** arquivo só) e o destino é `plans/card/<CARD-KEY>.md`, igual a `plans/projeto/`. Fecha a assimetria "card = pasta, projeto = arquivo" e deixa o lookup num glob só (`plans/*/*.md`). É mecânico (`mv`), sem mudar conteúdo; **falta nos dois buckets** (no `work/` há planos de card antigos).
 - **Tipos `task` / `decisao` / `estudo`:** ficaram de fora de propósito. `task` = comprometido sem Jira, menor que um projeto; a diferença pra `ideia` é só comprometimento, então só vale se o atrito aparecer. `decisao` (ADR: contexto → opções → decisão → consequências; registro, não plano) é o candidato de maior valor. `estudo` = plano com progresso. **Só criar quando houver dor** — cada tipo custa 1 template + 1 linha no `AGENTS.md`.
 - **Revisar as pastas `memory/` antigas** (resquício do Claude Code, fora deste acervo) — podem ter planos e conhecimentos importantes. A lista está no doc de acervo (privado).
+- **Shard dos `watches/` se crescer:** hoje é `flat`; se passar de ~algumas centenas de arquivos, shardar por `kind/` ou por ano. Decisão e porquê: `## watches/` acima.
 
 ## Histórico
 - **2026-11-30 — migração do acervo:** o acervo antigo (Claude Code, por projeto) foi **copiado** pra cá: 24 planos + 13 conhecimentos, com frontmatter novo; as pastas originais foram arquivadas (`.tar.gz` em `~/Documents/`) e aposentadas. Ficaram de fora as `feedback_*`/`MEMORY.md` (viraram regras/índices) e os arquivos efêmeros.
@@ -258,6 +307,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **2026-12-04 — `current.md` (frentes ativas):** cada bucket ganhou um `current.md` com as frentes ativas; o agente lê os **dois** no "o que temos pra fazer?/onde paramos?" e mantém o do bucket relevante atualizado. Fecha o débito "Onde paramos?".
 - **2026-12-06 — tipos `projeto` e `ideia`:** `plans/projeto/<slug>.md` (plano de projeto, arquivo único) e `ideias/<slug>.md` (inbox, `type: idea`). O card segue como pasta até a migração (débito no `## Futuro`); `task`/`decisao`/`estudo` ficaram pra depois.
 - **2026-12-06 — `instructions` com path relativo não carregava as regras:** o config tinha `"rules/*/*.md"`, que o opencode resolve a partir do **workspace** (não do config) e ignora em silêncio fora do `~/.config/opencode`. Corrigido para `"~/.config/opencode/rules/*/*.md"`; as 12 regras voltaram a entrar. Config pode ser `.json` ou `.jsonc`.
+- **2026-12-07 — tipo `watch`:** `watches/<slug>.md` pra **acompanhar itens externos** (thread do Slack, PR, issue, Jira, página) — `kind`, `url`, âncoras do `kind` e `last_seen_ts`; `flat` (escape hatch de shard no `## Futuro`). Kinds iniciais: `slack-thread`, `github-pr`, `github-issue`, `jira`, `generic`.
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
 
 ## Retomar / descobrir a sessão (backup)
