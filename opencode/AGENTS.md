@@ -39,8 +39,9 @@ sozinho colide entre os buckets: `p-01` e `w-01` são regras diferentes).
 
 ## Memórias (NÃO ler automaticamente)
 
-Planos de cards e conhecimentos globais ficam em `~/.config/opencode/memory/`, em dois
-buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `work/`.**
+Planos de card, planos de projeto, ideias e conhecimentos globais ficam em
+`~/.config/opencode/memory/`, em dois buckets: `personal/` (público) e `work/` (privado).
+**Plano de card só existe no `work/`** (é do Jira); projeto e ideia podem estar nos dois.
 
 > **Ao criar/atualizar um conhecimento** — ou ao mexer na **estrutura/convenção** da memória
 > — **leia antes** o doc do sistema (`memory/personal/conhecimento/opencode-memory-system.md`):
@@ -52,6 +53,8 @@ buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `wo
 > Para **localizar barato** (sem engordar o contexto), **não** faça `read` em vários arquivos "pra ver":
 > - **Listar os cards com plano** → `ls`/`glob` em `memory/*/plans/card/`: **os nomes das pastas são os CARD-KEYs** (não leia os `plan.md`).
 > - **Card em foco** → vá **direto** no path `memory/*/plans/card/<CARD-KEY>/` e leia o `plan.md`.
+> - **Listar os projetos com plano** → `ls`/`glob` em `memory/*/plans/projeto/`: **o nome do arquivo é o slug** (não leia os `.md`). Projeto em foco → `memory/*/plans/projeto/<slug>.md`.
+> - **Listar as ideias** → `ls`/`glob` em `memory/*/ideias/` (o nome do arquivo é o slug).
 > - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`, `visibility:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
 
 ### Hierarquia × memória
@@ -62,11 +65,15 @@ buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `wo
 ### Criar / atualizar
 
 - **Plano de card:** ao começar a trabalhar num card, crie `memory/work/plans/card/<CARD-KEY>/plan.md` (`<CARD-KEY>` = a chave do Jira). Puxe o contexto do card (Jira) e escreva: objetivo, impedimentos, tarefas, links. Enquanto o card estiver aberto, **atualize esse mesmo arquivo** (não crie outro).
+- **Plano de projeto:** ao começar um projeto pessoal (não-card), crie `memory/{personal,work}/plans/projeto/<slug>.md` (slug kebab-case = **nome do arquivo**; não repetir em campo). Objetivo, tarefas, próximo passo, links, e `status` no frontmatter. Enquanto o projeto estiver aberto, **atualize esse mesmo arquivo**.
+- **Ideia:** para registrar algo que **ainda não** virou tarefa nem projeto, crie `memory/{personal,work}/ideias/<slug>.md` — template mínimo (o que é, por que pode valer, gatilho pra retomar), **sem** tarefas nem próximo passo. Promover = **mover o arquivo**: `ideias/x.md` → `plans/projeto/x.md` (troca `type: idea` → `type: plan` e adiciona `status`).
+- **Discriminador:** `card` = tem Jira; `projeto` = comprometido, sem Jira, tem próximo passo; `ideia` = **não** comprometido, sem execução. Na dúvida projeto × ideia, a pergunta é "vou trabalhar nisso agora?": não → ideia.
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `plan.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
 - **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
-- **Frontmatter obrigatório** (nos dois): `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`), `cards` (lista), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**).
-- **Na dúvida** entre *card-tied* (plano) e *conhecimento*: **pergunte** ao Dalton antes de criar.
+- **Frontmatter obrigatório**: `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`|`idea`), `cards` (lista; vazia nos não-card), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos planos não-card**, também `status` (`ativo`|`pausado`|`concluido`|`abandonado`) — plano de card não precisa (o Jira tem). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**).
+  - **Matriz por tipo:** `knowledge` → +`visibility`; `plan` de card → `cards: [<KEY>]`, sem `status`/`visibility`; `plan` de projeto → +`status`, `cards: []`; `idea` → sem `status`/`visibility`, `cards: []`. Tabela completa: doc do sistema, `## Campos do frontmatter`.
+- **Na dúvida** entre *card-tied* (plano), *projeto*, *ideia* e *conhecimento*: **pergunte** ao Dalton antes de criar.
 - Ao **criar/atualizar**, mostre o **path** e o **conteúdo** ao Dalton (pra ele conferir).
 
 ### Card × plano (sincronizar)
@@ -79,7 +86,7 @@ buckets: `personal/` (público) e `work/` (privado). **Planos só existem no `wo
 
 ### Frentes ativas (`current.md`) — "o que temos pra fazer?"
 
-Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work/current.md`) com as **frentes ativas** daquele bucket (card/slug, passo atual, próximo passo, último commit/PR). É um **ponteiro**; a fonte da verdade é o `plan.md`.
+Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work/current.md`) com as **frentes ativas** daquele bucket (card ou projeto — **ideia não é frente**; passo atual, próximo passo, último commit/PR). É um **ponteiro**; a fonte da verdade é o `plan.md`.
 
 - Quando o Dalton perguntar **"o que temos pra fazer?" / "onde paramos?" / "o que vem?"**, leia **os dois** `current.md` e liste **todas** as frentes, dizendo de qual bucket veio (pessoal × trabalho). Arquivo ausente = bucket sem frente (ignore).
 - **Mantenha o `current.md` do bucket relevante atualizado** ao longo da sessão: registre a frente ao começar/avançar/bloquear; ao fechar o card, remova a frente.

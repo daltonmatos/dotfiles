@@ -1,9 +1,9 @@
 # Frentes ativas — pessoal
 
-> Atualizado: 2026-12-04
+> Atualizado: 2026-12-06
 
-- **Sistema de memória do opencode** (`opencode-memory-system`) — começar em breve.
-  - Passo atual: sistema em uso (buckets `personal`/`work`, `current.md`, regras com key `p-NN`/`w-NN`).
-  - Próximo passo: implementar a **lista de débitos técnicos** (hoje em `## Futuro (a fazer)` do doc abaixo).
+- **Sistema de memória do opencode** (`opencode-memory-system`) — em andamento.
+  - Passo atual: tipos `projeto` (`plans/projeto/<slug>.md`) e `ideia` (`ideias/<slug>.md`) implementados; `task`/`decisao`/`estudo` ficaram pra depois. `instructions` corrigido (`~/.config/opencode/rules/*/*.md`) — as 12 regras voltaram a ser injetadas.
+  - Próximo passo: migrar `plans/card/<KEY>/plan.md` → `plans/card/<KEY>.md` (débito no `## Futuro` do doc).
   - Fonte: `memory/personal/conhecimento/opencode-memory-system.md`.
-  - Último commit/PR: —.
+  - Último commit/PR: — (mudanças no working tree, sem commit).
