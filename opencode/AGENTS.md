@@ -91,3 +91,9 @@ Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work
 - Quando o Dalton perguntar **"o que temos pra fazer?" / "onde paramos?" / "o que vem?"**, leia **os dois** `current.md` e liste **todas** as frentes, dizendo de qual bucket veio (pessoal × trabalho). Arquivo ausente = bucket sem frente (ignore).
 - **Mantenha o `current.md` do bucket relevante atualizado** ao longo da sessão: registre a frente ao começar/avançar/bloquear; ao fechar o card, remova a frente.
 - **Sem frontmatter** (não é acervo): só o cabeçalho e a linha `> Atualizado: <data>`.
+- **Formato de cada frente** (sempre igual):
+  - **Cabeça:** `- **<KEY|slug>** — <título curto> · **<status>** (<tipo>[, pai]).`
+  - **Campos** (sub-bullets): `Passo atual:` · `Próximo passo:` · `Fonte:` · `Último commit/PR:`.
+  - `status` = o do **Jira** (card) ou o do **frontmatter** (projeto: `ativo`/`pausado`/`concluido`/`abandonado`).
+  - `Fonte` aponta o `plan.md` (card) ou o `.md` do projeto.
+  - Sem frentes: `_(nenhuma frente ativa)_`.

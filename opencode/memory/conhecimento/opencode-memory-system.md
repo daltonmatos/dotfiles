@@ -215,6 +215,13 @@ fica só o **porquê**:
 - **Busca barata:** `ls`/`glob` em `memory/*/plans/card/` (nomes das pastas = CARD-KEYs), `memory/*/plans/projeto/` e `memory/*/ideias/` (nomes dos arquivos = slugs), e `grep` no frontmatter em `memory/*/conhecimento/`.
 - **"Onde paramos?"** — lê os **dois** `current.md` (`memory/*/current.md`) e lista as frentes ativas de cada bucket (pessoal × trabalho).
 
+## `current.md` — as frentes ativas
+
+O `current.md` na raiz de cada bucket lista as **frentes ativas** (card ou projeto; **ideia
+não é frente**). O **formato do item é fixo** — pra sair sempre igual — e vive no `AGENTS.md`
+(seção "Frentes ativas"); aqui fica só o **porquê**: um formato estável é o que deixa o agente
+**ler e reportar as duas frentes** (pessoal × trabalho) sem adivinhar campo.
+
 ## Onde mexer (manutenção deste sistema)
 Quando for melhorar o memory system, o alvo depende do **tipo** de mudança:
 
