@@ -59,8 +59,8 @@ demais podem estar nos dois.
 > **Não leia esses arquivos no início da sessão.** Leia-os **só** quando o usuário pedir algo ligado a um card/tema específico (ex.: "o plano do PROJ-123", "como faço o auth do serviço X em staging").
 >
 > Para **localizar barato** (sem engordar o contexto), **não** faça `read` em vários arquivos "pra ver":
-> - **Listar os cards com plano** → `ls`/`glob` em `memory/*/plans/card/`: **os nomes das pastas são os CARD-KEYs** (não leia os `plan.md`).
-> - **Card em foco** → vá **direto** no path `memory/*/plans/card/<CARD-KEY>/` e leia o `plan.md`.
+> - **Listar os cards com plano** → `ls`/`glob` em `memory/*/plans/card/`: **os nomes dos arquivos são os CARD-KEYs** (não leia os `<CARD-KEY>.md`).
+> - **Card em foco** → vá **direto** no path `memory/*/plans/card/<CARD-KEY>.md` e leia o arquivo.
 > - **Listar os projetos com plano** → `ls`/`glob` em `memory/*/plans/projeto/`: **o nome do arquivo é o slug** (não leia os `.md`). Projeto em foco → `memory/*/plans/projeto/<slug>.md`.
 > - **Listar as ideias** → `ls`/`glob` em `memory/*/ideias/` (o nome do arquivo é o slug).
 > - **Listar os watches** → `ls`/`glob` em `memory/*/watches/` (nome do arquivo = slug); filtre por `kind`/`last_checked` com `grep` no frontmatter.
@@ -73,12 +73,12 @@ demais podem estar nos dois.
 
 ### Criar / atualizar
 
-- **Plano de card:** ao começar a trabalhar num card, crie `memory/work/plans/card/<CARD-KEY>/plan.md` (`<CARD-KEY>` = a chave do Jira). Puxe o contexto do card (Jira) e escreva: objetivo, impedimentos, tarefas, links. Enquanto o card estiver aberto, **atualize esse mesmo arquivo** (não crie outro).
+- **Plano de card:** ao começar a trabalhar num card, crie `memory/work/plans/card/<CARD-KEY>.md` (`<CARD-KEY>` = a chave do Jira). Puxe o contexto do card (Jira) e escreva: objetivo, impedimentos, tarefas, links. Enquanto o card estiver aberto, **atualize esse mesmo arquivo** (não crie outro).
 - **Plano de projeto:** ao começar um projeto pessoal (não-card), crie `memory/{personal,work}/plans/projeto/<slug>.md` (slug kebab-case = **nome do arquivo**; não repetir em campo). Objetivo, tarefas, próximo passo, links, e `status` no frontmatter. Enquanto o projeto estiver aberto, **atualize esse mesmo arquivo**.
 - **Ideia:** para registrar algo que **ainda não** virou tarefa nem projeto, crie `memory/{personal,work}/ideias/<slug>.md` — template mínimo (o que é, por que pode valer, gatilho pra retomar), **sem** tarefas nem próximo passo. Promover = **mover o arquivo**: `ideias/x.md` → `plans/projeto/x.md` (troca `type: idea` → `type: plan` e adiciona `status`).
 - **Watch:** pra **acompanhar um item externo** (thread do Slack, PR, issue, Jira, página), crie `memory/{personal,work}/watches/<slug>.md` (`type: watch`): `kind` (`slack-thread`|`github-pr`|`github-issue`|`jira`|`generic`), `url`, **âncoras do `kind`**, `status` (`ativo`|`arquivado`), `last_seen_ts` (âncora do último item **visto**; por `kind`; ausente no `generic`) e `last_checked` (ISO, quando olhei por último). Slug: `slack-thread`/`generic` = tópico (no `generic`, o título da página em kebab-case); `github-*` = `<repo>-pr<num>`/`<repo>-issue<num>`; `jira` = a `<KEY>`.
 - **Discriminador:** `card` = tem Jira; `projeto` = comprometido, sem Jira, tem próximo passo; `ideia` = **não** comprometido, sem execução; `watch` = **ponteiro** pra item externo que se acompanha (não é trabalho meu). Na dúvida projeto × ideia, a pergunta é "vou trabalhar nisso agora?": não → ideia.
-- **Sub-card:** cada card (o sub incluído) tem o seu próprio `plan.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
+- **Sub-card:** cada card (o sub incluído) tem o seu próprio `<CARD-KEY>.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
 - **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
 - **Artefato citado pela memória não mora no `/tmp`** — ver `p-14` (conhecimento versionado dentro da memória; runtime num dir estável do usuário).
@@ -89,7 +89,7 @@ demais podem estar nos dois.
 
 ### Card × plano (sincronizar)
 
-- O **plano local** (`memory/work/plans/card/<CARD-KEY>/plan.md`) é a **fonte da verdade**; o **card do Jira** é a **vista do time**.
+- O **plano local** (`memory/work/plans/card/<CARD-KEY>.md`) é a **fonte da verdade**; o **card do Jira** é a **vista do time**.
 - O plano tem **2 partes**: no **topo**, a parte **team-facing** (objetivo, impedimentos, decisões, tarefas, links); no **fim**, a parte **interna** (worktree, comandos locais, notas do agente).
 - Quando o Dalton pedir *"atualize o card com o plano local"*, a **descrição do card** deve ficar **igual à parte team-facing do plano** (substituindo o que estava) — **não** um resumo.
 - A parte **interna** fica **só no plano**; **nunca** vai pro card.
@@ -107,7 +107,7 @@ Um `watch` é um **ponteiro curado** pra algo externo (thread do Slack, PR, issu
 
 ### Frentes ativas (`current.md`) — "o que temos pra fazer?"
 
-Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work/current.md`) com as **frentes ativas** daquele bucket (card ou projeto — **ideia não é frente**; passo atual, próximo passo, último commit/PR). É um **ponteiro**; a fonte da verdade é o `plan.md`.
+Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work/current.md`) com as **frentes ativas** daquele bucket (card ou projeto — **ideia não é frente**; passo atual, próximo passo, último commit/PR). É um **ponteiro**; a fonte da verdade é o `<CARD-KEY>.md`.
 
 - Quando o Dalton perguntar **"o que temos pra fazer?" / "onde paramos?" / "o que vem?"**, leia **os dois** `current.md` e liste **todas** as frentes, dizendo de qual bucket veio (pessoal × trabalho). Arquivo ausente = bucket sem frente (ignore).
 - **Mantenha o `current.md` do bucket relevante atualizado** ao longo da sessão: registre a frente ao começar/avançar/bloquear; ao fechar o card, remova a frente.
@@ -116,5 +116,5 @@ Cada bucket tem um **`current.md`** (`memory/personal/current.md` e `memory/work
   - **Cabeça:** `- **<KEY|slug>** — <título curto> · **<status>** (<tipo>[, pai]).`
   - **Campos** (sub-bullets): `Passo atual:` · `Próximo passo:` · `Fonte:` · `Último commit/PR:`.
   - `status` = o do **Jira** (card) ou o do **frontmatter** (projeto: `ativo`/`pausado`/`concluido`/`abandonado`).
-  - `Fonte` aponta o `plan.md` (card) ou o `.md` do projeto.
+  - `Fonte` aponta o `<CARD-KEY>.md` (card) ou o `.md` do projeto.
   - Sem frentes: `_(nenhuma frente ativa)_`.

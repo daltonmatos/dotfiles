@@ -16,7 +16,7 @@ gera ruído — e porque **segredo não entra em repo**.
 
 ## Onde, dentro da memória
 
-- **Plano de card:** o container já existe — `plans/card/<KEY>/`. Artefato ao lado do `plan.md`.
+- **Plano de card:** a **mesma regra** — `plans/card/<KEY>.md` **+** `plans/card/<KEY>/`.
 - **Conhecimento / ideia / watch / plano de projeto:** o `.md` é a entrada; o apoio vai numa
   pasta de **mesmo slug ao lado** — `<slug>.md` **+** `<slug>/`.
 - **Pequeno e único** (um payload de 5 linhas): **inline** no próprio `.md`, em bloco de código.

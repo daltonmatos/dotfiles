@@ -20,13 +20,13 @@ updated: 2026-12-07
 Cada bucket tem os **lugares** (a convenção é a mesma dentro de cada um):
 
 - `conhecimento/*.md` — **memórias globais** (receitas/achados transversais, sem dono de card).
-- `plans/card/<CARD-KEY>/plan.md` — o **plano de execução** de cada card (1 pasta por card).
+- `plans/card/<CARD-KEY>.md` — o **plano de execução** de cada card (**1 arquivo** por card, igual ao projeto).
 - `plans/projeto/<slug>.md` — o **plano de execução** de um projeto (não-card); **1 arquivo** por projeto.
 - `ideias/<slug>.md` — **inbox**: ideia que ainda não é tarefa nem projeto; **1 arquivo** por ideia.
 - `watches/<slug>.md` — **ponteiro** pra item externo acompanhado (thread do Slack, PR, issue, Jira, página); **1 arquivo** por watch.
 - `current.md` — as **frentes ativas** daquele bucket (ponteiro pro "onde paramos?"); **não** é acervo.
 
-> **Arquivos de apoio** (script, payload, patch) de uma memória vão numa pasta de **mesmo slug ao lado** do `.md` — `conhecimento/<slug>.md` **+** `conhecimento/<slug>/` (o plano de card já tem o container: `plans/card/<KEY>/`). **Só texto, pequeno e não-secreto**: binário, log, captura e backup ficam num **dir estável do usuário** (`~/e2e-<fluxo>/`), fora do repo. Regra: `p-14`.
+> **Arquivos de apoio** (script, payload, patch) de uma memória vão numa pasta de **mesmo slug ao lado** do `.md` — vale para **todos** os tipos, inclusive o plano de card: `plans/card/<KEY>.md` **+** `plans/card/<KEY>/`. **Só texto, pequeno e não-secreto**: binário, log, captura e backup ficam num **dir estável do usuário** (`~/e2e-<fluxo>/`), fora do repo. Regra: `p-14`.
 
 `conhecimento/`, `plans/`, `ideias/` e `watches/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
 
@@ -72,7 +72,7 @@ updated: 2026-12-04
 ---
 ```
 
-**Plano de card** (`plans/card/<CARD-KEY>/plan.md`) — sem `status` (o Jira tem) e sem `visibility`:
+**Plano de card** (`plans/card/<CARD-KEY>.md`) — sem `status` (o Jira tem) e sem `visibility`:
 
 ```yaml
 ---
@@ -144,7 +144,7 @@ São **duas classes** de acervo (`knowledge`, `plan`) mais o **inbox** (`idea`) 
 | `type` | Onde | Tem execução? | Identidade |
 |---|---|---|---|
 | `knowledge` | `conhecimento/<slug>.md` | não (referência durável) | slug |
-| `plan` (card) | `plans/card/<CARD-KEY>/plan.md` | sim | CARD-KEY do Jira |
+| `plan` (card) | `plans/card/<CARD-KEY>.md` | sim | CARD-KEY do Jira |
 | `plan` (projeto) | `plans/projeto/<slug>.md` | sim | slug |
 | `idea` | `ideias/<slug>.md` | **não** | slug |
 | `watch` | `watches/<slug>.md` | **não** (ponteiro pra item externo) | slug |
@@ -187,7 +187,8 @@ opencode/
 └── memory/
     ├── conhecimento/*.md
     ├── ideias/<slug>.md
-    ├── plans/card/<KEY>/plan.md
+    ├── plans/card/<KEY>.md
+    ├── plans/card/<KEY>/     (arquivos de apoio, quando houver)
     ├── plans/projeto/<slug>.md
     └── current.md
 ```
@@ -331,10 +332,6 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **Buckets por visibilidade** — o mesmo sistema serve a máquina pessoal e a de trabalho, e o que é privado nunca vaza pro público.
 
 ## Futuro (a fazer)
-- **Migrar `plans/card/` pra `<CARD-KEY>.md` + `<CARD-KEY>/`:** hoje é `plans/card/<CARD-KEY>/plan.md`. O motivo original — "pasta com **um** arquivo só" — **caducou**: a pasta ganhou função com a `p-14` (é o container dos artefatos). Mas a **assimetria** ficou *pior*: a `p-14` padronizou `<slug>.md` **+** `<slug>/` para conhecimento/ideia/watch/projeto, então o card virou a **única exceção** — e a `p-14` carrega um caso especial só pra ele. Padronizar fecha isso e deixa **um idioma só de lookup**: *o nome do arquivo é o slug/KEY* (hoje, nos cards, é o nome da **pasta**), e `glob plans/*/*.md` acha todos os planos (card + projeto) de uma vez.
-  - **Destino:** `plans/card/<CARD-KEY>.md` (entrada) **+** `plans/card/<CARD-KEY>/` (artefatos, quando houver). O `plan.md` deixa de existir.
-  - **Custo:** mecânico (`mv`), sem mudar conteúdo — **25 planos** (todos no bucket `work/`; o `personal/` não tem nenhum) + **~10 arquivos que citam o path**: o `AGENTS.md` (3 lugares: listar os cards, card em foco, sincronizar plano × card), os dois `current.md`, o doc do sistema, a `p-14` (o caso especial sai) e alguns planos/conhecimentos.
-  - **Quando:** não vale fazer sozinha (as referências são a maior parte do custo) — fazer junto da próxima passada na estrutura da memória.
 - **Tipos `task` / `decisao` / `estudo`:** ficaram de fora de propósito. `task` = comprometido sem Jira, menor que um projeto; a diferença pra `ideia` é só comprometimento, então só vale se o atrito aparecer. `decisao` (ADR: contexto → opções → decisão → consequências; registro, não plano) é o candidato de maior valor. `estudo` = plano com progresso. **Só criar quando houver dor** — cada tipo custa 1 template + 1 linha no `AGENTS.md`.
 - **Revisar as pastas `memory/` antigas** (resquício do Claude Code, fora deste acervo) — podem ter planos e conhecimentos importantes. A lista está no doc de acervo (privado).
 - **Shard dos `watches/` se crescer:** hoje é `flat`; se passar de ~algumas centenas de arquivos, shardar por `kind/` ou por ano. Decisão e porquê: `## watches/` acima.
@@ -347,6 +344,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **2026-12-04 — `current.md` (frentes ativas):** cada bucket ganhou um `current.md` com as frentes ativas; o agente lê os **dois** no "o que temos pra fazer?/onde paramos?" e mantém o do bucket relevante atualizado. Fecha o débito "Onde paramos?".
 - **2026-12-06 — tipos `projeto` e `ideia`:** `plans/projeto/<slug>.md` (plano de projeto, arquivo único) e `ideias/<slug>.md` (inbox, `type: idea`). O card segue como pasta até a migração (débito no `## Futuro`); `task`/`decisao`/`estudo` ficaram pra depois.
 - **2026-12-06 — `instructions` com path relativo não carregava as regras:** o config tinha `"rules/*/*.md"`, que o opencode resolve a partir do **workspace** (não do config) e ignora em silêncio fora do `~/.config/opencode`. Corrigido para `"~/.config/opencode/rules/*/*.md"`; as 12 regras voltaram a entrar. Config pode ser `.json` ou `.jsonc`.
+- **2026-12-07 — `plans/card/` vira arquivo (débito do `## Futuro` fechado):** o plano de card passou de `plans/card/<KEY>/plan.md` para `plans/card/<KEY>.md` **+** `plans/card/<KEY>/` (arquivos de apoio) — a mesma forma do projeto e dos demais tipos, e a `p-14` deixou de ter caso especial. 21 planos migrados; **4 pastas tinham só artefatos** (review de PR, e2e results) **sem `plan.md`** e ficaram como container. Referências atualizadas no `AGENTS.md` (4 lugares), nos dois `current.md`, no doc e na `p-14`.
 - **2026-12-07 — tipo `watch`:** `watches/<slug>.md` pra **acompanhar itens externos** (thread do Slack, PR, issue, Jira, página) — `kind`, `url`, âncoras do `kind` e **dois tempos** (`last_seen_ts` = último item visto, por `kind`; `last_checked` = quando olhei); `flat` (escape hatch de shard no `## Futuro`). Kinds iniciais: `slack-thread`, `github-pr`, `github-issue`, `jira`, `generic`.
 - **2026-12-07 — skills versionadas:** `opencode/skills/{personal,work}/` + symlinks `~/.config/opencode/skills/{personal,work}`; primeira skill **`keyvault-secret-migrator`** (work, porta do agente do Claude). Descoberta via symlink/recursão **verificada**. **Agentes** ficam pro futuro.
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
