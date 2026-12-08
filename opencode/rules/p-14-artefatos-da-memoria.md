@@ -8,11 +8,16 @@ memória. `/tmp` **nunca**: é limpo no boot e o ponteiro vira link quebrado.
 
 | Classe | Exemplos | Lar |
 | --- | --- | --- |
-| **Conhecimento** — texto, pequeno, não-secreto | script de E2E, payload/schema, patch, rascunho de descrição, config | **dentro da memória**, versionado no bucket certo |
-| **Runtime** — binário, log, captura, backup/segredo | binário do CLI buildado, log de execução, captura de payload, backup de credencial | **dir estável do usuário** (`~/e2e-<fluxo>/`), **fora do repo** |
+| **Conhecimento** — texto ou **código-fonte**, pequeno, não-secreto | **código** (script, probe, `.go`), payload/schema, patch, rascunho de descrição, config | **dentro da memória**, versionado no bucket certo |
+| **Runtime** — só o **produto de uma execução** | binário **compilado**, log, captura de payload, backup/segredo | **dir estável do usuário** (`~/e2e-<fluxo>/`), **fora do repo** |
 
 O runtime fica fora porque é **reprodutível** pela receita (um `go build`, um log) — versionar só
 gera ruído — e porque **segredo não entra em repo**.
+
+**Fonte × produto:** o **fonte** (o `.go`, o script) é **conhecimento** — mora com quem o cita (o
+plano/knowledge), pra o ponteiro nunca apontar pra código inexistente e o artefato poder ser
+**recompilado**. No dir estável fica só o **produto** da execução (o binário buildado, o log, a
+captura). Ex.: `plans/card/<KEY>/probe.go` (fonte) × `~/e2e-<fluxo>/<binário>` + `<fluxo>.log`.
 
 ## Onde, dentro da memória
 
