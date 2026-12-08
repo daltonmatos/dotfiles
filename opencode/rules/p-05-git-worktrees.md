@@ -19,7 +19,8 @@
   local velho gera PR com conflito (`mergeable: CONFLICTING`) — e o GitHub **não roda
   nenhum workflow** de `pull_request` num PR com conflito (nem lint nem preview).
   Conferir o `mergeable` logo depois de abrir o PR.
-- Branch oficial de um PR é a **remota** (conferir `ahead/behind` antes); o Dalton
-  rebaseia os PRs empilhados pela UI do GitHub.
+- Branch oficial de um PR é a **remota** (conferir `ahead/behind` antes). O rebase dos PRs
+  empilhados pode ser feito **pelo agente** (avisando antes e com o OK — ver `p-02`) ou pelo
+  Dalton pela UI do GitHub.
 - Em worktree, `go build` precisa de `-buildvcs=false`. Nunca `gofmt -w` em
   diretório inteiro (só nos arquivos tocados).

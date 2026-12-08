@@ -18,7 +18,7 @@ perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 
 ## Demais regras (detalhe em `rules/personal/`)
 
-- `p-02-commits.md` — pt-BR, conventional, ≤72, sem menção a IA/`Co-Authored-By`.
+- `p-02-commits.md` — pt-BR, conventional, ≤72, sem menção a IA/`Co-Authored-By`; rebase: avisar antes e esperar OK (squash idem).
 - `p-03-comentarios-portugues.md` — comentários de código em português.
 - `p-04-producao-infra.md` — infra real só com OK; mostrar a request em escrita.
 - `p-05-git-worktrees.md` — trabalhar em worktrees + link da memória; `-buildvcs=false`.
@@ -27,7 +27,7 @@ perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
 - `p-08-jira-subtarefas.md` — subtarefas no Jira (criar enxuto, herdar do pai, sessão do MCP expira).
 - `p-09-fluxo-commits-e2e-pr.md` — ordem de entrega: commits → E2E locais → PR (o PR nasce com os resultados dos E2E).
 - `p-10-instalacoes.md` — instalações (global/local) **só com OK**: dizer o que falta, por quê, o comando exato e o impacto; preferir o que já existe.
-- `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); não há editar/apagar; rascunho + OK antes de enviar.
+- `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); citar pessoa = menção `<@…>`, não o nome solto; não há editar/apagar; rascunho + OK antes de enviar.
 - `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
 - `p-13-mcp-indisponivel.md` — avisar (e não inventar) quando faltar um MCP.
 - `p-14-artefatos-da-memoria.md` — artefato citado pela memória não mora no `/tmp`: conhecimento versionado dentro da memória, runtime num dir estável.

@@ -5,6 +5,11 @@
   - `*itálico*` (markdown) → `_itálico_` (Slack) = itálico
   - **Regra prática:** pra negrito use `**...**`; pra itálico, `*...*`.
     (Mandei `*...*` esperando negrito e saiu itálico — erro real.)
+- **Citar/endereçar pessoa: usar a menção, não o nome solto.** Quando o ID for
+  conhecido, use a menção do Slack — `<@U…>` (ou `<@U…|Nome>`) para pessoa e
+  `<!subteam^S…>` para subteam — em vez de escrever o nome em texto. O nome solto
+  **não notifica** e pode resolver errado. (Erro real de 2026-12-08: chamei a pessoa
+  pelo primeiro nome em texto em vez de mencionar.)
 - **Nova mensagem num canal com título + corpo em thread — exige DUAS chamadas.** O
   envio **não** separa título/corpo sozinho: o que for mandado de uma vez sai como
   **uma** mensagem única. Pro formato de thread (título = **mensagem-pai**, corpo =
