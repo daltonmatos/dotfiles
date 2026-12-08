@@ -284,7 +284,8 @@ página) que se quer **acompanhar**: `type: watch`, com `kind`, `url`, as **ânc
 `.md` e, pro conteúdo, usando a **integração do `kind`** (Slack/GitHub/Jira) — **sem o MCP
 disponível, avisa e devolve só o `url`** (a regra vive na `p-13`).
 
-**Kinds:** `slack-thread` (`slack.channel_id`+`slack.thread_ts`), `github-pr`/`github-issue`
+**Kinds:** `slack-thread` (`slack.channel_id`+`slack.thread_ts`), `slack-channel`
+(`slack.channel_id`; `last_seen_ts` = ts da última mensagem vista), `github-pr`/`github-issue`
 (`repo`+`number`), `jira` (`key`), `generic` (só `url`). `kind` é string livre — novos kinds
 não mudam o schema.
 
