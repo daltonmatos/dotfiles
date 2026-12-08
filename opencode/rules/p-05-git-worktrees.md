@@ -1,14 +1,17 @@
 # p-05. Git worktrees
 
 - Trabalhar em **worktrees**, não no checkout principal (que roda Docker/e2e).
-- Layout: `<repo>/main` (principal) + `<repo>/pr<N>` (uma por PR).
-- **Container × principal:** o repo vive num container `<repo>/` **sem** `.git`; o
-  `<repo>/main/` é o checkout principal (é ele que tem o `.git`) e as worktrees são
-  **irmãs de `main`** no mesmo container. Se o repo vier como clone **flat** (conteúdo
-  + `.git` direto em `<repo>/`), **avisar e pedir o OK antes** de normalizar:
-  `mv <repo> <repo>.tmp && mkdir <repo> && mv <repo>.tmp <repo>/main` (e deixar o
-  principal na branch default). Nomear a worktree pela **card-key** (`<repo>/PRJ-123`)
-  ou `pr<N>`.
+- **Layout — a worktree mora DENTRO do container:** o repo vive num container `<repo>/`
+  **sem** `.git`; o `<repo>/main/` é o checkout principal (é ele que tem o `.git`) e
+  **toda** worktree é **irmã de `main` dentro do container**: `<repo>/<card-key>/`
+  (ex.: `meu-repo/PRJ-123`) ou `<repo>/pr<N>/`. **Nunca** `<repo>-<card-key>/` (irmã do
+  container) nem solta fora dele.
+- **Worktree fora do container é legado** (criada antes da normalização): ao mexer nela,
+  **mover pra dentro** com `git worktree move <antigo> <repo>/<card-key>` e ajustar os
+  ponteiros que a citavam (planos/conhecimentos).
+- Se o repo vier como clone **flat** (conteúdo + `.git` direto em `<repo>/`), **avisar e
+  pedir o OK antes** de normalizar: `mv <repo> <repo>.tmp && mkdir <repo> && mv <repo>.tmp
+  <repo>/main` (e deixar o principal na branch default).
 - **Antes de criar a worktree, atualizar as branches locais**: a base sai de
   `origin/<branch>`, nunca do `main`/`develop` local. `git fetch origin`; se o clone
   for **single-branch**, buscar a base na mão —
