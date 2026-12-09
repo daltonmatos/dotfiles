@@ -31,10 +31,10 @@ As **skills** do opencode vivem nos dotfiles, com o mesmo split personal × work
 
 ## Memórias (NÃO ler automaticamente)
 
-Planos de card, planos de projeto, ideias, **watches** (itens externos acompanhados) e
-conhecimentos globais ficam em `~/.config/opencode/memory/`, em dois buckets: `personal/`
-(público) e `work/` (privado). **Plano de card só existe no `work/`** (é do Jira); os
-demais podem estar nos dois.
+Planos de card, planos de projeto, ideias, **watches** (itens externos acompanhados),
+**dailies** (o registro do dia) e conhecimentos globais ficam em `~/.config/opencode/memory/`,
+em dois buckets: `personal/` (público) e `work/` (privado). **Plano de card só existe no
+`work/`** (é do Jira); os demais podem estar nos dois.
 
 > **Ao criar/atualizar um conhecimento** — ou ao mexer na **estrutura/convenção** da memória
 > — **leia antes** o doc do sistema (`memory/personal/conhecimento/opencode-memory-system.md`):
@@ -48,6 +48,7 @@ demais podem estar nos dois.
 > - **Card em foco** → vá **direto** no path `memory/*/plans/card/<CARD-KEY>.md` e leia o arquivo.
 > - **Listar os projetos com plano** → `ls`/`glob` em `memory/*/plans/projeto/`: **o nome do arquivo é o slug** (não leia os `.md`). Projeto em foco → `memory/*/plans/projeto/<slug>.md`.
 > - **Listar as ideias** → `ls`/`glob` em `memory/*/ideias/` (o nome do arquivo é o slug).
+- **Listar os dailies** → `ls`/`glob` em `memory/*/daily/` (o nome do arquivo é a data `YYYY-MM-DD`); pra um dia específico, vá direto no path. Resumo de uma semana = leia os `daily/*.md` do intervalo.
 > - **Listar os watches** → `ls`/`glob` em `memory/*/watches/` (nome do arquivo = slug); filtre por `kind`/`last_checked` com `grep` no frontmatter.
 > - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`, `visibility:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
 
@@ -62,13 +63,14 @@ demais podem estar nos dois.
 - **Plano de projeto:** ao começar um projeto pessoal (não-card), crie `memory/{personal,work}/plans/projeto/<slug>.md` (slug kebab-case = **nome do arquivo**; não repetir em campo). Objetivo, tarefas, próximo passo, links, e `status` no frontmatter. Enquanto o projeto estiver aberto, **atualize esse mesmo arquivo**.
 - **Ideia:** para registrar algo que **ainda não** virou tarefa nem projeto, crie `memory/{personal,work}/ideias/<slug>.md` — template mínimo (o que é, por que pode valer, gatilho pra retomar), **sem** tarefas nem próximo passo. Promover = **mover o arquivo**: `ideias/x.md` → `plans/projeto/x.md` (troca `type: idea` → `type: plan` e adiciona `status`).
 - **Watch:** pra **acompanhar um item externo** (thread/canal do Slack, PR, issue, Jira, página), crie `memory/{personal,work}/watches/<slug>.md` (`type: watch`): `kind` (`slack-thread`|`slack-channel`|`github-pr`|`github-issue`|`jira`|`generic`), `url`, **âncoras do `kind`** (`slack-thread` = `slack.channel_id`+`slack.thread_ts`; `slack-channel` = `slack.channel_id`; `github-*` = `repo`+`number`; `jira` = `key`; `generic` = só `url`), `status` (`ativo`|`arquivado`), `last_seen_ts` (âncora do último item **visto**; por `kind`; ausente no `generic`) e `last_checked` (ISO, quando olhei por último). Slug: `slack-thread`/`slack-channel`/`generic` = tópico (no `generic`, o título da página em kebab-case); `github-*` = `<repo>-pr<num>`/`<repo>-issue<num>`; `jira` = a `<KEY>`.
-- **Discriminador:** `card` = tem Jira; `projeto` = comprometido, sem Jira, tem próximo passo; `ideia` = **não** comprometido, sem execução; `watch` = **ponteiro** pra item externo que se acompanha (não é trabalho meu). Na dúvida projeto × ideia, a pergunta é "vou trabalhar nisso agora?": não → ideia.
+- **Daily:** pra **registrar o dia** (o que foi feito), crie `memory/{personal,work}/daily/<YYYY-MM-DD>.md` (`type: daily`; `name` = a data) — é **síntese derivada** (a fonte é o plano/PR), **1 arquivo por dia**, **sob demanda** (**buracos ok**). Cada item fecha com os **ponteiros** (o plano `plans/card/<KEY>.md` + os links de PR/thread/watch) — o daily é um **índice navegável** do dia. `work/` se citar trabalho. Resumo de uma semana = leia os `daily/*.md` do intervalo.
+- **Discriminador:** `card` = tem Jira; `projeto` = comprometido, sem Jira, tem próximo passo; `ideia` = **não** comprometido, sem execução; `watch` = **ponteiro** pra item externo que se acompanha (não é trabalho meu); `daily` = **registro datado** do dia (o eixo é a **data**). Na dúvida projeto × ideia, a pergunta é "vou trabalhar nisso agora?": não → ideia.
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `<CARD-KEY>.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
 - **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
 - **Artefato citado pela memória não mora no `/tmp`** — ver `p-14` (conhecimento versionado dentro da memória; runtime num dir estável do usuário).
-- **Frontmatter obrigatório**: `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`|`idea`|`watch`), `cards` (lista; vazia nos não-card), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos planos não-card e nos watches**, também `status` (planos: `ativo`|`pausado`|`concluido`|`abandonado`; watches: `ativo`|`arquivado`) — plano de card não precisa (o Jira tem). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**). **Só nos watches**, também `kind`, `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**.
-  - **Matriz por tipo:** `knowledge` → +`visibility`; `plan` de card → `cards: [<KEY>]`, sem `status`/`visibility`; `plan` de projeto → +`status`, `cards: []`; `idea` → sem `status`/`visibility`, `cards: []`; `watch` → +`kind`/`url`/`last_checked`/`last_seen_ts` (por `kind`)/âncoras do `kind`. Tabela completa: doc do sistema, `## Campos do frontmatter`.
+- **Frontmatter obrigatório**: `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`|`idea`|`watch`|`daily`), `cards` (lista; vazia nos não-card), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos planos não-card e nos watches**, também `status` (planos: `ativo`|`pausado`|`concluido`|`abandonado`; watches: `ativo`|`arquivado`) — plano de card não precisa (o Jira tem). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**). **Só nos watches**, também `kind`, `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**.
+  - **Matriz por tipo:** `knowledge` → +`visibility`; `plan` de card → `cards: [<KEY>]`, sem `status`/`visibility`; `plan` de projeto → +`status`, `cards: []`; `idea` → sem `status`/`visibility`, `cards: []`; `watch` → +`kind`/`url`/`last_checked`/`last_seen_ts` (por `kind`)/âncoras do `kind`; `daily` → sem `status`/`visibility`, `cards: []`. Tabela completa: doc do sistema, `## Campos do frontmatter`.
 - **Na dúvida** entre *card-tied* (plano), *projeto*, *ideia*, *watch* e *conhecimento*: **pergunte** ao Dalton antes de criar.
 - Ao **criar/atualizar**, mostre o **path** e o **conteúdo** ao Dalton (pra ele conferir).
 

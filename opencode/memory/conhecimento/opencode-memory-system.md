@@ -1,12 +1,12 @@
 ---
 name: opencode-memory-system
-description: Como funciona a memória do Dalton no opencode — memory/{personal,work}/{conhecimento,ideias,watches,plans}/, frontmatter, tipos (card/projeto/ideia/watch), regras de ler/criar/atualizar/sincronizar o plano com o card do Jira; e o versionamento em dois dotfiles (público × privado, buckets personal/work).
+description: Como funciona a memória do Dalton no opencode — memory/{personal,work}/{conhecimento,ideias,watches,daily,plans}/, frontmatter, tipos (card/projeto/ideia/watch/daily), regras de ler/criar/atualizar/sincronizar o plano com o card do Jira; e o versionamento em dois dotfiles (público × privado, buckets personal/work).
 type: knowledge
 visibility: public
 repos: []
 cards: []
-tags: [opencode, memoria, agents, planos, projetos, ideias, watches, skills, conhecimento, meta, processo, dotfiles, publico-privado]
-updated: 2026-12-07
+tags: [opencode, memoria, agents, planos, projetos, ideias, watches, daily, skills, conhecimento, meta, processo, dotfiles, publico-privado]
+updated: 2026-12-09
 ---
 
 # Sistema de memória do Dalton no opencode (meta)
@@ -24,30 +24,31 @@ Cada bucket tem os **lugares** (a convenção é a mesma dentro de cada um):
 - `plans/projeto/<slug>.md` — o **plano de execução** de um projeto (não-card); **1 arquivo** por projeto.
 - `ideias/<slug>.md` — **inbox**: ideia que ainda não é tarefa nem projeto; **1 arquivo** por ideia.
 - `watches/<slug>.md` — **ponteiro** pra item externo acompanhado (thread do Slack, PR, issue, Jira, página); **1 arquivo** por watch.
+- `daily/<YYYY-MM-DD>.md` — o **registro do dia** (log **datado**): o que foi feito. É **síntese derivada** (a fonte é o plano/PR) — serve pra resgatar "o que fiz no dia X" e resumir uma semana; **1 arquivo por dia**, **sob demanda** (**buracos são ok** — dias sem daily simplesmente não têm arquivo).
 - `current.md` — as **frentes ativas** daquele bucket (ponteiro pro "onde paramos?"); **não** é acervo.
 
 > **Arquivos de apoio** (script, payload, patch) de uma memória vão numa pasta de **mesmo slug ao lado** do `.md` — vale para **todos** os tipos, inclusive o plano de card: `plans/card/<KEY>.md` **+** `plans/card/<KEY>/`. **Só texto, pequeno e não-secreto**: binário, log, captura e backup ficam num **dir estável do usuário** (`~/e2e-<fluxo>/`), fora do repo. Regra: `p-14`.
 
-`conhecimento/`, `plans/`, `ideias/` e `watches/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
+`conhecimento/`, `plans/`, `ideias/`, `watches/` e `daily/` têm **frontmatter**: `name`, `description`, `type` (`plan`|`knowledge`|`idea`|`watch`|`daily`), `cards`, `repos`, `tags`, `updated`; **planos não-card** têm também `status` (`ativo`|`pausado`|`concluido`|`abandonado`); **watches** têm `kind`, `status` (`ativo`|`arquivado`), `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**; **só os conhecimentos** têm `visibility`. O `current.md` **não** tem frontmatter (só o cabeçalho e a linha `> Atualizado: <data>`).
 
 ### Campos do frontmatter
 
-| Campo | `knowledge` | `plan` (card) | `plan` (projeto) | `idea` | `watch` |
-|---|---|---|---|---|---|
-| `name` | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório |
-| `description` | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório |
-| `type` | `knowledge` | `plan` | `plan` | `idea` | `watch` |
-| `cards` | `[]` | `[<KEY>]` | `[]` | `[]` | `[]` |
-| `repos` | `[]` | `[]` | `[]` | `[]` | `[]` |
-| `tags` | `[...]` | `[...]` | `[...]` | `[...]` | `[...]` |
-| `updated` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` |
-| `status` | — | — | **obrigatório** | — | **obrigatório** |
-| `visibility` | **obrigatório** | — | — | — | — |
-| `kind` | — | — | — | — | **obrigatório** |
-| `url` | — | — | — | — | **obrigatório** |
-| `last_seen_ts` | — | — | — | — | **por `kind`** |
-| `last_checked` | — | — | — | — | **obrigatório** |
-| âncoras do `kind` | — | — | — | — | **por `kind`** |
+| Campo | `knowledge` | `plan` (card) | `plan` (projeto) | `idea` | `watch` | `daily` |
+|---|---|---|---|---|---|---|
+| `name` | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório |
+| `description` | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório | obrigatório |
+| `type` | `knowledge` | `plan` | `plan` | `idea` | `watch` | `daily` |
+| `cards` | `[]` | `[<KEY>]` | `[]` | `[]` | `[]` | `[]` |
+| `repos` | `[]` | `[]` | `[]` | `[]` | `[]` | `[]` |
+| `tags` | `[...]` | `[...]` | `[...]` | `[...]` | `[...]` | `[...]` |
+| `updated` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` | `YYYY-MM-DD` |
+| `status` | — | — | **obrigatório** | — | **obrigatório** | — |
+| `visibility` | **obrigatório** | — | — | — | — | — |
+| `kind` | — | — | — | — | **obrigatório** | — |
+| `url` | — | — | — | — | **obrigatório** | — |
+| `last_seen_ts` | — | — | — | — | **por `kind`** | — |
+| `last_checked` | — | — | — | — | **obrigatório** | — |
+| âncoras do `kind` | — | — | — | — | **por `kind`** | — |
 
 - **`name` = slug = nome do arquivo** (sem extensão) — não existe campo `slug` separado (duplicar convida à divergência).
 - **`cards` é obrigatório mesmo vazio** nos não-card: é o que mantém `grep 'cards:.*<KEY>'` funcionando com um schema só.
@@ -148,8 +149,9 @@ São **duas classes** de acervo (`knowledge`, `plan`) mais o **inbox** (`idea`) 
 | `plan` (projeto) | `plans/projeto/<slug>.md` | sim | slug |
 | `idea` | `ideias/<slug>.md` | **não** | slug |
 | `watch` | `watches/<slug>.md` | **não** (ponteiro pra item externo) | slug |
+| `daily` | `daily/<YYYY-MM-DD>.md` | **não** (log **datado**) | a data |
 
-- **Discriminador card × projeto × ideia × watch:** card tem Jira; projeto é comprometido e tem próximo passo; ideia **não** é comprometida e não tem execução; watch é **ponteiro** pra algo externo que se acompanha (não é trabalho meu).
+- **Discriminador card × projeto × ideia × watch × daily:** card tem Jira; projeto é comprometido e tem próximo passo; ideia **não** é comprometida e não tem execução; watch é **ponteiro** pra algo externo que se acompanha (não é trabalho meu); **daily** é **registro datado** — o eixo é a **data**, e o conteúdo é **síntese** do dia (não é frente nem acervo).
 - **Ideia não é plano** — por isso mora fora de `plans/` e **não** entra no `current.md` como frente. Promover é `mv` de um arquivo só: `ideias/x.md` → `plans/projeto/x.md`, trocando `type: idea` → `type: plan` e somando `status`.
 - **Projeto é arquivo, não pasta** — o plano de um projeto é um documento, e material extra vai pra `conhecimento/` (ou pro futuro `decisao`), não pra irmãos do plano. Isso mantém o lookup em `ls plans/projeto/`.
 
@@ -187,6 +189,8 @@ opencode/
 └── memory/
     ├── conhecimento/*.md
     ├── ideias/<slug>.md
+    ├── watches/<slug>.md
+    ├── daily/<YYYY-MM-DD>.md
     ├── plans/card/<KEY>.md
     ├── plans/card/<KEY>/     (arquivos de apoio, quando houver)
     ├── plans/projeto/<slug>.md
@@ -308,6 +312,23 @@ Por que separar: uma thread **movimentada que você nunca abre** tem `last_seen_
 - **Escape hatch** (se um dia passar de algumas centenas): shardar por `kind/` ou por ano —
   migração trivial (`mv`). Anotado no `## Futuro`.
 
+## `daily/` — o registro do dia
+
+`daily/<YYYY-MM-DD>.md` é o **log datado** do bucket: **síntese derivada** do que foi feito no
+dia. O eixo é a **data** (diferente de `conhecimento/`, que é atemporal). Serve pra **resgatar
+"o que fiz no dia X"** e **resumir uma semana** (ler os `daily/*.md` do intervalo).
+
+- **Sob demanda, com buracos:** cria quando pedido; dias sem daily simplesmente não têm arquivo.
+- **Não é fonte da verdade:** o detalhe vive no plano (`plans/card/<KEY>.md`), no PR e no watch — o
+  daily é a **síntese**; se divergir, vale o plano.
+- **Ponteiros:** cada item fecha com um bloco **"Ponteiros"** — o plano e os links (PRs/thread/watch) —
+  pra o daily ser um **índice navegável** do dia (ler o resumo e saltar pro detalhe), sem repetir o
+  conteúdo do plano.
+- **Bucket:** daily de trabalho → `work/` (tem Jira/nome interno; links internos são ok no privado). Num
+  daily de `personal/` (público) os links passariam pela **sanitização**.
+- **Origem:** criado em 2026-12-09 (ver Histórico); avaliou-se uma categoria genérica `journal/`, mas
+  optou-se por `daily/` até aparecer o **2º tipo datado**.
+
 ## Onde mexer (manutenção deste sistema)
 Quando for melhorar o memory system, o alvo depende do **tipo** de mudança:
 
@@ -348,6 +369,7 @@ normativo mora num lugar só** (`AGENTS.md`); este doc **explica**, não repete 
 - **2026-12-07 — `plans/card/` vira arquivo (débito do `## Futuro` fechado):** o plano de card passou de `plans/card/<KEY>/plan.md` para `plans/card/<KEY>.md` **+** `plans/card/<KEY>/` (arquivos de apoio) — a mesma forma do projeto e dos demais tipos, e a `p-14` deixou de ter caso especial. 21 planos migrados; **4 pastas tinham só artefatos** (review de PR, e2e results) **sem `plan.md`** e ficaram como container. Referências atualizadas no `AGENTS.md` (4 lugares), nos dois `current.md`, no doc e na `p-14`.
 - **2026-12-07 — tipo `watch`:** `watches/<slug>.md` pra **acompanhar itens externos** (thread do Slack, PR, issue, Jira, página) — `kind`, `url`, âncoras do `kind` e **dois tempos** (`last_seen_ts` = último item visto, por `kind`; `last_checked` = quando olhei); `flat` (escape hatch de shard no `## Futuro`). Kinds iniciais: `slack-thread`, `github-pr`, `github-issue`, `jira`, `generic`.
 - **2026-12-07 — skills versionadas:** `opencode/skills/{personal,work}/` + symlinks `~/.config/opencode/skills/{personal,work}`; primeira skill **`keyvault-secret-migrator`** (work, porta do agente do Claude). Descoberta via symlink/recursão **verificada**. **Agentes** ficam pro futuro.
+- **2026-12-09 — tipo `daily`:** `daily/<YYYY-MM-DD>.md` pra **registrar o dia** (log **datado**, **síntese derivada**) — resgatar "o que fiz no dia X" e resumir uma semana. `type: daily`, **1 arquivo por dia**, **sob demanda** (**buracos ok**). Avaliou-se uma categoria genérica `journal/` (vários tipos datados, ex. `decisao`), mas optou-se por **`daily/` específico** por ora — promover a `journal/` quando aparecer o **2º tipo datado**.
 - *A premissa antiga — "o `~/.config/opencode/` é versionado" — **não** vale mais: hoje é versionado em pedaços (público × privado).*
 
 ## Retomar / descobrir a sessão (backup)
