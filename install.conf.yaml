@@ -29,7 +29,9 @@
     ~/.config/rofi:
       path: i3/rofi
     ~/.config/regolith2:
-      path: i3/regolith2/
+      path: i3/regolith/
+    ~/.config/regolith3:
+      path: i3/regolith/
     ~/.vim:
       path: vim
     ~/.gnupg/gpg.conf:
