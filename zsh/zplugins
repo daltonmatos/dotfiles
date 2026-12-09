@@ -15,7 +15,7 @@ ohmyzsh/ohmyzsh path:plugins/copypath
 # Utilities
 ohmyzsh/ohmyzsh path:plugins/magic-enter
 olets/zsh-window-title
-ohmyzsh/ohmyzsh path:plugins/fzf
+#ohmyzsh/ohmyzsh path:plugins/fzf
 ohmyzsh/ohmyzsh path:plugins/extract
 ohmyzsh/ohmyzsh path:plugins/encode64
 ohmyzsh/ohmyzsh path:plugins/bgnotify
