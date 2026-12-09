@@ -1,0 +1,51 @@
+# opencode — mapa (regras, skills, memórias)
+
+Este diretório é o bucket **público** das configurações do opencode; o privado vive em
+`~/.dotfiles-work/opencode/`. Os dois são linkados em `~/.config/opencode/`.
+
+> **Este README é pra leitura humana.** O texto **completo** de cada regra é injetado na sessão via
+> `opencode.json` → `instructions` (`rules/*/*.md`) — por isso o mapa abaixo **não** mora no
+> `AGENTS.md` (que também é injetado): lá fica só o que **não** é regra (as convenções de criar
+> regra, as skills e as memórias).
+
+## Regras — `rules/`
+
+Dois buckets: **`personal/`** (este repo, **público** — publicado, porta de mão única) e
+**`work/`** (`~/.dotfiles-work/opencode/rules/`, **privado**). Na dúvida entre os dois, use `work/`.
+
+### p-01 — a mais importante: review do Dalton antes de commitar
+
+**NUNCA** `git commit` / `git push` / `gh pr create` / `gh pr edit` sem o OK explícito do Dalton
+**depois** de ele revisar a mudança no editor. Mostrar o diff/plano e ouvir "confirma" **NÃO** é
+esse OK; nem um "siga" anterior (o "siga" cobre a direção, não o commit). Deixar no working tree,
+informar worktree/branch, dizer o resultado de build/testes e **PARAR**. Vale igual para texto
+externo (PR/Jira/Slack). Na dúvida, perguntar.
+
+### As demais (públicas)
+
+- `p-02-commits.md` — pt-BR, conventional, ≤72, sem menção a IA/`Co-Authored-By`; rebase: avisar antes e esperar OK (squash idem).
+- `p-03-comentarios-portugues.md` — comentários de código em português.
+- `p-04-producao-infra.md` — infra real só com OK; mostrar a request em escrita.
+- `p-05-git-worktrees.md` — trabalhar em worktrees + link da memória; `-buildvcs=false`.
+- `p-06-verificacao.md` — API/CLI do Temporal; `curl --max-time`; nunca `until`.
+- `p-07-respostas.md` — pt-BR, fatos com `arquivo:linha`, dizer worktree/branch.
+- `p-08-jira-subtarefas.md` — subtarefas no Jira (criar enxuto, herdar do pai, sessão do MCP expira).
+- `p-09-fluxo-commits-e2e-pr.md` — ordem de entrega: commits → E2E locais → PR (o PR nasce com os resultados dos E2E).
+- `p-10-instalacoes.md` — instalações (global/local) **só com OK**: dizer o que falta, por quê, o comando exato e o impacto; preferir o que já existe.
+- `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); citar pessoa = menção `<@…>`, não o nome solto; não há editar/apagar; rascunho + OK antes de enviar; **nada de busca sem OK**; mensagem nova = título + corpo em thread; postar num watch atualiza o watch.
+- `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
+- `p-13-mcp-indisponivel.md` — avisar (e não inventar) quando faltar um MCP.
+- `p-14-artefatos-da-memoria.md` — artefato citado pela memória não mora no `/tmp`: conhecimento versionado dentro da memória, runtime num dir estável.
+
+## Skills — `skills/`
+
+As **skills** vivem nos dotfiles, com o mesmo split personal × work, linkadas em
+`~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md`, e os arquivos de
+apoio (`scripts/`, `references/`) moram dentro dela. **Agentes** ainda não são versionados (ver o
+doc do sistema, `## Futuro`).
+
+## Memórias — `memory/`
+
+Planos de card, planos de projeto, ideias, watches e conhecimentos, em `personal/` (público) e
+`work/` (privado). As convenções completas estão no `AGENTS.md` (injetado) e no doc do sistema —
+`memory/personal/conhecimento/opencode-memory-system.md`.

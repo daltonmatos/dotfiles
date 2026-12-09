@@ -1,39 +1,24 @@
 # Regras do Dalton — índice
 
 > Regras em `~/.config/opencode/rules/`, em dois buckets: `personal/` (público) e `work/`
-> (privado). O opencode carrega via `opencode.json` → `instructions` (`rules/*/*.md`).
+> (privado). O opencode carrega via `opencode.json` → `instructions` (`rules/*/*.md`) — **o texto
+> completo de cada regra já está no contexto**; o **mapa** (qual arquivo, o que é cada uma) está no
+> `README.md` deste diretório, pra leitura humana (não é injetado).
 > **`personal/` é publicado** (porta de mão única) — na dúvida, `work/`.
 >
 > O **detalhe do sistema** (os dois repos, versionamento, `visibility`, hierarquia) está
 > no conhecimento `opencode-memory-system`, em `memory/personal/conhecimento/`.
 
-## A REGRA (a mais importante): review do Dalton antes de commitar
+## A REGRA (a mais importante): review do Dalton antes de commitar (p-01)
 
-**NUNCA** `git commit` / `git push` / `gh pr create` / `gh pr edit` sem o OK explícito
-do Dalton **depois** de ele revisar a mudança no editor. Mostrar o diff/plano e ouvir
-"confirma" **NÃO é** esse OK; nem um "siga" anterior (o "siga" cobre a direção, não o
-commit). Deixar no working tree, informar worktree/branch, dizer o resultado de
-build/testes e **PARAR**. Vale igual para texto externo (PR/Jira/Slack). Na dúvida,
-perguntar. → detalhe em `rules/personal/p-01-review-antes-de-commitar.md`.
+**NUNCA** `git commit`/`git push`/`gh pr create`/`gh pr edit` sem o OK explícito do Dalton **depois**
+de ele revisar no editor — mostrar o diff e ouvir "confirma" **não** é o OK, e vale igual para texto
+externo (PR/Jira/Slack). Detalhe: `rules/personal/p-01-review-antes-de-commitar.md`.
 
-## Demais regras (detalhe em `rules/personal/`)
+## Ao criar uma regra nova
 
-- `p-02-commits.md` — pt-BR, conventional, ≤72, sem menção a IA/`Co-Authored-By`; rebase: avisar antes e esperar OK (squash idem).
-- `p-03-comentarios-portugues.md` — comentários de código em português.
-- `p-04-producao-infra.md` — infra real só com OK; mostrar a request em escrita.
-- `p-05-git-worktrees.md` — trabalhar em worktrees + link da memória; `-buildvcs=false`.
-- `p-06-verificacao.md` — API/CLI do Temporal; `curl --max-time`; nunca `until`.
-- `p-07-respostas.md` — pt-BR, fatos com `arquivo:linha`, dizer worktree/branch.
-- `p-08-jira-subtarefas.md` — subtarefas no Jira (criar enxuto, herdar do pai, sessão do MCP expira).
-- `p-09-fluxo-commits-e2e-pr.md` — ordem de entrega: commits → E2E locais → PR (o PR nasce com os resultados dos E2E).
-- `p-10-instalacoes.md` — instalações (global/local) **só com OK**: dizer o que falta, por quê, o comando exato e o impacto; preferir o que já existe.
-- `p-11-slack.md` — Slack via MCP: a entrada é Markdown (negrito = `**...**`); citar pessoa = menção `<@…>`, não o nome solto; não há editar/apagar; rascunho + OK antes de enviar.
-- `p-12-gh-cli.md` — quirk do `gh pr edit` (versão ≥ 2.82.1) + fallback `gh api`.
-- `p-13-mcp-indisponivel.md` — avisar (e não inventar) quando faltar um MCP.
-- `p-14-artefatos-da-memoria.md` — artefato citado pela memória não mora no `/tmp`: conhecimento versionado dentro da memória, runtime num dir estável.
-
-**Ao criar uma regra nova:** prefixo `p-` nas **pessoais** (bucket `personal/`, público) e
-`w-` nas de **trabalho** (bucket `work/`, privado). A numeração é **independente por bucket**
+Prefixo `p-` nas **pessoais** (bucket `personal/`, público) e `w-` nas de **trabalho** (bucket
+`work/`, privado). A numeração é **independente por bucket**
 (cada um começa em `01`), então o que identifica a regra é o **key** (`p-01`, `w-02`).
 O **H1** do arquivo e as **referências** entre regras usam esse key: `# p-07. Respostas`,
 `# w-02. …`; cite outra regra como `(p-01)`, `(w-02)` — **nunca "regra N"** (o número
@@ -101,7 +86,7 @@ Um `watch` é um **ponteiro curado** pra algo externo (thread/canal do Slack, PR
 
 - **Campos de tempo:** `last_seen_ts` = âncora do **último item visto** (o que já foi lido; formato por `kind` — no `slack-thread`, o ts da mensagem; no `slack-channel`, o ts da última mensagem vista); `last_checked` = quando o agente **olhou por último** (ISO). Numa checagem os dois avançam. (São coisas diferentes: uma thread movimentada que você nunca abre tem `last_seen_ts` recente, mas `last_checked` velho.)
 - **"link da thread/PR/página sobre X"** → `grep` no frontmatter (`description`/`tags`/`repos`/`kind`) em `memory/*/watches/*.md` → devolva a `url`.
-- **"teve novas na <Y>?"** → ache o `.md`, leia pelo `kind` e reporte o que veio **depois** de `last_seen_ts`; ao final **atualize** `last_seen_ts` (nova última) e `last_checked` (agora).
+- **"teve novas na <Y>?"** → ache o `.md`, leia pelo `kind` e reporte o que veio **depois** de `last_seen_ts`; ao final **atualize** `last_seen_ts` (nova última) e `last_checked` (agora). **Postar na thread também atualiza** (a tua mensagem vira a "última vista") — ver `p-11`.
 - **"não vejo há >N dias"** → `grep last_checked` em `memory/*/watches/*.md` + filtro de data.
 - **MCP:** ler um watch usa a integração do `kind` (**Slack**, **GitHub**, **Jira**). Se o MCP faltar, vale a **`p-13`** (avise e não invente): devolva só o `url` que já está no arquivo.
 

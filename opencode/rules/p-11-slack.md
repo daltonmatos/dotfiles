@@ -10,6 +10,10 @@
   `<!subteam^S…>` para subteam — em vez de escrever o nome em texto. O nome solto
   **não notifica** e pode resolver errado. (Erro real de 2026-12-08: chamei a pessoa
   pelo primeiro nome em texto em vez de mencionar.)
+- **Não fazer BUSCAS no Slack sem avisar e receber OK.**
+- **Mensagem NOVA num canal → sugerir título (1 linha) + corpo e postar em thread**
+  (título = mensagem-pai; corpo = 1º reply). É o formato padrão; mensagem única só
+  quando o recado couber numa linha.
 - **Nova mensagem num canal com título + corpo em thread — exige DUAS chamadas.** O
   envio **não** separa título/corpo sozinho: o que for mandado de uma vez sai como
   **uma** mensagem única. Pro formato de thread (título = **mensagem-pai**, corpo =
@@ -24,4 +28,6 @@
 - **Resposta dentro de uma thread existente NÃO leva título** — vai só o corpo.
 - **Não há tool de editar/apagar mensagem** no MCP (só ler/buscar/enviar/agendar/
   rascunho/reagir/canvas). O que é enviado **fica** → revisar antes de postar.
+- **Ao postar numa thread que é um `watch`, atualize o watch.** A tua mensagem passa a ser a
+  "última vista": avança `last_seen_ts` (pro ts dela) e `last_checked` (agora).
 - Sempre **mostrar o rascunho e esperar o OK** antes de enviar (mesma p-01).
