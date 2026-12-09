@@ -2,6 +2,7 @@
 #
 [include]
  path = ~/.git/delta.themes
+ path = ~/.gitconfig.local
 
 [core]
   pager = delta
