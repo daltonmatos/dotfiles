@@ -34,7 +34,9 @@ bluetooth_print() {
       fi
 
       if echo "$device_info" | grep -q "Connected: yes"; then
-        printf "${ICON_PAIRED}${BAT_PERCENTAGE}"
+        # o \n no fim importa: sem ele a polybar não desenha a linha quando o
+        # módulo tem só o ícone (nada de porcentagem de bateria depois)
+        printf "${ICON_PAIRED}${BAT_PERCENTAGE}\n"
       else
         echo "${ICON_NOT_PAIRED}"
       fi

@@ -45,7 +45,7 @@ border-bottom-size = 2
 border-bottom-color = #000
 
 modules-left = i3 xwindow
-modules-right = gpg-key-status next-spacex-launch vpn-pg-prd openvpn-trex-stg openvpn-trex-prd anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wired-network wireless-network cpu memory battery battery-health sound mic keymap clock power
+modules-right = gpg-key-status next-spacex-launch anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wired-network wireless-network cpu memory battery battery-health sound mic keymap clock power
 
 [module/i3]
 type = internal/i3
@@ -66,14 +66,14 @@ label-urgent-padding = 1
 
 [module/power]
 type = custom/text
-content = "  "
+format = "  "
 click-left = ~/.i3/polybar/scripts/powermenu/main.sh
-format-background = ${colors.bg}
+format-background = ${colors.background}
 
 [module/cpu]
 type = internal/cpu
 interval = 1.5
-format =  <label>%
+format =  <label>%
 label = %percentage:2%
 label-font = ${fonts.fira}
 format-padding = 1
@@ -82,12 +82,12 @@ format-background = ${colors.background-alt}
 [module/memory]
 type = internal/memory
 interval = 0.2
-format = <label>%
+format =  <label>%
 warn-percentage = 90
 label-warn = "!! %percentage_used%"
 format-warn = "WARN"
 format-padding = 1
-label =  %percentage_used:2%
+label = %percentage_used:2%
 label-font = ${fonts.fira}
 
 [module/wireless-network]
@@ -98,11 +98,11 @@ ping-interval = 10
 
 format-connected-padding = 1
 format-disconnected-padding = 1
-format-connected = 直
-#format-connected = 直 <label-connected>
+format-connected = 
+#format-connected =  <label-connected>
 label-connected = %essid%
 
-label-disconnected = 睊
+label-disconnected = 󰖪
 format-disconnected-underline = ${colors.alert}
 label-connected-font = ${fonts.fira}
 click-left = gnome-control-center wifi
@@ -112,7 +112,7 @@ type = internal/network
 interface = ${configs.wired_interface}
 interval = 2.0
 
-label-connected =  (%local_ip%)
+label-connected =  (%local_ip%)
 label-disconnected =
 
 [module/clock]
@@ -138,7 +138,7 @@ format-volume-padding = 1
 label-volume-font = ${fonts.fira}
 label-volume = %percentage:2%%
 
-label-muted = 婢 %percentage:2%%
+label-muted = 󰝟 %percentage:2%%
 format-muted = <label-muted>
 format-muted-underline = ${colors.alert}
 format-muted-padding = 1
@@ -146,7 +146,7 @@ padding = 0
 
 ramp-volume-0 = 
 ramp-volume-1 = 
-ramp-volume-2 = 墳
+ramp-volume-2 = 
 ramp-volume-3 = 
 
 [module/mic]
@@ -168,7 +168,7 @@ battery = ${configs.primary_battery}
 format-discharging-padding = 1
 format-charging-padding = 1
 format-full-padding = 1
-format-discharging-background = ${colors.backgroud-alt}
+format-discharging-background = ${colors.background-alt}
 format-discharging-underline = ${colors.foreground}
 format-charging-background = ${colors.background-alt}
 format-full-background = ${colors.background-alt}
@@ -232,21 +232,21 @@ format-padding = 1
 
 [module/jbl-tunebt-500]
 type = custom/script
-exec = ~/.i3/polybar/scripts/bt-device-status.sh "TUNE|EDIFIER" "" "ﳌ" --show-battery
+exec = ~/.i3/polybar/scripts/bt-device-status.sh "TUNE|EDIFIER" "" "󰋍" --show-battery
 interval = 5
 format-padding = 1
 format-background = ${colors.background-alt}
 
 [module/logitech-m720-status]
 type = custom/script
-exec = ~/.i3/polybar/scripts/bt-device-status.sh "MX" "" "" --show-battery
-interval = 5
+exec = ~/.i3/polybar/scripts/bt-device-status.sh "MX" "󰍽" "󰍾" --show-battery
+interval = 30
 format-padding = 1
 format-background = ${colors.background}
 
 [module/anne-pro-ii-status]
 type = custom/script
-exec = ~/.i3/polybar/scripts/bt-device-status.sh "AnnePro2" "" ""
+exec = ~/.i3/polybar/scripts/bt-device-status.sh "AnnePro2" "󰌌" "󰌐"
 interval = 5
 format-padding = 1
 format-background = ${colors.background-alt}
@@ -258,34 +258,17 @@ interval = 5
 format-padding = 1
 format-background = ${colors.background}
 
-[module/openvpn-trex-prd]
-type = custom/script
-exec = ~/.i3/polybar/scripts/openvpn-status.sh "trex-prod" "rex/prod"
-format-background = ${colors.background}
-tail = true
-
-[module/openvpn-trex-stg]
-type = custom/script
-exec = ~/.i3/polybar/scripts/openvpn-status.sh "trex-stg" "rex/stg"
-format-background = ${colors.background}
-tail = true
-
-[module/vpn-pg-prd]
-type = custom/script
-exec = ~/.i3/polybar/scripts/openvpn-status.sh "pg-prd" "pg/prd"
-format-background = ${colors.background}
-tail = true
-
 [module/keymap]
 type = internal/xkeyboard
 format = <label-layout>
 format-padding = 1
-label-layout =  %layout%
+label-layout =  %layout%
 label-indicator-on = +%icon%
-layout-icon-0 = us;intl;intl
+layout-icon-0 = us;alt-intl;intl
 #layout-icon-1 = de;de-off;de-on
 #layout-icon-2 = br;Brazil;abnt2
-# setxkbmap -layout us,br -variant intl,abnt
+# Os layouts ativos vêm do GNOME (gsettings input-sources): hoje us+alt-intl
+# e de. O super+m (~/.i3/scripts/xkb-cycle.sh) alterna entre eles.
 
 ; vim:ft=dosini
 ;
