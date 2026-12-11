@@ -11,4 +11,4 @@ export ANTIDOTE_HOME=${ANTIDOTE_CLONE_DIR}/.plugins
 export STARSHIP_CONFIG=${HOME}/.config/starship.toml
 
 export MAGIC_ENTER_GIT_COMMAND="git status "
-. "$HOME/.cargo/env"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
