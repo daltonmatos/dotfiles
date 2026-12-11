@@ -1,5 +1,5 @@
 #!/bin/sh
-# Launchers do rofi: super+r = apps (.desktop) e super+t = comandos do PATH.
+# Launchers do rofi: super+r = apps (.desktop) e super+e = comandos do PATH.
 # Fica em script porque o parser de config do i3 trata aspas no meio do comando
 # como fim do token do `exec` (e o `i3 -C` não pega isso, só no reload).
 #
