@@ -22,3 +22,8 @@ wm.binding.launcher.app: F12
 ! xdg-settings (que apontava para o chromium de qualquer forma). super+w segue
 ! sendo o painel de Wi-Fi do Regolith.
 wm.program.browser: chromium
+
+! super+v (split vertical) desligado: o Dalton usa super+Backspace, que é o
+! `split toggle` do Regolith (alterna H/V). Com NoSymbol o i3 ignora o bind,
+! sem erro no log e sem nagbar — diferente de um bind duplicado.
+wm.binding.split_v: NoSymbol
