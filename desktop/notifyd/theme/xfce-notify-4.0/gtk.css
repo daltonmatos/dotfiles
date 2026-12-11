@@ -1,0 +1,33 @@
+/* Tema do xfce4-notifyd que só sobrescreve o popup de notificação.
+ *
+ * O resto do visual continua vindo do tema GTK (Dracula). O xfce4-notifyd
+ * procura este arquivo em <tema>/xfce-notify-4.0/gtk.css, com <tema> vindo da
+ * propriedade /theme do canal xfce4-notifyd (ver ~/.config/xfce4/xfconf).
+ */
+
+/* O toplevel (e a decoração do GTK) desenham um retângulo quadrado por trás do
+ * popup; zeramos os dois para sobrar só o cartão arredondado abaixo. */
+window,
+decoration {
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+#XfceNotifyWindow {
+  border-radius: 8px;
+  border: 1px solid #6272a4;
+  /* o fundo do tema GTK vem transparente; fixamos um dracula quase opaco */
+  background-color: rgba(40, 42, 54, 0.96);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+  /* espaço para a sombra não ser cortada pela janela (que é transparente) */
+  margin: 8px;
+}
+
+#XfceNotifyWindow label {
+  color: #f8f8f2;
+}
+
+#XfceNotifyWindow button {
+  border-radius: 10px;
+}

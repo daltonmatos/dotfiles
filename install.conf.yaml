@@ -55,3 +55,7 @@
     ~/.config/opencode/memory/personal:
       path: opencode/memory
       backup: true
+    ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service:
+      path: desktop/dbus/org.freedesktop.Notifications.service
+    ~/.themes/xfce4-notifyd:
+      path: desktop/notifyd/theme
