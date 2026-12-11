@@ -147,10 +147,42 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
 - **Teclado — atalho**: `super+m` → `i3/scripts/xkb-cycle.sh` (lê `sources`/`current` do
   gsettings, cicla e notifica "Layout: us (alt-intl)" / "Layout: de"). O módulo
   `keymap` da polybar mostra `us`/`de` sozinho.
-- **`super+k` não serve**: o i3 acusa `Duplicate keybinding` (`state mask 0x40 with
-  keysym k`) e abre o **i3-nagbar**, descartando o bind. Testado: `k`, `j`, `h`, `b`,
-  `grave` duplicam; `m`, `q`, `F9`, `apostrophe` não. Causa não identificada (não há
-  `$mod+k` em nenhum arquivo incluído). Ficou `super+m`.
+- **`super+k` não serve — causa achada**: o Regolith já usa `super+h/j/k/l` como
+  **foco** (`bindsym $mod+$wm.binding.up focus up`, e `$wm.binding.up` = `k`). Por isso
+  o i3 acusa `Duplicate keybinding` (`state mask 0x40 with keysym k`) e abre o
+  i3-nagbar, descartando o bind. Também duplicam: `b` (bluetooth) e `grave` (próximo
+  workspace livre). **Lição:** atalho definido via variável (`$wm.binding.*`) não
+  aparece num `grep '$mod+k'` no config — o jeito barato de ver o mapa real é resolver
+  o config:
+
+  ```sh
+  # inline: set_from_resource -> set <valor do xrescat ou o default>, includes inlinados
+  python3 - <<'EOF'
+  import glob, os, re, subprocess
+  out = []
+  def xres(k, d):
+      v = subprocess.run(['xrescat', k], capture_output=True, text=True).stdout.strip()
+      return v or d
+  def walk(p, depth=0):
+      if depth > 10: return
+      for line in open(p, errors='replace'):
+          s = line.rstrip('\n')
+          m = re.match(r'\s*include\s+(.+?)\s*$', s)
+          if m:
+              for inc in sorted(glob.glob(os.path.expandvars(os.path.expanduser(m.group(1))))):
+                  walk(inc, depth + 1)
+              continue
+          m = re.match(r'\s*set_from_resource\s+(\$\S+)\s+(\S+)\s+(.*)$', s)
+          if m:
+              out.append(f'set {m.group(1)} {xres(m.group(2), m.group(3).strip())}')
+              continue
+          out.append(s)
+  walk('/etc/regolith/i3/config')
+  print('\n'.join(out))
+  EOF
+  ```
+  (com esse config resolvido o `i3 -C` reproduz o erro — e nele os `bindsym` mostram a
+  tecla de verdade). Ficou `super+m`.
 - **`click-left` no módulo keymap**: não deu para validar (clique na barra não disparava
   na geometria nova) → **removido**; só o atalho.
 - **Display mudou no meio da sessão**: HDMI-1 desconectado e **eDP-1 (1920x1080)**
