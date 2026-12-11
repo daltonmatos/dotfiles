@@ -1,7 +1,9 @@
 #!/bin/bash
 # https://github.com/MarcDonald/polybar-mic-volume
 
-DEFAULT_SOURCE_INDEX=$(pacmd list-sources | grep "\* index:" | cut -d' ' -f5)
+# Adaptado para pactl: o pacmd só fala com o daemon do PulseAudio, e aqui quem
+# responde é o pipewire-pulse ("No PulseAudio daemon running").
+SOURCE="${2:-@DEFAULT_SOURCE@}"
 VOLUME_STEP=5
 
 display_volume() {
@@ -21,36 +23,18 @@ display_volume() {
 
 case $1 in
 	"show-vol")
-		if [ -z "$2" ]; then
-  			volume=$(pacmd list-sources | grep "index: $DEFAULT_SOURCE_INDEX" -A 7 | grep "volume" | awk -F/ '{print $2}')
-  			mute=$(pacmd list-sources | grep "index: $DEFAULT_SOURCE_INDEX" -A 11 | grep "muted")
-			display_volume
-		else
-  			volume=$(pacmd list-sources | grep "$2" -A 6 | grep "volume" | awk -F/ '{print $2}')
-  			mute=$(pacmd list-sources | grep "$2" -A 11 | grep "muted" )
-			display_volume
-		fi
+		volume=$(pactl get-source-volume "$SOURCE" | awk -F/ '/^Volume:/{print $2; exit}')
+		mute=$(pactl get-source-mute "$SOURCE")
+		display_volume
 		;;
 	"inc-vol")
-		if [ -z "$2" ]; then
-			pactl set-source-volume $DEFAULT_SOURCE_INDEX +${VOLUME_STEP}%
-		else
-			pactl set-source-volume $2 +${VOLUME_STEP}%
-		fi
+		pactl set-source-volume "$SOURCE" +${VOLUME_STEP}%
 		;;
 	"dec-vol")
-		if [ -z "$2" ]; then
-			pactl set-source-volume $DEFAULT_SOURCE_INDEX -${VOLUME_STEP}%
-		else
-			pactl set-source-volume $2 -${VOLUME_STEP}%
-		fi
+		pactl set-source-volume "$SOURCE" -${VOLUME_STEP}%
 		;;
 	"mute-vol")
-		if [ -z "$2" ]; then
-			pactl set-source-mute $DEFAULT_SOURCE_INDEX toggle
-		else
-			pactl set-source-mute $2 toggle
-		fi
+		pactl set-source-mute "$SOURCE" toggle
 		;;
 	*)
 		echo "Invalid script option"
