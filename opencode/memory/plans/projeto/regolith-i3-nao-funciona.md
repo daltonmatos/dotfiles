@@ -185,6 +185,12 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   tecla de verdade). Ficou `super+m`.
 - **`click-left` no módulo keymap**: não deu para validar (clique na barra não disparava
   na geometria nova) → **removido**; só o atalho.
+- **`super+v` desligado**: o Regolith traz `split vertical` em `super+v`
+  (`wm.binding.split_v: v`), redundante com o `super+Backspace` (`split toggle`) que o
+  Dalton usa. Neutralizado no `Xresources` com `wm.binding.split_v: NoSymbol` — o i3
+  **ignora** o bind (sem erro no log e sem nagbar, diferente de um bind duplicado).
+  Conferido com `i3-msg -t subscribe -m '["binding"]'`: `super+v` não gera evento,
+  `super+g` segue em `split horizontal` e `super+Backspace` em `split toggle`.
 - **Display mudou no meio da sessão**: HDMI-1 desconectado e **eDP-1 (1920x1080)**
   virou primary; o root segue **4480x1080** (área morta à direita — prints saem com
   4480 de largura). A barra redimensionou sozinha.

@@ -148,6 +148,11 @@ tomadas: `super+h/j/k/l` = foco (esquerda/baixo/cima/direita), `super+b` = Bluet
 atalho de layout é **`super+m`** — `super+k` faz o i3 acusar `Duplicate keybinding`
 (mask 0x40, keysym k) e abrir o i3-nagbar.
 
+No `Xresources` o `split vertical` (`super+v`) vem **desligado**
+(`wm.binding.split_v: NoSymbol`): o Dalton usa `super+Backspace`, que é o `split toggle`
+(alterna H/V). `NoSymbol` faz o i3 ignorar o bind sem erro e sem nagbar; `super+g`
+(`split horizontal`) continua.
+
 Para ver o mapa real de teclas (com as variáveis resolvidas), monte um config
 "efetivo" trocando `set_from_resource $var res default` por `set $var <valor>` e
 inlinando os `include`; nesse arquivo os `bindsym` mostram a tecla de verdade.
