@@ -1,0 +1,22 @@
+/* Launcher de aplicativos (.desktop) + comandos do PATH.
+   Base no listpick.rasi, mas mais largo (app names não cabem em 300px) e com
+   os paddings negativos anulados: o listpick.rasi foi feito para lista só de
+   texto, e o -16px/-8px à esquerda empurra o ícone pra fora da janela. */
+@import "listpick.rasi"
+
+window {
+    width:                          600px;
+}
+
+listview {
+    lines:                          10;
+}
+
+element {
+    padding:                        8px 8px 8px 8px;
+}
+
+element-icon {
+    size:                           24px;
+    padding:                        0px;
+}

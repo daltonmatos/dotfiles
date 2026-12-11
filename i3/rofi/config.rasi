@@ -5,7 +5,7 @@ configuration {
 configuration {
 	font:							"FiraMono Nerd Font 10";
   show-icons:                     true;
-	icon-theme: 					"Papirus";
+	icon-theme: 					"Adwaita";
   display-drun: 					"";
   drun-display-format:            "{name}";
   disable-history:                false;
