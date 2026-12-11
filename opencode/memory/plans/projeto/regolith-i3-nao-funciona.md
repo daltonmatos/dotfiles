@@ -112,24 +112,67 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   rodando → o `enable-touch-click.sh` do dotfiles **não é necessário** nesta sessão.
 
 
+### 3ª rodada (2026-12-10, polybar + teclado; ainda sem commit)
+
+- **Glifos da polybar**: quando o caractere não existe na fonte, a polybar **descarta**
+  (`Dropping unmatched character …`), sem quadradinho e sem fallback — o módulo fica
+  sem ícone. Varredura dos PUA do `polybar/config` + teste com `convert -font` acharam
+  8 mortos e trocaram por equivalentes que existem na `FiraMono Nerd Font`:
+  CPU `U+F85A`→`U+F4BC`; volume mudo `U+FA80`→`U+F075F`; wifi `U+FAA8`→`U+F1EB` e
+  `U+FAA9`→`U+F05AA`; `ramp-volume-2` `U+FA7D`→`U+F028`; BT fone `U+F025`/`U+F02CD`,
+  mouse `U+F037D`/`U+F037E`, teclado `U+F030C`/`U+F0310`. Log final: **0 drops**.
+- **Memória (RAM) sem ícone**: na verdade era o **CPU** (o pente de RAM aparecia). O
+  ícone do RAM estava no `label` (fonte `Input`, pelo `label-font`), o do CPU no
+  `format`. Agora os dois ficam no `format` (desenhados com a `font-0` da barra).
+- **Ícones dos dispositivos BT "fixos"** — duas causas somadas:
+  1. os glifos de *desconectado* originais não existiam na fonte (descartados → parecia
+     que nunca mudava);
+  2. `bt-device-status.sh` usava `printf` **sem `\n`** no ramo conectado, e módulo cujo
+     conteúdo é **só o ícone** não é desenhado pela polybar (provável leitura por linha).
+     Corrigido com `\n` no `printf`.
+- **Módulo do mouse vazio/intermitente**: `solaar show` leva **6–9 s** e o
+  `interval = 5` matava o comando antes de sair. `interval = 30`.
+- **Typos de config** que apareciam como erro no log: `${colors.bg}` →
+  `${colors.background}` (module/power), `${colors.backgroud-alt}` →
+  `${colors.background-alt}` (battery) e `content` → `format` (power, deprecado).
+- **Interfaces de rede por env** (decisão do Dalton): `[configs]` agora usa
+  `${env:WIFI_INTERFACE:}` / `${env:WIRED_INTERFACE:}`; o `i3/scripts/i3-polybar-reload.sh`
+  detecta `wl*`/`en*` no `/sys/class/net` **só se** a variável não vier do ambiente.
+  Motivo: os nomes mudam por máquina (aqui `wlp2s0`/`enp3s0`; no config antigo
+  `wlp0s20f3`/`enp0s31f6`, que deixavam os dois módulos **desabilitados**).
+- **Teclado — mapas**: a fonte da verdade é o **gsettings**
+  (`org.gnome.desktop.input-sources`); o `gnome-settings-daemon` aplica no XKB.
+  Hoje: `us+alt-intl` e `de` (o XKB tem um 3º grupo `us` que o gsettings **não**
+  alcança — `current=2` é ignorado). O `i3/scripts/setxkbmap.sh` (us,br) ficou sem uso.
+- **Teclado — atalho**: `super+m` → `i3/scripts/xkb-cycle.sh` (lê `sources`/`current` do
+  gsettings, cicla e notifica "Layout: us (alt-intl)" / "Layout: de"). O módulo
+  `keymap` da polybar mostra `us`/`de` sozinho.
+- **`super+k` não serve**: o i3 acusa `Duplicate keybinding` (`state mask 0x40 with
+  keysym k`) e abre o **i3-nagbar**, descartando o bind. Testado: `k`, `j`, `h`, `b`,
+  `grave` duplicam; `m`, `q`, `F9`, `apostrophe` não. Causa não identificada (não há
+  `$mod+k` em nenhum arquivo incluído). Ficou `super+m`.
+- **`click-left` no módulo keymap**: não deu para validar (clique na barra não disparava
+  na geometria nova) → **removido**; só o atalho.
+- **Display mudou no meio da sessão**: HDMI-1 desconectado e **eDP-1 (1920x1080)**
+  virou primary; o root segue **4480x1080** (área morta à direita — prints saem com
+  4480 de largura). A barra redimensionou sozinha.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11). Fechados: terminal, barra dupla (pacote removido),
 `$mod+v`, `mic-volume` (`pactl`), notificações (`xfce4-notifyd`), screenshot
-(`flameshot`) e launchers rofi. Falta testar o resto do checklist com o Dalton.
+(`flameshot`), launchers rofi, browser (`super+Shift+Return`), ícones da polybar e
+interfaces por env, além do atalho de layout (`super+m`).
 
 ## Próximo passo
-1. Dalton testar: `super+Escape` (lock), `super+c` (Settings, já OK), teclas de
-   volume/mute + OSD, `super+Tab`/workspace (no Regolith o default é outro).
-2. Brilho: só dá para validar com a tampa aberta (hoje `lid: closed` + HDMI-1, o
-   `intel_backlight` está em 0). `xbacklight` instalado; se não mexer, ver `brightnessctl`.
-3. `super+p` (powermenu) — validar o script `~/.i3/polybar/scripts/powermenu/main.sh`.
-4. Override de D-Bus do xfce4-notifyd **versionado** no dotfiles:
-   `desktop/dbus/org.freedesktop.Notifications.service` + link no `install.conf.yaml`
-   para `~/.local/share/dbus-1/services/` (precedência sobre `/usr/share`, então o
-   dunst nem sobe — testado com o `dunst.service` desmascarado; fixado em
-   `desktop/README.md`).
-5. Ver teclado (us+intl / br+abnt2 via gsettings) quando o Dalton quiser.
-6. Fechar: atualizar plano/`current.md` e pedir review para commit (p-01).
+1. Dalton validar na sessão: ícones do fone/mouse/teclado nos dois estados (conectar e
+   desconectar o Anne Pro/headset), `super+m` e o mute do volume.
+2. Resto do checklist: teclas de volume/mute (o Dalton não tem), `super+Tab` (no
+   Regolith é *workspace next*, igual ao i3 puro).
+3. Brilho: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0 com a
+   tampa fechada); `xbacklight` instalado, senão ver `brightnessctl`.
+4. Decidir sobre `i3/scripts/setxkbmap.sh` (us,br intl,abnt2) — hoje **sem uso**, o
+   layout vem do gsettings; apagar ou deixar como referência.
+5. Fechar: atualizar `current.md` e pedir review do dotfiles para commit (p-01).
 
 ## Links
 - Instalação: https://regolith-desktop.com/docs/using-regolith/install/
