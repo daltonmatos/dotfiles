@@ -1,2 +1,24 @@
 !regolith.look.path: /usr/share/regolith-look/blackhole
 regolith.look.path: /usr/share/regolith-look/dracula
+
+! Barra do Regolith (i3bar/i3xrocks) não existe mais: o pacote
+! regolith-i3-i3xrocks foi removido (2026-12-10), então o bloco `bar {}` e o
+! binding super+i sumiram. A chave abaixo é no-op hoje; fica só para o caso de
+! reinstalar o pacote (sem ela, a barra volta em modo dock).
+wm.bar.mode: invisible
+
+! Terminal do super+Return. O default do Regolith é /usr/bin/x-terminal-emulator,
+! que no 26.04 aponta para o ptyxis (sai na hora nesta sessão).
+wm.program.terminal: xfce4-terminal
+
+! Atalhos do dotfiles: super+space/super+r são rofi (ver 80_keybindings.conf) e
+! super+r era o resize mode do Regolith — vai para super+u.
+wm.binding.resize_mode: u
+! ilia apps sai do super+space (fica em super+F12); ilia windows segue em
+! super+ctrl+space e o ilia terminal em super+shift+space.
+wm.binding.launcher.app: F12
+
+! Browser (super+shift+Return): chromium direto, no lugar do `gtk-launch` do
+! xdg-settings (que apontava para o chromium de qualquer forma). super+w segue
+! sendo o painel de Wi-Fi do Regolith.
+wm.program.browser: chromium
