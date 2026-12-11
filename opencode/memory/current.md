@@ -1,6 +1,6 @@
 # Frentes ativas — pessoal
 
-> Atualizado: 2026-12-09
+> Atualizado: 2026-12-10
 
 - **opencode-memory-system** — Sistema de memória do opencode · **ativo** (projeto).
   - Passo atual: sistema estável — 5 tipos (`card`/`projeto`/`ideia`/`watch`/`daily`), regras `p-13`/`p-14`, plano de card como arquivo (`plans/card/<KEY>.md` + `<KEY>/`), skills versionadas (links `~/.config/opencode/skills/{personal,work}` OK; só a `keyvault-secret-migrator` no `work`) e o `AGENTS.md` reorgado (`8d55234`: índice das regras → `README.md`).
@@ -8,8 +8,8 @@
   - Fonte: `memory/personal/conhecimento/opencode-memory-system.md`.
   - Último commit/PR: `8d55234` (reorg do `AGENTS.md` + `p-11`); antes: `914268f` (watch `slack-channel`), `dbbe253` (p-14), `cb1d595` (ideia de tamanho de PR), e a migração dos planos de card para `<KEY>.md`.
 
-- **regolith-i3-nao-funciona** — Regolith (i3) não sobe/atende nesta máquina · **pausado** (projeto).
-  - Passo atual: **desisti na época** (sintomas não anotados) e estou usando o **GNOME**. Há um **teste local não commitado** no `i3/config` (6 `exec` comentados).
-  - Próximo passo: **reproduzir** (logar na sessão `regolith-x11`), capturar o erro (`~/.xsession-errors`, log do i3/X, `journalctl`) e diagnosticar do zero.
+- **regolith-i3-nao-funciona** — Regolith (i3) não sobe/atende nesta máquina · **ativo** (projeto).
+  - Passo atual: **rodando no Regolith 3.5 (X11)**. Fechados: `zshenv` (cargo condicional), terminal (`xfce4-terminal`, ptyxis saía na hora), barra do Regolith (pacote `regolith-i3-i3xrocks` removido — `super+i`/`mode hide` reabriam o problema), `$mod+v` duplicado, `mic-volume.sh` (`pacmd`→`pactl`), notificações (`xfce4-notifyd` no lugar do dunst sem tema, via override de D-Bus + mask do dunst), screenshot (`flameshot` no `Print`) e launchers rofi (`super+space`/`super+r`/`super+p`; ilia apps → `super+F12`, resize mode → `super+u`). Teclado (gsettings) em aberto — decisão: não mexer agora.
+  - Próximo passo: testar lock (`super+Escape`), volume/mute + OSD, `super+Tab`/workspace e brilho (só com a tampa aberta); depois review/commit do dotfiles (p-01).
   - Fonte: `memory/personal/plans/projeto/regolith-i3-nao-funciona.md`.
-  - Último commit/PR: — (sem commit; só o teste local no working tree).
+  - Último commit/PR: — (só mudanças locais na memória, sem commit).
