@@ -62,3 +62,16 @@ wm.binding.move_next_free: Shift+comma
 ! o partial do Regolith fixa $mod+$alt nessa ação, então só a tecla é configurável:
 ! resultado = super+alt+comma
 wm.binding.take_next_free: comma
+
+! ---------------------------------------------------------------------------
+! Valores que mudam de máquina (browser, nome da bateria, etc.). O arquivo
+! não é versionado: cada máquina cria ~/.config/regolith3/Xresources.d/machine
+! (o cpp procura ali via -I; o include é condicional, então sem o arquivo nada
+! acontece). Exemplos:
+!   wm.program.browser: google-chrome
+!   battery.name: BAT1
+!   battery.low-at: 15
+! ---------------------------------------------------------------------------
+#if __has_include("machine")
+#include "machine"
+#endif

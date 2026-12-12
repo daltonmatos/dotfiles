@@ -10,3 +10,5 @@ vim/extra.vim
 zsh/.zplugins.zsh*
 vim/.netrwhist
 fonts/.uuid
+# valores por máquina do Xresources (ver runbook §8)
+i3/regolith/Xresources.d/machine

@@ -1,6 +1,6 @@
 [configs]
 primary_monitor = ${env:PRIMARY_DISPLAY:eDP-1}
-primary_battery = BAT0
+primary_battery = ${xrdb:battery.name:BAT0}
 wifi_interface = ${env:WIFI_INTERFACE:}
 wired_interface = ${env:WIRED_INTERFACE:}
 
