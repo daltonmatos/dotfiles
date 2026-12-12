@@ -1,272 +1,496 @@
-# Regolith 3.5 (X11) — runbook de instalação
+# Regolith (i3) + polybar — handoff de instalação
 
-Documento de **handoff**: o que fazer numa máquina nova (Ubuntu 26.04) para chegar
-no mesmo setup que roda hoje nesta máquina. A ideia é que um agente consiga seguir
-isto sem redescobrir as armadilhas — os ajustes finos já estão versionados no
-dotfiles, então aqui só está o que **não** vem de graça do repositório.
+Handoff **parametrizado**: o objetivo é chegar no mesmo setup em outra máquina
+(Ubuntu 24.04 ou 26.04), sem depender de memória de quem escreveu. O que é fino
+já está versionado no dotfiles; aqui fica o que **não** vem de graça do
+repositório — e as decisões que só fazem sentido sabendo o porquê.
 
-Referência de estado: `regolith-desktop 4.11.0`, `regolith-session-flashback 1.3.1`,
-`regolith-look-dracula 0.11.0`, `i3-wm 4.25.1`, Ubuntu 26.04 (resolute).
+**Referência de estado** (não é requisito, é o que foi validado): Ubuntu 26.04
+(`resolute`), Regolith **3.5**, `i3-wm 4.25.1`, `polybar 3.7.2`,
+`regolith-look-dracula`. Ubuntu 24.04 (`noble`) roda o **mesmo 3.5** — muda só o
+codename do repositório (§3.1).
 
-## Decisões deste setup (não são defaults do Regolith)
+## Como usar este documento
+
+1. Rode o **pré-voo** (§1) na máquina alvo e guarde a saída. Ele responde 90% das
+   dúvidas que o resto do documento teria que adivinhar.
+2. Passe pela **matriz de variantes** (§2) para saber o que muda naquela máquina.
+3. Siga as seções na ordem. Onde aparecer `<alguma-coisa>`, é o valor que o
+   pré-voo achou.
+4. O que é **daquela máquina** (browser, bateria, monitor…) **não** entra em
+   arquivo versionado — vai para `~/.config/regolith3/Xresources.d/machine`
+   (§8).
+
+**Regras para quem executa** (vale para humano ou agente):
+
+- **Não instale o que já existe.** O pré-voo diz o que falta; `apt install` do
+  que já está instalado é ruído.
+- **Não escolha o browser pela cabeça:** detecte (§1), use o que a máquina tem e
+  só instale com o OK do dono.
+- **`sudo` é do dono da máquina.** Peça o comando, não rode sem OK.
+- **Não reinicie a sessão** (logout/reboot) sem avisar — é o único passo que
+  derruba o trabalho aberto.
+- **Não edite valor de máquina em arquivo versionado.** Use o
+  `Xresources.d/machine` (§8); assim `git status` continua limpo e o setup não
+  vaza de uma máquina para a outra.
+
+## 1. Pré-voo (descobrir a máquina)
+
+Cole o bloco inteiro e guarde a saída. Muitos `FALTA` numa máquina nova é o
+esperado — é a lista de compras.
+
+```sh
+# --- sistema ---
+. /etc/os-release && echo "distro: $PRETTY_NAME | codename: $VERSION_CODENAME | arch: $(dpkg --print-architecture)"
+echo "sessão: ${XDG_SESSION_TYPE:-?} / ${XDG_CURRENT_DESKTOP:-?}"
+
+# --- Regolith: tem? qual versão? de qual repo? ---
+dpkg -l | awk '/^ii/ && $2 ~ /^regolith-/ {print $2, $3}' | sort
+apt-cache policy regolith-desktop 2>/dev/null | sed -n '1,3p'
+cat /etc/apt/sources.list.d/regolith.* 2>/dev/null
+
+# --- X11 disponível? ---
+ls /usr/share/xsessions/ 2>/dev/null
+command -v i3 >/dev/null && i3 --version
+
+# --- browser: existe? snap, deb ou stub do apt? ---
+for b in chromium chromium-browser google-chrome google-chrome-stable firefox; do
+  command -v "$b" >/dev/null && echo "$b -> $(readlink -f "$(command -v "$b")")"
+done
+snap list 2>/dev/null | awk 'NR == 1 || /chromium|firefox/'
+
+# --- hardware que a barra usa ---
+ls /sys/class/power_supply/          # nome da bateria (BAT0, BAT1, …)
+ls /sys/class/net/ | grep -E '^(wl|en)'   # interfaces de rede
+fc-list 2>/dev/null | grep -ci 'FiraMono Nerd'   # fonte dos ícones
+
+# --- ferramentas do dotfiles ---
+for c in polybar rofi xfce4-terminal xfce4-notifyd flameshot solaar pactl iw \
+         mosquitto_sub dotbot; do
+  printf '%-16s %s\n' "$c" "$(command -v "$c" || echo FALTA)"
+done
+
+# --- quem responde as notificações hoje? ---
+busctl --user status org.freedesktop.Notifications 2>/dev/null | head -3
+```
+
+Como ler o que importa:
+
+| saída | significa |
+|---|---|
+| `codename:` | é o valor de `Suites:` no repositório (§3.1) |
+| `dpkg -l` vazio de `regolith-*` | instalação do zero (§3.1–3.3) |
+| `regolith-*` com `3.4.x` | ou atualiza para 3.5 (§3.2) ou fica no 3.4 (testar §9) |
+| `chromium -> …/snap/…` | é snap; `chromium-browser` do apt é um stub que instala o snap |
+| `FALTA` em polybar/rofi/etc. | entra no `apt install` de §3.6 |
+| `FiraMono Nerd` = 0 | a fonte do dotfiles não foi linkada/`fc-cache` (§4) |
+| `busctl` respondendo `dunst` | o override de notificação não está no lugar (§5) |
+
+## 2. Matriz de variantes
+
+| a máquina é… | o que muda | onde |
+|---|---|---|
+| **Ubuntu 24.04 `noble`** | só o codename do repo; o 3.5 existe para noble | §3.1 |
+| **Ubuntu 26.04 `resolute`** | referência deste documento | §3.1 |
+| **já tem Regolith 3.4** | trocar o componente `v3.4` → `v3.5` e `apt full-upgrade` | §3.2 |
+| **não tem Regolith** | instalar do zero | §3.1–3.3 |
+| **já tem Regolith 3.5** | pular para §3.4 (barra) e §4 (dotfiles) | — |
+| **tem chromium (snap) / chrome (deb) / firefox** | ajustar `wm.program.browser` **por máquina** | §3.5 + §8 |
+| **tem look diferente de dracula** | o dotfiles põe `regolith.look.path` no Xresources | §3.3 + §8 |
+| **só sobe Wayland/GNOME** | este setup é X11 (i3); escolher a sessão X11 no login | §6 |
+| **sem bateria / sem Wi-Fi** | módulos ficam vazios — é o comportamento, não erro | §9 |
+
+### Decisões que o dotfiles assume
 
 | item | escolha | por quê |
 |---|---|---|
-| sessão | **X11** (`regolith-x11.desktop` / flashback) | Nvidia 940MX + i915; Sway ficou de fora |
+| sessão | **X11** (`regolith-session-flashback`) | as configs são de i3; Wayland não entra |
 | look | **dracula** | `regolith.look.path` no `i3/regolith/Xresources` |
-| barra | **polybar do dotfiles** | a barra do Regolith (i3bar/i3xrocks) foi **removida** |
+| barra | **polybar do dotfiles** | a barra do Regolith (i3bar/i3xrocks) é removida |
 | terminal | `xfce4-terminal` | o default (`x-terminal-emulator` → ptyxis) sai na hora |
-| browser | `chromium` (snap) | `super+Shift+Return` |
-| notificações | `xfce4-notifyd` | dunst fica instalado, mas nunca sobe |
-| screenshot | `flameshot gui` no `Print` | a UI do GNOME Shell não existe nesta sessão |
+| browser | o da máquina (`chromium` na referência) | `wm.program.browser` (§8) |
+| notificações | `xfce4-notifyd` | dunst sem tema disputa o nome (§5) |
+| screenshot | `flameshot gui` no `Print` | não existe a UI do GNOME Shell |
 | launchers | rofi | `super+space` janelas, `super+r` apps, `super+e` PATH, `super+p` powermenu |
-| teclado | layouts do **gsettings** | `super+m` cicla; não usar `setxkbmap` |
-| foco | `focused_inactive` com a cor da `unfocused` | o dracula pinta as duas de roxo; a janela que perdeu o foco parecia focada (ver armadilha abaixo) |
+| teclado | layouts do **gsettings** | `super+m` cicla; `setxkbmap` é sobrescrito |
+| foco | `focused_inactive` na cor da `unfocused` | o dracula pinta as duas de roxo (§9) |
 
-## 1. Repositório do Regolith
+## 3. Regolith
 
-Siga a instalação oficial (https://regolith-desktop.com/docs/using-regolith/install/)
-para a release **3.5** — no 26.04 a suite é `resolute`. Como fica o arquivo:
+### 3.1 Repositório
 
-```
-# /etc/apt/sources.list.d/regolith.sources
+```sh
+wget -qO - https://archive.regolith-desktop.com/regolith.key |
+  gpg --dearmor | sudo tee /usr/share/keyrings/regolith-archive-keyring.gpg >/dev/null
+
+sudo tee /etc/apt/sources.list.d/regolith.sources >/dev/null <<EOF
 Types: deb
 URIs: https://archive.regolith-desktop.com/ubuntu/stable
-Suites: resolute
+Suites: <codename>
 Components: v3.5
-Architectures: amd64
+Architectures: <arch>
 Signed-By: /usr/share/keyrings/regolith-archive-keyring.gpg
+EOF
+
+sudo apt update
 ```
 
-Depois: `sudo apt update`.
+- `<codename>` = `noble` (24.04) ou `resolute` (26.04) — o pré-voo imprime.
+- `<arch>` = `amd64` (ou `arm64`).
+- `Components: v3.5` **fixa** a release; `main` segue a última (não use, muda debaixo
+  dos pés). O site oficial mostra a variante de uma linha
+  (`deb [...] … noble v3.5`); o arquivo deb822 acima é equivalente.
 
-## 2. Pacotes
+### 3.2 De 3.4 para 3.5
 
+Não é reinstalação, é troca de componente:
+
+```sh
+grep -r 'v3\.4' /etc/apt/sources.list.d/regolith.*        # confirma o que está lá
+sudo sed -i 's/v3\.4/v3.5/' /etc/apt/sources.list.d/regolith.*
+sudo apt update
+sudo apt full-upgrade
 ```
+
+Leia as *release notes* do 3.5 antes: alguns pacotes saíram/sumíram
+(`remontoire` → ilia, `regolith-unclutter-xfixes`, `gtklock` em algumas distros).
+Se algo que existia sumir, é esperado e não quebrou o setup.
+
+**Se decidir ficar no 3.4:** funciona, mas confira os atalhos que dependem de
+config do Regolith (o mapa está em §9): `super+comma`/`shift`/`alt` (workspace
+livre), `super+ctrl+m`/`super+ctrl+a` (scratchpad) e `super+v` desligado. Se
+algum não existir, a config dele mudou de lugar — procure com
+`grep -rn '<ação>' /usr/share/regolith/`.
+
+### 3.3 Sessão e look
+
+```sh
 sudo apt install regolith-desktop regolith-session-flashback regolith-look-dracula
 ```
 
-**Remover a barra do Regolith** (senão ela aparece junto com a polybar):
+- `regolith-session-flashback` = sessão **X11** (o i3).
+- `regolith-session-sway` = Wayland — **não** instale para este setup.
+- O look pode ser trocado mesmo depois (o dotfiles aponta o `dracula`).
 
-```
+### 3.4 Remover a barra do Regolith
+
+```sh
 sudo apt remove regolith-i3-i3xrocks
 ```
 
-É só um `Recommends` do `regolith-session-flashback`/`regolith-i3-root-config`;
-a simulação mostra 1 pacote, sem cascata. Sem ele: não existe o bloco `bar {}`,
-não sobe i3bar e **some o `super+i`** (esse atalho só alterna `dock` ↔ `hide` e
-reabria o problema da barra dupla).
+Se o pacote não existir, siga — já não há barra do Regolith para conflitar. O
+que ele faz: traz o bloco `bar {}`/i3bar e o `super+i` (que só alterna
+`dock` ↔ `hide` e reabre o problema de barra dupla).
 
-Utilitários que o dotfiles usa e o Regolith **não** traz:
+### 3.5 Browser
 
+Detecte primeiro (bloco do pré-voo). O dotfiles **não** instala browser:
+
+| o que a máquina tem | ação |
+|---|---|
+| chromium (snap) | nada; é o valor de referência |
+| google-chrome (deb) | nada; `wm.program.browser: google-chrome-stable` (§8) |
+| firefox | nada; `wm.program.browser: firefox` (§8) |
+| nenhum | **perguntar** ao dono qual instalar; sugestões abaixo |
+
+O bind é `systemd-run --user --scope $wm.program.browser`, então o valor tem que
+ser um **binário no PATH** (não um id de desktop como o default
+`gtk-launch …`). `google-chrome-stable` e `chromium` funcionam assim; se o
+binário não existir, o atalho não dá erro visível — só não abre nada.
+
+```sh
+# chromium (snap) — precisa do snapd ativo
+sudo snap install chromium
+# google-chrome — baixar o .deb oficial e: sudo apt install ./google-chrome-stable_current_amd64.deb
+# firefox
+sudo apt install firefox
 ```
+
+### 3.6 Pacotes extras
+
+```sh
 sudo apt install polybar rofi xfce4-terminal xfce4-notifyd flameshot \
                  solaar pulseaudio-utils
-sudo snap install chromium
 ```
 
-- `pulseaudio-utils` é pelo `pactl` (o `mic-volume.sh` fala com o PipeWire por ele).
-- `solaar` é a bateria do mouse Logitech (a polybar lê por ele).
-- A fonte **FiraMono Nerd Font** precisa existir (`~/.fonts/FiraMonoNerdFont-*.otf`,
-  versionada no dotfiles); sem ela a barra perde todos os ícones.
+- `pulseaudio-utils` = `pactl` (o `mic-volume.sh` e o clique de áudio falam com o
+  PipeWire por ele).
+- `solaar` = bateria do mouse Logitech (o módulo chama `solaar show` sob demanda).
+- Só se houver impressora Bambu: `sudo apt install mosquitto-clients` (§7.2).
+- A fonte **FiraMono Nerd Font** vem do dotfiles; `fc-cache` depois (§4). Sem ela
+  a barra perde todos os ícones.
 
-## 3. Dotfiles
+## 4. Dotfiles
 
-```
-git clone <dotfiles> ~/.dotfiles
-pip install --user dotbot
+```sh
+git clone git@github.com:daltonmatos/dotfiles.git ~/.dotfiles
+python3 -m pip install --user dotbot        # ou: sudo apt install python3-pip
 cd ~/.dotfiles && dotbot -c install.conf.yaml
+fc-cache -f ~/.fonts
 ```
 
-Isso cria, entre outros, `~/.config/regolith3 → ~/.dotfiles/i3/regolith`,
-`~/.i3 → ~/.dotfiles/i3`, `~/.themes/xfce4-notifyd` e o override de D-Bus em
-`~/.local/share/dbus-1/services/`.
+Confira os links que importam:
 
-## 4. Sessão
-
-Logout → no GDM escolher **Regolith** (X11). Conferir depois do login:
-
+```sh
+ls -l ~/.config/regolith3 ~/.i3 ~/.config/polybar 2>/dev/null
+readlink -f ~/.config/regolith3/Xresources
 ```
-echo $XDG_SESSION_DESKTOP        # regolith-x11 (ou similar)
-pgrep -x i3                      # deve ter o i3
+
+Esperado: `~/.config/regolith3 → ~/.dotfiles/i3/regolith`,
+`~/.i3 → ~/.dotfiles/i3` e o override de notificação em
+`~/.local/share/dbus-1/services/` (§5).
+
+## 5. Notificações (dunst × xfce4-notifyd)
+
+`dunst` e `xfce4-notifyd` **reivindicam o mesmo nome** D-Bus
+(`org.freedesktop.Notifications`). O dotfiles resolve com um override em
+`~/.local/share/dbus-1/services/` (tem precedência sobre `/usr/share/`), então o
+dunst nem sobe. O porquê completo está em `desktop/README.md`.
+
+Passos:
+
+```sh
+sudo apt install xfce4-notifyd
+cd ~/.dotfiles && dotbot -c install.conf.yaml    # cria o override
+```
+
+Depois de logar na sessão, o visual (raio/borda/cor) é uma propriedade do xfconf:
+
+```sh
+xfconf-query -c xfce4-notifyd -p /theme -s xfce4-notifyd
+```
+
+Verificação (tem que dizer `xfce4-notifyd`):
+
+```sh
+busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications \
+       org.freedesktop.Notifications GetServerInformation
+notify-send teste 'deve aparecer com o cartão arredondado'
+```
+
+Se responder `dunst` (algum script de sessão subiu o dunst direto, fora do D-Bus):
+
+```sh
+systemctl --user mask --now dunst.service
+pkill -x dunst
+```
+
+## 6. Sessão e primeiro login
+
+1. Logout → no GDM escolher a sessão **Regolith** (X11). Se só aparecer Wayland,
+   confira `ls /usr/share/xsessions/` (o pacote `regolith-session-flashback`
+   precisa estar instalado) — e não siga com a sessão errada.
+2. Depois do login:
+
+```sh
+echo "$XDG_SESSION_TYPE $XDG_CURRENT_DESKTOP"   # x11 / regolith
+pgrep -x i3
 xrandr --query | grep primary
+pgrep -x polybar
 ```
 
-## 5. O que já vem pronto do dotfiles (não refazer na mão)
+3. Se a barra não subir, o log do script aparece no `journalctl --user`;
+   rode `~/.i3/scripts/i3-polybar-reload.sh` e veja o erro.
+
+## 7. Depois do login: o que o dotfiles entrega
+
+Não refaça na mão o que já está no repositório:
 
 - `i3/regolith/Xresources`: look, terminal (`wm.program.terminal`), browser
   (`wm.program.browser`), resize mode em `super+u`, ilia apps em `super+F12`,
-  `wm.bar.mode` como no-op documentado, `split_v` neutralizado e a **paleta da
-  polybar** (chaves `polybar.*`, ver §5.1).
+  `wm.bar.mode` como no-op documentado, `split_v` neutralizado, a **paleta da
+  polybar** (`polybar.*`) e as teclas do workspace livre/scratchpad.
 - `i3/regolith/i3/config.d/`: `80_keybindings.conf` (rofi, flameshot, `super+m`),
-  `81_notifications.conf` (sem borda/foco para o popup), `99_polybar.conf`,
-  `99_window.conf`.
+  `81_notifications.conf` (sem borda/foco no popup), `85_battery_alert.conf`
+  (o aviso de bateria), `99_polybar.conf`, `99_window.conf`.
 - `i3/polybar/`: config e scripts. O `i3-polybar-reload.sh` descobre monitor e
-  interfaces, **mata os módulos de longa duração** antes de subir a nova instância (ver
-  §7) e tem `flock` para não rodar duas vezes ao mesmo tempo.
-- `i3/scripts/`: `xkb-cycle.sh`, `split-status.sh`, `lock.sh`, `status-gpg-key-expire.sh` etc.
-- `desktop/`: override D-Bus do `org.freedesktop.Notifications`, o tema do popup e
+  interfaces, mata os módulos de longa duração antes de subir a nova instância e
+  tem `flock` para não rodar duas vezes (§9).
+- `i3/scripts/`: `xkb-cycle.sh`, `split-status.sh`, `battery-alert.sh`,
+  `module-detail.sh`, `lock.sh`, `status-gpg-key-expire.sh`.
+- `desktop/`: override D-Bus do `org.freedesktop.Notifications`, tema do popup e
   `autostart/solaar.desktop` (anula o daemon do solaar).
 
-## 5.1 A barra (polybar): decisões que não são óbvias
+### 7.1 A barra (polybar): decisões que não são óbvias
 
-- **Paleta no Xresources.** As cores moram em `i3/regolith/Xresources` (`polybar.*`)
-  e o `[colors]` do `i3/polybar/config` só referencia:
+- **Paleta no Xresources.** As cores moram em `i3/regolith/Xresources`
+  (`polybar.*`) e o `[colors]` do `i3/polybar/config` só referencia:
   `background = ${xrdb:polybar.background:#272727}`. O `battery-health.sh` lê as
-  mesmas chaves com `xrescat`, porque a polybar **não** expande `${...}` dentro do
-  `exec` (chega literal no `/bin/sh`). Trocar cor = `xrdb -merge
-  ~/.config/regolith3/Xresources` + reload da polybar.
+  mesmas chaves com `xrescat`, porque a polybar **não** expande `${...}` dentro
+  do `exec` (chega literal no `/bin/sh`). Trocar cor = `xrdb` + reload da barra.
 - **Listra de fundo**: `background-alt = ${colors.highlight}`, o mesmo tom do
-  workspace focado (`module/i3 label-focused-background`). Ela alterna **só** na
-  sequência de módulos que nunca fica vazia; os condicionais (`gpg-key-status`,
-  `next-spacex-launch`, `battery-health`, `wired-network`) ficam na ponta esquerda
-  **sem** `format-background`. Motivo: módulo vazio não desenha nada (nem fundo, nem
-  margem), então entraria na conta da alternância e deixaria dois vizinhos da mesma
-  cor.
-- **System tray desligada** (`tray-position` comentado): os únicos clientes eram o
-  `nm-applet` (rede) e o `solaar` (bateria do mouse) — ícones coloridos e redundantes
-  com os módulos. O `nm-applet` segue rodando (é ele que dá os diálogos de senha do
-  Wi-Fi); o daemon do solaar tem o autostart anulado (~100 MB a menos) e a bateria do
-  mouse é lida sob demanda (`solaar show`, a cada 120 s).
+  workspace focado. Ela alterna **só** na sequência de módulos que nunca fica
+  vazia; os condicionais (`gpg-key-status`, `next-spacex-launch`,
+  `battery-health`, `wired-network`, `bambu-status`) ficam na ponta esquerda
+  **sem** `format-background`. Motivo: módulo vazio não desenha nada (nem fundo,
+  nem margem), então entraria na conta da alternância e deixaria dois vizinhos da
+  mesma cor.
+- **System tray desligada** (`tray-position` comentado): os únicos clientes eram
+  `nm-applet` e `solaar` — ícones coloridos e redundantes com os módulos. O
+  `nm-applet` segue rodando (dá os diálogos de senha do Wi-Fi); o autostart do
+  solaar é anulado (~100 MB a menos) e a bateria do mouse é lida sob demanda.
 - **Bateria + saúde**: `battery-health` fica à direita do `battery` com o mesmo
   `format-background`, então leem como um bloco só. A underline do script tem os
   **mesmos três estados** do `module/battery`: `polybar.ok` com a carga cheia,
-  `polybar.foreground` descarregando e `polybar.alert` (**vermelho**) quando a carga
-  está em `battery.low-at` ou abaixo — assim os dois blocos continuam sendo um só na
-  faixa de "bateria baixa", sem precisar duplicar o limite.
-- **Bateria baixa**: um único limite, `battery.low-at` no Xresources, alimenta as duas
-  pontas — o `low-at` do `module/battery` (que troca para `format-low`, com a underline
-  em `colors.alert`) e o `i3/scripts/battery-alert.sh`, que manda notificação pelo
-  xfce4-notifyd e **repete a cada 5 min** enquanto a bateria seguir abaixo do limite e
-  descarregando (o `notify-send` usa `-r 4242`, então a nova substitui a anterior em vez
-  de empilhar). O script sobe no login pelo partial `85_battery_alert.conf`.
-  Cada `format-*` do módulo precisa do seu `format-*-padding`: o `format-low` ficou sem
-  e o bloco encolhia 27px (o ícone encostava no vizinho). Também repete os dois espaços
-  do `format-discharging`, pra largura do bloco não mudar entre os estados.
-- **Split da janela em foco**: `module/split-status` (custom/script com `tail = true`,
-  em `modules-left` **antes** do `xwindow` — assim o ícone não anda quando o título da
-  janela muda de tamanho) escuta o IPC do i3 (`window`/`binding`/`workspace`) e
-  imprime o `layout` do container **pai** da janela focada — `splith` vira
-  `md-view_column`, `splitv` vira `md-view_agenda`. O `binding` no subscribe é o que
-  faz o `super+Backspace` (split toggle) atualizar: ele não muda a árvore, então não
-  gera evento de `window`/`workspace`.
-- **Espaçamento**: a polybar remove whitespace das **bordas** de um valor de config,
-  então `format-connected = <ícone> ` não funciona — o espaço tem que ficar entre
-  elementos (`<ícone> <label>`, com label vazio) ou vir da saída do script. Foi assim
-  que os módulos de um glifo só (teclado, fone, wifi) ficaram com a mesma largura dos
-  demais.
+  `polybar.foreground` descarregando e `polybar.alert` (vermelho) em
+  `battery.low-at` ou abaixo. Cada `format-*` precisa do seu
+  `format-*-padding`: sem ele o bloco encolhe quando muda de estado.
+- **Bateria baixa**: um único limite, `battery.low-at` no Xresources, alimenta as
+  duas pontas — o `low-at` do módulo e o `i3/scripts/battery-alert.sh`, que manda
+  notificação pelo xfce4-notifyd e **repete a cada 5 min** (com `-r 4242`, a nova
+  substitui a anterior). O script sobe no login pelo `85_battery_alert.conf`.
+- **Split da janela em foco**: `module/split-status` (custom/script com
+  `tail = true`) fica em `modules-left` **antes** do `xwindow`, e escuta o IPC do
+  i3 (`window`/`binding`/`workspace`) para imprimir o layout do container **pai**
+  da janela focada. O `binding` no subscribe é o que faz o `super+Backspace`
+  atualizar (ele não gera evento de `window`/`workspace`).
+- **Espaçamento**: a polybar remove whitespace das **bordas** de um valor de
+  config, então `<ícone> ` não funciona — o espaço tem que ficar **entre**
+  elementos (`<ícone> <label>`, com label vazio) ou vir da saída do script.
 
-## 5.2 Status da impressora (Bambu Lab)
+### 7.2 Status da impressora (Bambu Lab) — opcional, por máquina
 
 `module/bambu-status` tem três estados:
 
 | impressora | na barra |
 |---|---|
 | imprimindo (`gcode_state = RUNNING`) | `🖨 <tempo> <camada>/<total>` (ex.: `🖨 58m 555/876`) |
-| online e parada (`IDLE`/`FINISH`/pausa) | só o ícone: `🖨` |
+| online e parada (`IDLE`/`FINISH`/pausa) | só o ícone |
 | offline / sem MQTT | invisível |
 
-"Online" = o primeiro relatório chegou da impressora (ela publica temperatura/wifi o
-tempo todo), então não depende de um campo específico. Fica no grupo dos condicionais.
-Quem alimenta é `i3/scripts/bambu-status.sh`, por MQTT na LAN.
-
-A porcentagem (`mc_percent`) ficou **de fora** de propósito: ela e as camadas são a
-mesma informação em unidades diferentes, e o texto já ia a 186px (mais largo que o
-relógio). Com tempo + camadas fica em ~124px. O tempo vem de `mc_remaining_time`
-(minutos) e é formatado como `1h35` ou `36m`.
+"Online" = o primeiro relatório chegou (ela publica temperatura/wifi o tempo
+todo). A porcentagem (`mc_percent`) ficou **de fora** de propósito: é a mesma
+informação das camadas, em outra unidade, e o texto já passaria da largura do
+relógio.
 
 O que **não** está no dotfiles (é por máquina e tem segredo):
 
 - `~/.config/bambu/printer.env` (chmod **600**): `BAMBU_HOST`, `BAMBU_SERIAL`,
-  `BAMBU_CODE` (o *access code* da impressora, em *Settings → Network*).
-- `~/.config/bambu/bbl-ca.pem`: o CA auto-assinado da Bambu. `mosquitto_sub --insecure`
-  **não basta** — ele valida a cadeia mesmo assim. Dá para extrair da própria
-  impressora:
+  `BAMBU_CODE` (o *access code*, em *Settings → Network* da impressora).
+- `~/.config/bambu/bbl-ca.pem`: o CA auto-assinado. `mosquitto_sub --insecure`
+  **não basta** (valida a cadeia mesmo assim). Extrair da própria impressora:
 
   ```sh
   openssl s_client -connect <ip>:8883 -showcerts </dev/null 2>/dev/null |
     awk '/BEGIN CERT/{n++} n==2' | sed -n '/BEGIN CERT/,/END CERT/p' > ~/.config/bambu/bbl-ca.pem
   ```
 
-Como descobrir a impressora sem perguntar nada a ninguém: a **porta 8883** aberta na
-LAN é o MQTT dela, e o certificado traz o serial no CN
-(`openssl s_client … | openssl x509 -noout -subject` → `CN=01P00C630601760`, emissor
-`O=BBL Technologies`).
+Como achar a impressora sem perguntar: a **porta 8883** aberta na LAN é o MQTT
+dela e o certificado traz o serial no CN
+(`openssl x509 -noout -subject` → `CN=01P0…`, emissor `O=BBL Technologies`).
 
-Dois detalhes do protocolo que custam tempo:
+Detalhes do protocolo que custam tempo:
 
-- a impressora manda **atualizações parciais** (só o que mudou) — `total_layer_num`
-  costuma vir só na resposta completa, então o script pede
-  `{"pushing":{"sequence_id":"1","command":"pushall"}}` em `device/<serial>/request`
-  ao conectar e de 2 em 2 minutos;
+- a impressora manda **atualizações parciais** — `total_layer_num` costuma vir só
+  na resposta completa, então o script pede
+  `{"pushing":{"sequence_id":"1","command":"pushall"}}` ao conectar e a cada 2 min;
 - se a conexão cair, o script termina e a polybar reinicia (`tail = true`);
-- quando a impressora cai **durante** a impressão, o script morre, a polybar reinicia e
-  o módulo fica com o último texto (não há timeout de staleness — se incomodar, dar
-  validade ao dado);
-- ao ler campos com `read`, **não** use tab como `IFS`: tab é IFS "branco", então
-  `read` come as pontas e `[<tab>435<tab>]` chega como `e=435`. O script usa `|`
-  como separador (`join("|")` no jq).
+- se ela cair **durante** a impressão, o módulo fica com o último texto (não há
+  timeout de staleness);
+- ao ler campos com `read`, **não** use tab como `IFS`: tab é IFS "branco" e come
+  as pontas. O script usa `|`.
 
-O `mosquitto-clients` (para o `mosquitto_sub`/`pub`) é o único pacote extra aqui.
+### 7.3 Clique nos blocos (detalhes)
 
-## 5.3 Clique nos blocos (detalhes)
+`i3/polybar/scripts/module-detail.sh <assunto>` manda uma notificação com o que
+não cabe na barra: `battery`, `wifi`, `cpu`, `memory`, `sound`, `mic`, `clock`.
+O `-r` é fixo por assunto, então clicar de novo substitui o cartão.
 
-`i3/polybar/scripts/module-detail.sh <assunto>` é chamado no clique e manda uma
-notificação (xfce4-notifyd) com o que não cabe na barra: `battery`, `wifi`, `cpu`,
-`memory`, `sound`, `mic`, `clock`. O `-r` é fixo por assunto, então clicar de novo
-substitui o cartão em vez de empilhar.
-
-Pegadinha que custa tempo: **no polybar 3.7.2 só `custom/script`, `custom/text` e
-`sound` (middle/right) leem `click-*`**. Os módulos `internal/*` (cpu, memory,
-battery, network, date) **ignoram** a opção sem avisar. Neles o clique é uma
-**action tag** no formato:
+Pegadinha: **no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right)
+`pulseaudio` leem `click-*`**. Os `internal/*` (cpu, memory, battery, network,
+date) **ignoram** a opção. Neles o clique é uma **action tag** no formato:
 
 ```ini
-; internal/cpu, internal/memory, internal/battery...
+; internal/cpu, internal/memory, internal/battery…
 format = %{A1:~/.i3/polybar/scripts/module-detail.sh cpu:} <label>%%{A}
 ; internal/date — a tag precisa ficar no LABEL (no format só a 1ª palavra clica)
 label = %{A1:~/.i3/polybar/scripts/module-detail.sh clock:}%date% %time%%{A}
 ```
 
-No `sound` (pulseaudio) o clique **esquerdo** é o mute interno; os detalhes ficam no
-**direito**, igual ao `mic` (que já usa o esquerdo para mutar). `custom/script`
-aceita `click-left` normal (é o caso do `battery-health` e do `mic`).
+No `sound` (pulseaudio) o clique **esquerdo** é o mute interno; os detalhes ficam
+no **direito**, igual ao `mic`. `custom/script` aceita `click-left` normal.
 
-Para testar sem adivinhar a posição do módulo: tirar um screenshot da barra, achar
-os blocos pelo fundo (`#272727` / `#3f3f3f`) numa linha sem texto e clicar no centro
-com `xdotool mousemove X 1066 click 1`, olhando o `dbus-monitor --session
-"interface='org.freedesktop.Notifications',member='Notify'"`.
+Para testar sem adivinhar a posição: screenshot da barra, achar os blocos pelo
+fundo (`#272727` / `#3f3f3f`) numa linha sem texto e clicar no centro com
+`xdotool mousemove X Y click 1`, olhando o
+`dbus-monitor --session "interface='org.freedesktop.Notifications',member='Notify'"`.
 
-## 6. Primeiro login — o que o `install.conf.yaml` não faz
+## 8. Por máquina (fora do repo)
 
-1. Tema do popup de notificação (é uma propriedade do xfconf, não um arquivo):
-   ```
-   xfconf-query -c xfce4-notifyd -p /theme -s xfce4-notifyd
-   ```
-2. Confirmar **quem** é o dono das notificações (tem que ser o xfce4-notifyd):
-   ```
-   busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications \
-          org.freedesktop.Notifications GetServerInformation
-   ```
-   Se responder `dunst`, o override de `~/.local/share/dbus-1/services/` não está
-   no lugar (ou o dunst subiu antes).
-3. Layout do teclado: ajustar no Control Center (`super+c` → Keyboard) e conferir
-   `gsettings get org.gnome.desktop.input-sources sources`. **Não** usar
-   `setxkbmap`: no flashback quem manda é o `gnome-settings-daemon`, e um
-   `setxkbmap` na mão é sobrescrito.
-4. Reiniciar a polybar depois de qualquer mudança de config:
-   `pkill -x polybar && ~/.i3/scripts/i3-polybar-reload.sh &`
+### 8.1 `Xresources.d/machine`
 
-## 7. Armadilhas conhecidas (sintoma → causa → correção)
+O Xresources do Regolith é pré-processado com `cpp` e a busca de `#include`
+aponta para `~/.config/regolith3/Xresources.d`. O dotfiles termina com:
+
+```xres
+#if __has_include("machine")
+#include "machine"
+#endif
+```
+
+Então cada máquina cria **o seu** arquivo (não versionado, já no `.gitignore`):
+
+```xres
+! ~/.config/regolith3/Xresources.d/machine
+wm.program.browser: google-chrome-stable
+battery.name: BAT1
+battery.low-at: 15
+```
+
+Aplicar:
+
+```sh
+xrdb -cpp /usr/lib/regolith/regolith-xres-cpp \
+     -I"$HOME/.config/regolith3/Xresources.d" -merge ~/.config/regolith3/Xresources
+i3-msg reload
+~/.i3/scripts/i3-polybar-reload.sh
+```
+
+Sem o arquivo, nada acontece (o include é condicional) — o default do dotfiles
+vale. É o lugar certo para browser, bateria e limite de carga baixa.
+
+### 8.2 O resto
+
+- **Interfaces de rede**: o config lê `${env:WIFI_INTERFACE}` e
+  `${env:WIRED_INTERFACE}`; o `i3-polybar-reload.sh` detecta `wl*`/`en*` no
+  `/sys/class/net` quando as variáveis não vêm do ambiente. Para fixar:
+  `export WIFI_INTERFACE=…` antes de subir a sessão.
+- **Monitor**: `PRIMARY_DISPLAY` (o script pega o `primary` do `xrandr`).
+- **Dispositivos Bluetooth**: os nomes no `exec` dos módulos (`TUNE|EDIFIER`,
+  `MX`, `AnnePro2`) são de uma máquina; ajuste em `i3/polybar/config` (ou aceite
+  o módulo vazio).
+- **Layout de teclado**: no Control Center (`super+c` → Keyboard) e confira
+  `gsettings get org.gnome.desktop.input-sources sources`. **Não** use
+  `setxkbmap`: no flashback quem manda é o `gnome-settings-daemon`.
+
+## 9. Armadilhas conhecidas
+
+### Instalação / versão
 
 | sintoma | causa | correção |
 |---|---|---|
-| barra dupla; `super+i` traz a barra de volta | pacote `regolith-i3-i3xrocks` presente | `apt remove` (ver §2) |
+| `apt update` não acha `regolith-desktop` | `Suites:` com codename errado | 24.04 = `noble`, 26.04 = `resolute` (§1) |
+| pacote some depois de atualizar para 3.5 | *release notes* do 3.5 removem/renomeiam alguns | conferir a lista na release note; é esperado |
+| `apt remove regolith-i3-i3xrocks` diz que não existe | já removido/já não vem | seguir; só confira que não há barra dupla (§6) |
+| sessão **Wayland** no login | instalou `regolith-session-sway` e não a flashback | instalar `regolith-session-flashback` e escolher X11 (§6) |
 | `super+Return` abre e fecha na hora | `x-terminal-emulator` → ptyxis | `wm.program.terminal: xfce4-terminal` |
-| `i3 -C` acusa `Duplicate keybinding` em tudo | o checker não lê Xresources | validar atalho **na sessão** (xdotool), não no `-C` |
-| `Duplicate keybinding` só para **uma** tecla nova | a tecla já é de um bind do Regolith **via variável** | ver a tabela de teclas ocupadas abaixo |
-| popup de notificação não aparece / feio | dunst sem tema, disputando o D-Bus | override em `~/.local/share/dbus-1/services` (vence `/usr/share`) |
+
+### Sessão / notificações
+
+| sintoma | causa | correção |
+|---|---|---|
+| popup de notificação não aparece / feio | dunst sem tema, disputando o D-Bus | override em `~/.local/share/dbus-1/services` (vence `/usr/share`) — §5 |
 | popup com moldura quadrada em volta do cartão | borda de cliente do i3 na janela do popup | `for_window … border none` + `no_focus` (`81_notifications.conf`) |
+| `busctl` responde `dunst` | algum script subiu o dunst fora do D-Bus | `systemctl --user mask --now dunst.service` (§5) |
+| duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive`; no dracula é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` |
+
+### Barra (polybar)
+
+| sintoma | causa | correção |
+|---|---|---|
+| barra dupla; `super+i` traz a barra de volta | pacote `regolith-i3-i3xrocks` presente | `apt remove` (§3.4) |
+| `i3 -C` acusa `Duplicate keybinding` em tudo | o checker não lê Xresources | validar atalho **na sessão** (xdotool), não no `-C` |
+| `Duplicate keybinding` só para **uma** tecla nova | a tecla já é de um bind do Regolith **via variável** | ver "teclas ocupadas" abaixo |
 | ícone some da barra | o codepoint não existe na fonte e a polybar **descarta** | ver `Dropping unmatched character` no log e trocar o glifo |
 | módulo com **só** o ícone não aparece | script termina sem `\n` (`printf`) | terminar a saída com newline |
 | espaço no fim de um valor do config "desaparece" | a polybar tira whitespace das bordas | pôr o espaço **entre** elementos do format, ou na saída do script |
@@ -274,59 +498,60 @@ com `xdotool mousemove X 1066 click 1`, olhando o `dbus-monitor --session
 | dois vizinhos com a mesma cor na listra | módulo vazio não desenha nada e consome a alternância | condicionais na ponta esquerda, sem cor |
 | ícone colorido no canto da barra | system tray (`nm-applet`, `solaar`) | comentar `tray-position` |
 | bloco de módulo muda de largura/cola no vizinho | o `format-*` novo não tem `format-*-padding` (o padding é por formato) | declarar `format-<estado>-padding` igual aos outros formatos |
-| campo do `read` chega com o valor da coluna ao lado | `IFS` com **tab**: tab é IFS branco, então `read` remove as pontas e colapsa | usar um separador não branco (`|`, `;`) com `IFS` correspondente |
-| `mosquitto_sub --insecure` ainda reclama de certificado | o CA da Bambu é auto-assinado e o `--insecure` do mosquitto 2.x não pula a cadeia | usar `--cafile` com o CA extraído da impressora |
-| duas polybar ao mesmo tempo | dois `i3-polybar-reload.sh` concorrentes (exec_always + manual) | o script tem `flock` **antes** do `pkill`, então o segundo sai sem matar nada |
-| módulo de longa duração duplicado a cada restart | `pkill -9 polybar` **não** mata os filhos (o módulo fica órfão, e no caso da impressora mantém a conexão MQTT) | o `i3-polybar-reload.sh` dá `pkill -f` nos scripts longos antes de subir a polybar |
-| `exec_always` não roda em `i3-msg reload` (aqui) | comportamento desta sessão (testado com um `touch`) | usar `exec` para processos de longa duração; `exec_always` só vale no start |
+| `click-left` num módulo da barra não faz nada | no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right) `pulseaudio` leem `click-*`; `internal/*` ignora | action tag `%{A1:cmd:}…%{A}` no `format` (no `date`, no `label`) — §7.3 |
+| reload da barra não aplica a config nova | o script rodava a polybar em foreground e segurava o `flock` para sempre; todo reload saía no `flock -n` | subir a polybar em background com `9>&-` e só soltar o lock depois da janela existir |
+| duas/três barras empilhadas | reloads concorrentes (cada polybar viva ocupa um dock e empurra as outras para cima) | `pkill polybar`; conferir `pgrep -cx polybar` = 1 |
+| duas polybar ao mesmo tempo | dois `i3-polybar-reload.sh` concorrentes | o script tem `flock` **antes** do `pkill`, então o segundo sai sem matar nada |
+| módulo de longa duração duplicado a cada restart | `pkill -9 polybar` **não** mata os filhos (o módulo fica órfão; a Bambu mantém o MQTT) | o `i3-polybar-reload.sh` dá `pkill -f` nos scripts longos antes de subir |
+| `exec_always` não roda em `i3-msg reload` (aqui) | comportamento desta sessão (testado com um `touch`) | usar `exec` para processos de longa duração |
 | módulo de BT vazio/intermitente | `solaar show` leva ~7 s e o `interval` mata o comando | `interval = 30` |
-| `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |
+| `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8.2) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
 | brilho travado em 0 | tampa fechada / `intel_backlight` = 0 | testar com a tampa aberta (`brightnessctl` se preciso) |
-| duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive` (`x.c`: `con == TAILQ_FIRST(&parent->focus_head)`) e no dracula essa borda é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` (a cor da `unfocused`) |
-| `click-left` num módulo da barra não faz nada | no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right) `pulseaudio` leem `click-*`; `internal/*` ignora | usar action tag `%{A1:cmd:}…%{A}` no `format` (no `date`, no `label`) — §5.3 |
-| reload da barra não aplica a config nova | o script rodava a polybar em foreground e segurava o `flock` para sempre; todo reload saía no `flock -n` | subir a polybar em background com `9>&-` e só soltar o lock depois da janela existir (sem `setsid`, que devolve na hora e duplica barras) |
-| três barras empilhadas (y=1002/1028/1054) | cada polybar viva ocupa um dock e empurra as outras para cima | `pkill polybar` e conferir `pgrep -cx polybar` = 1 antes de abrir issue |
-| atalho antigo do scratchpad não faz mais nada | a tecla foi reaproveitada: `super+shift+minus` virou **gaps −12** (`35_gaps`) e `super+shift+Return` virou o **browser** | usar os do Regolith: `super+ctrl+m` (manda) e `super+ctrl+a` (mostra/esconde) |
+
+### Protocolo / dados
+
+| sintoma | causa | correção |
+|---|---|---|
+| campo do `read` chega com o valor da coluna ao lado | `IFS` com **tab** (tab é IFS branco, remove as pontas) | separador não branco (`|`, `;`) com `IFS` correspondente |
+| `mosquitto_sub --insecure` ainda reclama de certificado | o CA da Bambu é auto-assinado e o `--insecure` do mosquitto 2.x não pula a cadeia | `--cafile` com o CA extraído da impressora (§7.2) |
 
 **Teclas que o Regolith já ocupa (e que enganam):** os binds usam variáveis
-(`$wm.binding.up` = `k`), então um `grep '$mod+k'` no config **não acha nada**. Já estão
-tomadas: `super+h/j/k/l` = foco (esquerda/baixo/cima/direita), `super+b` = Bluetooth,
+(`$wm.binding.up` = `k`), então um `grep '$mod+k'` no config **não acha nada**.
+Já estão tomadas: `super+h/j/k/l` = foco, `super+b` = Bluetooth,
 `super+Shift/k/j/h/l` = move a janela, `super+ctrl+m` = manda pro scratchpad e
-`super+ctrl+a` = mostra/esconde o scratchpad. Por isso o atalho de layout é
-**`super+m`** — `super+k` faz o i3 acusar `Duplicate keybinding` (mask 0x40, keysym k)
-e abrir o i3-nagbar.
+`super+ctrl+a` = mostra/esconde o scratchpad. As teclas "antigas" de scratchpad
+(`super+shift+minus` e `super+shift+Return`) hoje são **outra coisa** — gaps −12 e
+o browser; não estranhe se um setup antigo parecer quebrado. Por isso o atalho de layout é
+**`super+m`** — `super+k` faz o i3 acusar `Duplicate keybinding` e abrir o
+i3-nagbar.
 
 No `Xresources` o `split vertical` (`super+v`) vem **desligado**
-(`wm.binding.split_v: F35`): o Dalton usa `super+Backspace`, que é o `split toggle`
-(alterna H/V). **Não** usar `NoSymbol` — ele desliga o bind, mas o i3 loga
-`Could not translate string to key symbol` a cada reload. `F35` é keysym válido e não
-existe no teclado: o bind nunca dispara e o log fica limpo. `super+g` (`split
-horizontal`) continua.
+(`wm.binding.split_v: F35`): o Dalton usa `super+Backspace`, que é o `split
+toggle`. **Não** usar `NoSymbol` — ele desliga o bind, mas o i3 loga
+`Could not translate string to key symbol` a cada reload. `F35` é keysym válido
+e não existe no teclado: o bind nunca dispara e o log fica limpo.
 
 Para ver o mapa real de teclas (com as variáveis resolvidas), monte um config
 "efetivo" trocando `set_from_resource $var res default` por `set $var <valor>` e
 inlinando os `include`; nesse arquivo os `bindsym` mostram a tecla de verdade.
 
-## 8. Configuração por máquina
+## 10. Checklist de validação
 
-Isto **muda** de máquina para máquina:
-
-- **Interfaces de rede**: o config lê `${env:WIFI_INTERFACE}` e
-  `${env:WIRED_INTERFACE}`; o `i3-polybar-reload.sh` detecta `wl*`/`en*` no
-  `/sys/class/net` quando as variáveis não vêm do ambiente. Para fixar:
-  `export WIFI_INTERFACE=…` antes de subir a sessão.
-- **Monitor**: `PRIMARY_DISPLAY` (o script pega o `primary` do `xrandr`).
-- **Bateria**: `primary_battery = BAT0` em `i3/polybar/config` (`ls /sys/class/power_supply`)
-  e o limite de "baixa" em `battery.low-at` no `i3/regolith/Xresources`.
-- **Dispositivos Bluetooth**: os nomes no `exec` dos módulos (`TUNE|EDIFIER`,
-  `MX`, `AnnePro2`) são os daqui; ajuste em `i3/polybar/config`.
-
-## 9. Checklist de validação
-
-```
+```sh
 # sessão e WM
+echo "$XDG_SESSION_TYPE $XDG_CURRENT_DESKTOP"    # x11 / regolith
 pgrep -x i3 && xrandr --query | grep primary
+pgrep -x polybar && pgrep -cx polybar            # 1
+
+# browser: o que o super+Shift+Return vai abrir
+xrescat wm.program.browser
+command -v "$(xrescat wm.program.browser)" || echo "browser do Xresources não existe!"
+
+# notificações
+busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications \
+       org.freedesktop.Notifications GetServerInformation
+notify-send teste 'deve aparecer com o cartão arredondado'
 
 # bateria baixa: limite e aviso
 xrescat battery.low-at
@@ -335,34 +560,29 @@ pgrep -af battery-alert.sh
 # paleta: veio do Xresources?
 xrescat polybar.background polybar.highlight polybar.ok
 
-# barra: 1 janela só, sem erro e sem glifo descartado
-xwininfo -root -children | grep -c 'polybar-main'
+# barra: sem erro e sem glifo descartado
 grep -E 'error|Dropping unmatched' <(pkill -x polybar; ~/.i3/scripts/i3-polybar-reload.sh 2>&1)
-
-# notificações
-notify-send teste 'deve aparecer com o cartão arredondado'
 
 # teclado
 gsettings get org.gnome.desktop.input-sources sources
-xdotool key super+m            # o módulo keymap da barra deve trocar de us para de
+xdotool key super+m            # o módulo keymap deve trocar de us para de
 
 # atalhos principais
-# super+Return  terminal | super+space janelas | super+r apps | super+e PATH
+# super+Return terminal | super+space janelas | super+r apps | super+e PATH
 # super+p powermenu | Print flameshot | super+Esc trava a tela
-# super+comma   próximo workspace livre | super+shift+comma manda e fica
-# super+alt+comma manda e acompanha | super+ctrl+m scratchpad (manda)
-# super+ctrl+a  scratchpad (mostra/esconde)
+# super+comma próximo livre | super+shift+comma manda e fica
+# super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
 
-# cliques na barra (detalhes): cpu, memória, bateria, relógio e wi-fi no esquerdo;
-# áudio e mic no direito (no esquerdo do sound/mic o clique muta)
+# cliques na barra (detalhes): cpu, memória, bateria, relógio e wi-fi no
+# esquerdo; áudio e mic no direito (no esquerdo do sound/mic o clique muta)
 ```
 
-## Ideias registradas (não implementadas)
+## Apêndice: ideias registradas (não implementadas)
 
 ### Cores do Xresources nos pickers do rofi
 
-O rofi **não** lê Xresources, mas aceita sobrescrever as variáveis do tema na hora da
-chamada — testado:
+O rofi **não** lê Xresources, mas aceita sobrescrever as variáveis do tema na
+hora da chamada — testado:
 
 ```
 rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica vermelha
@@ -370,14 +590,14 @@ rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica ve
 
 Os dois conjuntos de temas declaram as mesmas variáveis (`al/bg/bga/fga/fg/ac`):
 `i3/rofi/dialogs/colors.rasi` (usado por `super+space`, `super+r`/`super+e` e
-`askpass.sh`) e `polybar/scripts/powermenu/colors.rasi` (usado pelo `super+p` e pelo
-confirm/message).
+`askpass.sh`) e `polybar/scripts/powermenu/colors.rasi` (usado pelo `super+p` e
+pelo confirm/message).
 
 Para ligar tudo ao Xresources: um helper `i3/scripts/rofi-colors.sh` que imprime
-`* { ... }` a partir de `xrescat`, e cada chamada ganha `-theme-str "$(…)"` — os pontos
-são `rofi-launcher.sh` (apps/run), um modo `windows` novo para o `super+space` (o bind
-direto não aceita aspas), o `askpass.sh` e as 3 chamadas do powermenu. Os `colors.rasi`
-versionados ficam como fallback.
+`* { ... }` a partir de `xrescat`, e cada chamada ganha `-theme-str "$(…)"` — os
+pontos são `rofi-launcher.sh` (apps/run), um modo `windows` novo para o
+`super+space` (o bind direto não aceita aspas), o `askpass.sh` e as 3 chamadas do
+powermenu. Os `colors.rasi` versionados ficam como fallback.
 
 Duas variantes de paleta:
 
@@ -391,6 +611,9 @@ Decisão (2026-12-12): **não mexer agora**; fica registrado para quando der von
 ## Links
 
 - Instalação: https://regolith-desktop.com/docs/using-regolith/install/
-- Upgrade para 26.04: https://regolith-desktop.com/docs/howtos/upgrade-ubuntu-to-26-04/
+- Compatibilidade: https://regolith-desktop.com/docs/getting-started/compatibility/
 - Release 3.5: https://regolith-desktop.com/docs/reference/releases/regolith-3.5-release-notes/
+- Release 3.4: https://regolith-desktop.com/docs/reference/releases/regolith-3.4-release-notes/
+- Upgrade para 26.04: https://regolith-desktop.com/docs/howtos/upgrade-ubuntu-to-26-04/
 - Customizar o i3 no Regolith: https://regolith-desktop.com/docs/howtos/customize-i3-configuration/
+- Override de Xresources: https://regolith-desktop.com/docs/howtos/override-xres/
