@@ -74,7 +74,7 @@ label-urgent-padding = 1
 
 [module/power]
 type = custom/text
-format = "  "
+format = "   "
 click-left = ~/.i3/polybar/scripts/powermenu/main.sh
 format-background = ${colors.background}
 
@@ -110,13 +110,13 @@ ping-interval = 10
 
 format-connected-padding = 1
 format-disconnected-padding = 1
-format-connected = 
+format-connected =  <label-connected>
 #format-connected =  <label-connected>
-label-connected = %essid%
+label-connected = 
 
-label-disconnected = 󰖪
+format-disconnected = <label-disconnected>
+label-disconnected = 󰖪 
 format-disconnected-underline = ${colors.alert}
-label-connected-font = ${fonts.fira}
 click-left = gnome-control-center wifi
 format-background = ${colors.background}
 
@@ -251,7 +251,7 @@ format-padding = 1
 
 [module/jbl-tunebt-500]
 type = custom/script
-exec = ~/.i3/polybar/scripts/bt-device-status.sh "TUNE|EDIFIER" "" "󰟎" --show-battery
+exec = ~/.i3/polybar/scripts/bt-device-status.sh "TUNE|EDIFIER" " " "󰟎 " --show-battery
 interval = 5
 format-padding = 1
 format-background = ${colors.background-alt}
@@ -267,7 +267,7 @@ format-background = ${colors.background}
 
 [module/anne-pro-ii-status]
 type = custom/script
-exec = ~/.i3/polybar/scripts/bt-device-status.sh "AnnePro2" "󰌌" "󰌐"
+exec = ~/.i3/polybar/scripts/bt-device-status.sh "AnnePro2" "󰌌 " "󰌐 "
 interval = 5
 format-padding = 1
 format-background = ${colors.background-alt}
