@@ -207,6 +207,14 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   abaixo do limite e descarregando. Detalhes: `notify-send -r 4242` para a nova
   substituir a anterior (sem empilhar), `flock` para instância única, e
   `BATT_PATH`/`AC_PATH`/`REPEAT`/`INTERVAL` para testar com sysfs falso.
+  O `battery-health.sh` ganhou o **terceiro estado** na underline (`polybar.alert`
+  quando `capacity <= battery.low-at`), senão ele ficava cinza ao lado de um bloco
+  vermelho. Teste real em 2026-12-12: limite em 98, desconectou, os dois blocos
+  ficaram vermelhos e a notificação saiu; depois o limite voltou para 25.
+  **Pegadinha do `format-low`**: o padding é **por formato** (`format-<estado>-padding`),
+  e o `format-low` não tinha — o bloco encolhia 27px e o ícone encostava no módulo de
+  RAM (o Dalton viu no print). Ficou `format-low-padding = 1` + o espaço duplo do
+  `format-discharging`, então a largura do bloco é 126px nos dois estados.
 - **`exec_always` não roda no `i3-msg reload` aqui**: testado com um `touch` (inclusive
   dentro de um partial que já existia) — nada acontece no reload. Por isso o
   `85_battery_alert.conf` usa `exec` e o daemon só sobe no start da sessão.

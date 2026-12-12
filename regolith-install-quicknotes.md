@@ -127,15 +127,20 @@ xrandr --query | grep primary
   Wi-Fi); o daemon do solaar tem o autostart anulado (~100 MB a menos) e a bateria do
   mouse é lida sob demanda (`solaar show`, a cada 120 s).
 - **Bateria + saúde**: `battery-health` fica à direita do `battery` com o mesmo
-  `format-background`, então leem como um bloco só. A underline do script segue o
-  estado: `polybar.ok` com a carga cheia, `polybar.foreground` descarregando (o mesmo
-  valor do `format-discharging-underline`).
+  `format-background`, então leem como um bloco só. A underline do script tem os
+  **mesmos três estados** do `module/battery`: `polybar.ok` com a carga cheia,
+  `polybar.foreground` descarregando e `polybar.alert` (**vermelho**) quando a carga
+  está em `battery.low-at` ou abaixo — assim os dois blocos continuam sendo um só na
+  faixa de "bateria baixa", sem precisar duplicar o limite.
 - **Bateria baixa**: um único limite, `battery.low-at` no Xresources, alimenta as duas
   pontas — o `low-at` do `module/battery` (que troca para `format-low`, com a underline
   em `colors.alert`) e o `i3/scripts/battery-alert.sh`, que manda notificação pelo
   xfce4-notifyd e **repete a cada 5 min** enquanto a bateria seguir abaixo do limite e
   descarregando (o `notify-send` usa `-r 4242`, então a nova substitui a anterior em vez
   de empilhar). O script sobe no login pelo partial `85_battery_alert.conf`.
+  Cada `format-*` do módulo precisa do seu `format-*-padding`: o `format-low` ficou sem
+  e o bloco encolhia 27px (o ícone encostava no vizinho). Também repete os dois espaços
+  do `format-discharging`, pra largura do bloco não mudar entre os estados.
 - **Split da janela em foco**: `module/split-status` (custom/script com `tail = true`,
   em `modules-left` **antes** do `xwindow` — assim o ícone não anda quando o título da
   janela muda de tamanho) escuta o IPC do i3 (`window`/`binding`/`workspace`) e
@@ -185,6 +190,7 @@ xrandr --query | grep primary
 | `${colors.x}` no `exec` chega literal | referência só é expandida em format | ler a cor com `xrescat` dentro do script |
 | dois vizinhos com a mesma cor na listra | módulo vazio não desenha nada e consome a alternância | condicionais na ponta esquerda, sem cor |
 | ícone colorido no canto da barra | system tray (`nm-applet`, `solaar`) | comentar `tray-position` |
+| bloco de módulo muda de largura/cola no vizinho | o `format-*` novo não tem `format-*-padding` (o padding é por formato) | declarar `format-<estado>-padding` igual aos outros formatos |
 | `exec_always` não roda em `i3-msg reload` (aqui) | comportamento desta sessão (testado com um `touch`) | usar `exec` para processos de longa duração; `exec_always` só vale no start |
 | módulo de BT vazio/intermitente | `solaar show` leva ~7 s e o `interval` mata o comando | `interval = 30` |
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |
