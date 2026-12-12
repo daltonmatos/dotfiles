@@ -4,9 +4,14 @@
 DEVICE_NAME=${1:-}
 ICON_PAIRED=${2:-}
 ICON_NOT_PAIRED=${3:-ﳌ}
+# 4o argumento (opcional): glifo de "carregando". O solaar só informa isso
+# para mouse Logitech (`BatteryStatus.CHARGING`).
+ICON_CHARGING=${4:-}
 
 BAT_PERCENTAGE=""
 SHOW_BATT=""
+charging=""
+BATT_PREFIX=""
 
 # solaar show 1
 # mostra detalhes do M720, incluindo valor correto para bateria.
@@ -25,6 +30,9 @@ bluetooth_print() {
           SOLAAR_OUT=$(solaar show 2>/dev/null)
           if [ $? -eq 0 ]; then
             batt=$(echo "${SOLAAR_OUT}" | grep -ioE "battery:\s+[0-9]+" | tail -1 | grep -oE "[0-9]+" | head -1)
+            # solaar imprime "Battery: 90%, BatteryStatus.DISCHARGING."
+            echo "${SOLAAR_OUT}" |
+              grep -qiE 'BatteryStatus\.(CHARGING|RECHARGING)' && charging="yes"
           fi
         else
           # o BlueZ publica a bateria no `bluetoothctl info` (BLE/headset); o
@@ -35,13 +43,18 @@ bluetooth_print() {
             batt=$(pactl list 2>/dev/null | grep -i battery | grep -oE "[0-9]+" | head -1)
         fi
         # sem leitura de bateria não imprime nada (antes saía um "%" solto)
-        [ -n "${batt}" ] && BAT_PERCENTAGE=" ${batt}%"
+        if [ -n "${batt}" ]; then
+          BAT_PERCENTAGE=" ${batt}%"
+          # o raio fica entre o ícone do aparelho e o nível de bateria
+          [ -n "${charging}" ] && [ -n "${ICON_CHARGING}" ] &&
+            BATT_PREFIX=" ${ICON_CHARGING}"   # espaço pra não colar no ícone
+        fi
       fi
 
       if echo "$device_info" | grep -q "Connected: yes"; then
         # o \n no fim importa: sem ele a polybar não desenha a linha quando o
         # módulo tem só o ícone (nada de porcentagem de bateria depois)
-        printf '%s\n' "${ICON_PAIRED}${BAT_PERCENTAGE}"
+        printf '%s\n' "${ICON_PAIRED}${BATT_PREFIX}${BAT_PERCENTAGE}"
       else
         echo "${ICON_NOT_PAIRED}"
       fi

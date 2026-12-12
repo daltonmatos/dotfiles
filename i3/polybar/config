@@ -243,7 +243,7 @@ format-background = ${colors.background-alt}
 
 [module/logitech-m720-status]
 type = custom/script
-exec = ~/.i3/polybar/scripts/bt-device-status.sh "MX" "󰍽" "󰍾" --show-battery
+exec = ~/.i3/polybar/scripts/bt-device-status.sh "MX" "󰍽" "󰍾" "󱐥" --show-battery
 interval = 120
 format-padding = 1
 format-background = ${colors.background}
