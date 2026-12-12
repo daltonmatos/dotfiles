@@ -1,6 +1,6 @@
 ---
-name: regolith-i3-nao-funciona
-description: Regolith (i3) não sobe/atende nesta máquina; diagnóstico 2026-12-09 = não está instalado após o upgrade 24.04→26.04.
+name: regolith-i3-no-ubuntu
+description: Regolith (i3) rodando no Ubuntu 26.04 (X11): instalação em 2026-12-09 e os ajustes do desktop, da polybar e do teclado.
 type: plan
 cards: []
 repos: [dotfiles]
@@ -9,10 +9,11 @@ updated: 2026-12-12
 status: ativo
 ---
 
-# Regolith (i3) não funciona nesta máquina
+# Regolith (i3) no Ubuntu
 
 ## Objetivo
-Fazer o regolith (i3) funcionar nesta máquina. Hoje **uso o GNOME**.
+Rodar o Regolith (i3) no Ubuntu 26.04 desta máquina e manter o desktop (barra,
+notificações, atalhos, teclado) ajustado ao uso do dia a dia.
 
 ## Situação
 - **Máquina:** Ubuntu **26.04.1 LTS (resolute)** — antes era 24.04 (noble), ou seja,
@@ -189,8 +190,11 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   na geometria nova) → **removido**; só o atalho.
 - **`super+v` desligado**: o Regolith traz `split vertical` em `super+v`
   (`wm.binding.split_v: v`), redundante com o `super+Backspace` (`split toggle`) que o
-  Dalton usa. Neutralizado no `Xresources` com `wm.binding.split_v: NoSymbol` — o i3
-  **ignora** o bind (sem erro no log e sem nagbar, diferente de um bind duplicado).
+  Dalton usa. Neutralizado no `Xresources` com `wm.binding.split_v: **F35**`.
+  **Não** usar `NoSymbol`: ele desliga o bind, mas o i3 loga
+  `Could not translate string to key symbol` a cada reload (e log de config sujo é
+  ruído que esconde erro de verdade). `F35` é keysym válido e não existe no teclado,
+  então o bind nunca dispara e o log fica limpo.
   Conferido com `i3-msg -t subscribe -m '["binding"]'`: `super+v` não gera evento,
   `super+g` segue em `split horizontal` e `super+Backspace` em `split toggle`.
 - **Display mudou no meio da sessão**: HDMI-1 desconectado e **eDP-1 (1920x1080)**
@@ -226,6 +230,16 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   (d) **não** usar tab como `IFS` no `read` — tab é IFS "branco", o `read` come as
   pontas e o campo da esquerda vazio "herdava" o valor do vizinho (`\t435\t` virava
   `e=435`), o que fazia o módulo piscar/apagar; o script separa com `|`.
+
+- **Próximo workspace livre em `super+comma` (2026-12-12)**: o Regolith tem três ações
+  em `i3/config.d/40_next-workspace`, e a assimetria das chaves importa:
+  `wm.binding.next_free` e `move_next_free` carregam **a combinação inteira**
+  (`grave` / `Shift+grave`), mas `take_next_free` carrega **só a tecla** porque o
+  `bindsym` fixa `$mod+$alt`. Resultado com Xresources: `super+comma` (ir),
+  `super+shift+comma` (manda e fica) e `super+alt+comma` (manda e acompanha). Cheguei a
+  criar um bind próprio em `Shift+Ctrl+comma` para o carry, testei e **removi** — duas
+  teclas para a mesma ação, e o nativo já cobre. Teste com janela descartável
+  (`xmessage`) conferindo `get_workspaces` (foco) e `get_tree` (onde a janela foi).
 
 - **Bateria baixa (2026-12-12)**: um limite só, `battery.low-at` no Xresources, alimenta
   as duas pontas: o `low-at` do `module/battery` (o módulo **não** tem `warn-percentage`
@@ -344,9 +358,20 @@ mouse.
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
 2. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
    resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-3. **Máquina do trabalho**: seguir o `regolith-install-quicknotes.md` (handoff pronto
-   no dotfiles); o que mudar lá deve voltar para cá.
-4. Sem pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+3. **Bambu — staleness**: se a impressora cair no meio da impressão, o
+   `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
+   texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
+   (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
+   documentado no runbook, §5.2.
+4. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+
+## Handoff
+
+O runbook de instalação/handoff é o **`regolith-install-quicknotes.md`** na raiz do
+dotfiles (versionado junto): ele descreve como a máquina é montada, as decisões que não
+são default do Regolith e as armadilhas. **Este plano é a fonte da verdade** do estado
+do projeto; o runbook é a vista "como reproduzir em outra máquina". Mudança de setup
+entra primeiro aqui e depois é refletida lá.
 
 ## Links
 - Instalação: https://regolith-desktop.com/docs/using-regolith/install/
