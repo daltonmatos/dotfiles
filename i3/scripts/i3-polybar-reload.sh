@@ -6,20 +6,25 @@
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/polybar-reload.lock"
 flock -n 9 || exit 0
 
+# 1) Mata primeiro os módulos de longa duração (`tail = true`): eles seguram o
+# shutdown da polybar por vários segundos (ela espera os filhos), e o reload
+# antigo desistia em 5 s e subia uma segunda barra. No caso da impressora, o
+# script também mantinha uma conexão MQTT aberta por instância.
+for padrao in 'scripts/battery-health\.sh$' 'scripts/bambu-status\.sh$' \
+              'scripts/split-status\.sh$'; do
+  pkill -f "$padrao" 2>/dev/null
+done
+
+# 2) Só então derruba a polybar, e espera de verdade (até 15 s; se ela travar,
+# SIGKILL). O `search` da janela abaixo encontraria a barra antiga se ela ainda
+# estivesse viva, e o script soltaria o lock antes da nova subir.
 pkill polybar
-# espera a polybar antiga morrer de verdade: senão o `search` abaixo encontra a
-# janela dela e o script solta o lock antes da nova subir
-for _ in $(seq 50); do
+for _ in $(seq 150); do
   pgrep -x polybar >/dev/null || break
   sleep 0.1
 done
-
-# Mata a polybar com SIGKILL não leva os filhos junto, e os módulos que rodam
-# processo de longa duração (loops, conexão MQTT) ficariam órfãos a cada
-# restart — no caso da impressora, com uma conexão aberta por instância morta.
-for padrao in 'scripts/battery-health\.sh$' 'scripts/bambu-status\.sh$'; do
-  pkill -f "$padrao" 2>/dev/null
-done
+pgrep -x polybar >/dev/null && pkill -9 polybar
+sleep 0.2
 
 export PRIMARY_DISPLAY=$(xrandr -q | grep conn | grep primary | awk '{print $1}')
 
