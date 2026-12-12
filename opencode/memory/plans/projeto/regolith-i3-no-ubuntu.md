@@ -417,6 +417,26 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   (`battery.low-at`). Sem o arquivo, nada acontece. O `primary_battery` do polybar
   passou a ler `${xrdb:battery.name:BAT0}`.
 
+- **Pré-voo da máquina do trabalho (2026-12-12)**: Ubuntu **24.04.5 (noble)**,
+  amd64, sessão atual **GNOME/Wayland** (Regolith ainda não logado). Regolith
+  **3.4** instalado (desktop 4.10.0, repo `noble v3.4`, i3 **4.23**; `regolith-x11.desktop`
+  presente). Browser: **google-chrome-stable (deb)** + firefox, **sem chromium** —
+  exatamente o caso do `wm.program.browser` por máquina. `BAT0`, interfaces
+  `wlp0s20f3`/`enp0s31f6`, FiraMono Nerd presente. Faltam: `xfce4-notifyd`,
+  `flameshot`, `iw`, `mosquitto_sub`. Dois furos no runbook que isso expôs: (a) no
+  **3.4** quem disputa o nome de notificação é o **rofication**, e a sessão o executa
+  direto (`82_rofication-ilia` → `$wm.program.notifications`), o que vence a ativação
+  D-Bus — o override sozinho não bastava; (b) **`iw`** faltava na lista de pacotes
+  (é o clique do Wi-Fi). De quebra, o `wm.program.notifications` esbarrou na macro
+  `linux` do cpp (`x86_64-1-gnu`) — resolvido com `#undef linux`. Decisão: **subir
+  para 3.5** (o 3.5 existe para noble e o repo é só trocar o componente), o que
+  também elimina o rofication.
+
+- **Include por máquina sem depender da sessão**: a `session-common` do 3.4 é 1.2.0
+  e pode não passar o `-I` para `Xresources.d` (aqui, 1.3.1, passa). O include virou
+  **relativo ao próprio Xresources** (`#include "Xresources.d/machine"`): o cpp
+  sempre procura no diretório do arquivo que inclui, então funciona nas duas versões.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
 `origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:
