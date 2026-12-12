@@ -401,12 +401,15 @@ Não refaça na mão o que já está no repositório:
   da janela focada. O `binding` no subscribe é o que faz o `super+Backspace`
   atualizar (ele não gera evento de `window`/`workspace`).
 - **Atualizações pendentes**: `module/apt-updates` (custom/script, `interval =
-  1800`, condicional — sem background) mostra `📦 <n>` (`fa-cube`, U+F1B2) e acrescenta `󰋘` (`cod-refresh`, U+EB37) quando
-  `/var/run/reboot-required` existe. Conta **nomes únicos** do `apt list
-  --upgradable` (uma linha por arquitetura: amd64 + i386) e não o `apt-get -s
-  upgrade`, que esconde os que precisam de install/remove — é o número que o
-  usuário espera. O clique (`module-detail.sh updates`) mostra a idade do cache
-  do apt (o cache só muda num `apt update`), o reboot e os 8 primeiros nomes.
+  1800`, condicional — sem background) mostra `📦 <n>` (`fa-cube`, U+F1B2) e
+  acrescenta `󰋘` (`cod-debug_restart`, U+EAD2) quando
+  `/var/run/reboot-required` existe. Conta o que o **`apt upgrade` instalaria**
+  (`Inst` da simulação), não o `apt list --upgradable`: este inclui os adiados
+  por **faseamento** ("deferred due to phasing"), que o apt segura por dias até
+  a máquina entrar na onda — o número ficaria parado parecendo atualização
+  presa. O clique (`module-detail.sh updates`) mostra acionáveis ×
+  disponíveis/faseados, a idade do cache do apt (que só muda num `apt update`),
+  o reboot e os nomes.
 - **Internet "de verdade"**: `module/internet` (custom/script, `interval = 60`,
   condicional) checa **gateway → DNS → HTTP 204** (`connectivitycheck.gstatic.com`)
   e só aparece quando alguma camada falha: `fa-cloud` (U+F0C2) na cor normal,

@@ -465,11 +465,15 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   e rodar o checklist do §10.
 
 - **Módulo de atualizações na barra (2026-12-12)**: `module/apt-updates`
-  (custom/script, condicional) mostra `📦 <n>` (39 nesta máquina) e `󰋘` quando há
-  reboot pendente; clique → `module-detail.sh updates` com idade do cache do apt,
-  reboot e os 8 primeiros nomes. Conta **nomes únicos** do `apt list
-  --upgradable` (amd64 + i386 duplicam) e não o `apt-get -s upgrade` (que esconde
-  os que pedem install/remove). Ícones: `fa-cube` (U+F1B2, cubo sólido) e `cod-debug_restart` (U+EAD2), com o reboot **antes** da contagem (`caixa reboot n`) — o `fa-box` virava lixeira a 11px e o `cod-package` era wireframe.
+  (custom/script, condicional) mostra `📦 <n>` e `󰋘` quando há reboot pendente;
+  clique → `module-detail.sh updates` com acionáveis × disponíveis/faseados,
+  idade do cache e reboot. Conta o que o `apt upgrade` instalaria (`Inst`), não
+  o `apt list --upgradable`: este inclui os adiados por **faseamento**
+  ("deferred due to phasing"), que o apt segura por dias — foi o "17 parado"
+  depois de um `apt upgrade`. Ícones: `fa-cube` (U+F1B2, cubo sólido) e
+  `cod-debug_restart` (U+EAD2), com o reboot **antes** da contagem
+  (`caixa reboot n`). O `fa-box` virava lixeira a 11px e o `cod-package` era
+  wireframe.
   Validado capturando a **janela da polybar** direto (`import -window`), porque a
   tela estava bloqueada e o screenshot do root mostrava só o locker.
 
