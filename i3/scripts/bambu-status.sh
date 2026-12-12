@@ -16,6 +16,11 @@ CA_FILE=${BAMBU_CA:-$HOME/.config/bambu/bbl-ca.pem}
 ICONE='󰐫'  # md-printer_3d
 
 [ -r "$ENV_FILE" ] && [ -r "$CA_FILE" ] || exit 0
+
+# A polybar junta stderr com stdout no custom/script: qualquer mensagem de shell
+# (o "Terminated" do `wait` quando ela mata este script) apareceria na barra.
+# stderr daqui vai para /dev/null; o status é só o stdout.
+exec 2>/dev/null
 . "$ENV_FILE"
 
 PORTA=${BAMBU_PORT:-8883}
