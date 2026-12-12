@@ -161,6 +161,21 @@ Leia as *release notes* do 3.5 antes: alguns pacotes saíram/sumíram
 (`remontoire` → ilia, `regolith-unclutter-xfixes`, `gtklock` em algumas distros).
 Se algo que existia sumir, é esperado e não quebrou o setup.
 
+**`full-upgrade` não troca a versão do Ubuntu.** Ele só resolve dependências
+(instalando/removendo pacotes) dentro das fontes atuais; trocar 24.04 → 26.04 é
+`do-release-upgrade`, outro comando (e ele **desabilita** a linha do Regolith).
+Ainda assim, `full-upgrade` aplica **todos** os pendentes das outras fontes
+também — numa máquina com controle de mudança, revise antes:
+
+```sh
+sudo apt full-upgrade -s    # simulação: veja Installed/Removed/Upgraded
+```
+
+O que se espera na lista: upgrade dos `regolith-*` e remoção de
+`regolith-unclutter-xfixes`/`remontoire` (substituídos). Se aparecer remoção de
+algo **fora** do Regolith, pare e pergunte. Depois do upgrade:
+`cat /etc/regolith/version` → `REGOLITH_VERSION=3.5`.
+
 **Se decidir ficar no 3.4:** funciona, mas confira os atalhos que dependem de
 config do Regolith (o mapa está em §9): `super+comma`/`shift`/`alt` (workspace
 livre), `super+ctrl+m`/`super+ctrl+a` (scratchpad) e `super+v` desligado. Se
