@@ -6,8 +6,11 @@ wired_interface = ${env:WIRED_INTERFACE:}
 
 [colors]
 background = #272727
-background-alt = #272727
-#background-alt = #383838
+; tom de destaque da barra: a listra dos módulos e o workspace focado na lista
+; do i3 (module/i3 label-focused-background) apontam os dois pra cá
+highlight = #3f3f3f
+; fundo alternado dos módulos (a listra) = tom do workspace focado na lista do i3
+background-alt = ${colors.highlight}
 foreground = #CACACA
 foreground-alt = #CACACA
 alert = #EF5350
@@ -49,14 +52,14 @@ border-bottom-size = 2
 border-bottom-color = #000
 
 modules-left = i3 xwindow
-modules-right = gpg-key-status next-spacex-launch anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wired-network wireless-network cpu memory battery battery-health sound mic keymap clock power
+modules-right = gpg-key-status next-spacex-launch battery-health wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network cpu memory battery sound mic keymap clock power
 
 [module/i3]
 type = internal/i3
 
 label-focused = %index%
 label-focused-foreground = #ffffff
-label-focused-background = #3f3f3f
+label-focused-background = ${colors.highlight}
 label-focused-underline = ${xrdb:i3-wm.client.focused.color.border:#fba922}
 label-focused-padding = 1
 
@@ -74,6 +77,7 @@ format = "  "
 click-left = ~/.i3/polybar/scripts/powermenu/main.sh
 format-background = ${colors.background}
 
+
 [module/cpu]
 type = internal/cpu
 interval = 1.5
@@ -82,6 +86,7 @@ label = %percentage:2%
 label-font = ${fonts.fira}
 format-padding = 1
 format-background = ${colors.background-alt}
+
 
 [module/memory]
 type = internal/memory
@@ -93,6 +98,8 @@ format-warn = "WARN"
 format-padding = 1
 label = %percentage_used:2%
 label-font = ${fonts.fira}
+format-background = ${colors.background}
+
 
 [module/wireless-network]
 type = internal/network
@@ -110,6 +117,8 @@ label-disconnected = 󰖪
 format-disconnected-underline = ${colors.alert}
 label-connected-font = ${fonts.fira}
 click-left = gnome-control-center wifi
+format-background = ${colors.background}
+
 
 [module/wired-network]
 type = internal/network
@@ -117,7 +126,8 @@ interface = ${configs.wired_interface}
 interval = 2.0
 
 label-connected =  (%local_ip%)
-label-disconnected =
+label-disconnected = 
+
 
 [module/clock]
 type = internal/date
@@ -131,8 +141,9 @@ time-alt = %H:%M:%S
 date-alt = %a %d/%b
 
 
-format-background = ${colors.background-alt}
 format-padding = 1
+format-background = ${colors.background-alt}
+
 
 [module/sound]
 type = internal/pulseaudio
@@ -152,6 +163,8 @@ ramp-volume-0 = 
 ramp-volume-1 = 
 ramp-volume-2 = 
 ramp-volume-3 = 
+format-background = ${colors.background}
+
 
 [module/mic]
 type = custom/script
@@ -210,6 +223,7 @@ format-discharging = <animation-discharging>  <label-discharging>
 #format-charging = <animation-charging>  <label-charging>% ﮣ
 label-charging = ""
 format-charging = <animation-charging> <label-charging>
+format-background = ${colors.background-alt}
 
 
 [module/battery-health]
@@ -219,7 +233,6 @@ format = <label>
 exec = ~/.i3/polybar/scripts/battery-health.sh
 tail = true
 
-format-background = ${colors.background-alt}
 
 [module/xwindow]
 type = internal/xwindow
@@ -231,8 +244,8 @@ format-padding = 1
 type = custom/script
 exec = ~/.i3/polybar/scripts/spacex-next-launch.sh
 interval = 600
-format-background = ${colors.background-alt}
 format-padding = 1
+
 
 [module/jbl-tunebt-500]
 type = custom/script
@@ -241,12 +254,14 @@ interval = 5
 format-padding = 1
 format-background = ${colors.background-alt}
 
+
 [module/logitech-m720-status]
 type = custom/script
 exec = ~/.i3/polybar/scripts/bt-device-status.sh "MX" "󰍽" "󰍾" "󱐥" --show-battery
 interval = 120
 format-padding = 1
 format-background = ${colors.background}
+
 
 [module/anne-pro-ii-status]
 type = custom/script
@@ -255,12 +270,13 @@ interval = 5
 format-padding = 1
 format-background = ${colors.background-alt}
 
+
 [module/gpg-key-status]
 type = custom/script
 exec = ~/.i3/scripts/status-gpg-key-expire.sh "daltonmatos@gmail.com"
 interval = 5
 format-padding = 1
-format-background = ${colors.background}
+
 
 [module/keymap]
 type = internal/xkeyboard
@@ -276,3 +292,5 @@ layout-icon-0 = us;alt-intl;intl
 
 ; vim:ft=dosini
 ;
+format-background = ${colors.background}
+
