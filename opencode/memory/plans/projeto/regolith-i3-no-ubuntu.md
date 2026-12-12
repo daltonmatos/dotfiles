@@ -473,6 +473,40 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   Validado capturando a **janela da polybar** direto (`import -window`), porque a
   tela estava bloqueada e o screenshot do root mostrava só o locker.
 
+- **Containers e Bambu detalhada (2026-12-12)**: `module/containers`
+  (condicional, `interval = 30`) mostra o logo do runtime (`dev-docker`/`dev-podman`)
+  + contagem; clique lista nome (imagem). Sem docker nesta máquina — testado com
+  um `docker` falso no PATH e a polybar subida com esse PATH; o clique funciona
+  (a posição do módulo **anda** com o texto da impressora/CPU, o que enganou o
+  teste: usei `format-background` vermelho para achar o bloco).
+  `module-detail.sh bambu` abre MQTT por 4 s, pede `pushall` e mostra peça,
+  estado, %, camadas, tempo, bico/mesa (°C arredondados) e AMS (deduplicado,
+  sem o `-1%` de "desconhecido"). Testado ao vivo: "Reindeer_130%_scale_0.20(2)",
+  60%, 488/876, 1h14, 220/220 °C, 55/55 °C, PLA.
+
+- **Internet "de verdade" na barra (2026-12-12)**: `module/internet`
+  (condicional, `interval = 60`) checa gateway (ping), DNS (`getent`) e HTTP 204
+  (`connectivitycheck.gstatic.com`); aparece só quando alguma camada falha, com
+  `fa-cloud` (U+F0C2) na cor normal e **underline** vermelha. O clique diz qual
+  camada caiu. O `format = %{O-8}<label>` compensa o bearing do glifo (tinta
+  ~2,5 px à direita no avanço): sem ele o vão esquerdo fica maior que o direito e
+  a linha parece descentralizada; com -8 dá margens 1/1 e vãos 12/11.
+  Motivo: o ícone do Wi-Fi só mostra o link — não pega portal cativo/DNS fora.
+  Testado com fakes no PATH (gateway sem rota e `curl` falhando) e a polybar
+  real; no normal fica invisível.
+
+- **Ideia registrada (2026-12-12)**: menu genérico estilo rofi (filtro + submenus)
+  para mudar configurações — em `memory/personal/ideias/menu-config-generico-rofi.md`,
+  para conversar depois.
+
+- **Reload empilhava barras de novo (2026-12-12)**: ao rodar vários reloads
+  seguidos, apareceram 7 polybars (y=898..1054). Causa: a polybar demora
+  **segundos** para sair no TERM (espera os módulos `tail`), e o script
+  desistia no loop de 5 s e subia outra. Correção: matar **antes** os módulos
+  longos (`battery-health.sh`, `bambu-status.sh`, `split-status.sh`), esperar
+  até 15 s e `pkill -9` se ainda houver. Verificado com 3 reloads seguidos e 2
+  simultâneos: sempre 1 barra.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
 `origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:

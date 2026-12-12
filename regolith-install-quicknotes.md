@@ -407,6 +407,23 @@ Não refaça na mão o que já está no repositório:
   upgrade`, que esconde os que precisam de install/remove — é o número que o
   usuário espera. O clique (`module-detail.sh updates`) mostra a idade do cache
   do apt (o cache só muda num `apt update`), o reboot e os 8 primeiros nomes.
+- **Internet "de verdade"**: `module/internet` (custom/script, `interval = 60`,
+  condicional) checa **gateway → DNS → HTTP 204** (`connectivitycheck.gstatic.com`)
+  e só aparece quando alguma camada falha: `fa-cloud` (U+F0C2) na cor normal,
+  com **underline** vermelha (`format-underline = ${colors.alert}`) — o mesmo
+  vocabulário do "bateria baixa". Pega o caso que o ícone do Wi-Fi não pega: link
+  conectado sem internet (portal cativo, DNS fora). O clique
+  (`module-detail.sh internet`) diz qual camada caiu.
+  O `format = %{O-8}<label>` compensa o **bearing** do glifo: no tamanho 11 a
+  tinta dos ícones fica ~2,5 px à direita dentro do avanço, e sem o offset o
+  vão esquerdo fica maior que o direito e a linha parece descentralizada. Com
+  `-8`: margens 1/1 e vãos 12/11. Se trocar o glifo (ou o tamanho da fonte),
+  reajuste o offset olhando a linha.
+- **Containers rodando**: `module/containers` (custom/script, `interval = 30`,
+  condicional) mostra `<logo> <n>` — o logo segue o runtime (`dev-docker`,
+  U+E7B0, ou `dev-podman`, U+E866). Some com 0 containers ou sem runtime. O
+  clique (`module-detail.sh containers`) lista nome (imagem) dos 8 primeiros; o
+  módulo roda `docker ps -q` a cada 30 s, então não use em máquina sem docker.
 - **Espaçamento**: a polybar remove whitespace das **bordas** de um valor de
   config, então `<ícone> ` não funciona — o espaço tem que ficar **entre**
   elementos (`<ícone> <label>`, com label vazio) ou vir da saída do script.
@@ -425,6 +442,11 @@ Não refaça na mão o que já está no repositório:
 todo). A porcentagem (`mc_percent`) ficou **de fora** de propósito: é a mesma
 informação das camadas, em outra unidade, e o texto já passaria da largura do
 relógio.
+
+O clique no módulo (`module-detail.sh bambu`) abre uma conexão MQTT curta
+(4 s), pede `pushall` e mostra peça, estado, %, camadas, tempo restante,
+temperatura do bico/mesa e os filamentos do AMS — os dados já chegam para o
+módulo, então é só reaproveitar.
 
 O que **não** está no dotfiles (é por máquina e tem segredo):
 
@@ -457,7 +479,7 @@ Detalhes do protocolo que custam tempo:
 
 `i3/polybar/scripts/module-detail.sh <assunto>` manda uma notificação com o que
 não cabe na barra: `battery`, `wifi`, `cpu`, `memory`, `sound`, `mic`, `clock`,
-`updates`.
+`updates`, `bambu`, `containers`, `internet`.
 O `-r` é fixo por assunto, então clicar de novo substitui o cartão.
 
 Pegadinha: **no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right)
@@ -570,6 +592,7 @@ vale. É o lugar certo para browser, bateria e limite de carga baixa.
 | bloco de módulo muda de largura/cola no vizinho | o `format-*` novo não tem `format-*-padding` (o padding é por formato) | declarar `format-<estado>-padding` igual aos outros formatos |
 | `click-left` num módulo da barra não faz nada | no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right) `pulseaudio` leem `click-*`; `internal/*` ignora | action tag `%{A1:cmd:}…%{A}` no `format` (no `date`, no `label`) — §7.3 |
 | reload da barra não aplica a config nova | o script rodava a polybar em foreground e segurava o `flock` para sempre; todo reload saía no `flock -n` | subir a polybar em background com `9>&-` e só soltar o lock depois da janela existir |
+| reloads seguidos empilham barras | a polybar demora segundos pra sair no TERM (espera os módulos `tail`); o script desistia em 5 s e subia outra | matar **antes** `battery-health.sh`/`bambu-status.sh`/`split-status.sh`, esperar até 15 s e dar `pkill -9` se travar |
 | duas/três barras empilhadas | reloads concorrentes (cada polybar viva ocupa um dock e empurra as outras para cima) | `pkill polybar`; conferir `pgrep -cx polybar` = 1 |
 | duas polybar ao mesmo tempo | dois `i3-polybar-reload.sh` concorrentes | o script tem `flock` **antes** do `pkill`, então o segundo sai sem matar nada |
 | módulo de longa duração duplicado a cada restart | `pkill -9 polybar` **não** mata os filhos (o módulo fica órfão; a Bambu mantém o MQTT) | o `i3-polybar-reload.sh` dá `pkill -f` nos scripts longos antes de subir |
@@ -643,9 +666,10 @@ xdotool key super+m            # o módulo keymap deve trocar de us para de
 # super+comma próximo livre | super+shift+comma manda e fica
 # super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
 
-# cliques na barra (detalhes): cpu, memória, bateria, relógio, wi-fi e
-# atualizações no esquerdo; áudio e mic no direito (no esquerdo do sound/mic o
-# clique muta)
+# cliques na barra (detalhes): cpu, memória, bateria, relógio, wi-fi,
+# atualizações, impressora, containers e internet no esquerdo; áudio e mic no
+# direito
+# (no esquerdo do sound/mic o clique muta)
 
 # atualizações: imprime "📦 <n>" (ou vazio, sem pendências)
 ~/.i3/polybar/scripts/apt-updates.sh
