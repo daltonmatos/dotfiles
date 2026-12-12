@@ -7,9 +7,20 @@ O critério é o destino: se o arquivo mora em `~/.local/share/`, `~/.themes` ou
 `~/.config/<app-gráfico>`, é aqui. Config do i3 fica em `i3/`, do editor em
 `nvim/`, e assim por diante.
 
-Hoje tem: `dbus/` (quem é o daemon de notificação) e `notifyd/` (o estilo do
-popup). Candidatos naturais no futuro: `flameshot.ini`, autostart de app
-gráfico, `xfconf` de canais simples.
+Hoje tem: `dbus/` (quem é o daemon de notificação), `notifyd/` (o estilo do
+popup) e `autostart/` (apps do GNOME que não devem subir). Candidatos naturais
+no futuro: `flameshot.ini`, `xfconf` de canais simples.
+
+## `autostart/solaar.desktop`
+
+Desliga o daemon do **solaar** (`solaar --window=hide`, ~100 MB) que o GNOME
+sobe sozinho: ele existia só para o ícone na system tray, e a polybar desligou a
+tray. A bateria do mouse continua na barra porque o módulo
+`logitech-m720-status` chama `solaar show` sob demanda (~4 s, a cada 120 s).
+
+O override usa `Hidden=true` + `X-GNOME-Autostart-enabled=false` no
+`~/.config/autostart/`, que é o jeito do XDG de anular o arquivo equivalente do
+`/etc/xdg/autostart/`. Para voltar: apagar o link.
 
 ## `dbus/org.freedesktop.Notifications.service`
 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Solaar
+Comment=Desligado pelo dotfiles: o daemon só servia para o ícone da system tray
+Comment[pt_BR]=Desligado pelo dotfiles: o daemon só servia para o ícone da system tray
+Exec=solaar --window=hide
+Hidden=true
+X-GNOME-Autostart-enabled=false

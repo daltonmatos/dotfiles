@@ -59,3 +59,5 @@
       path: desktop/dbus/org.freedesktop.Notifications.service
     ~/.themes/xfce4-notifyd:
       path: desktop/notifyd/theme
+    ~/.config/autostart/solaar.desktop:
+      path: desktop/autostart/solaar.desktop
