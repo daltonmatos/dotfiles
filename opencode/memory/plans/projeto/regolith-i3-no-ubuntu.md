@@ -397,6 +397,26 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   empurrando as outras para cima). Verificado com reloads sequenciais e dois
   simultâneos: sempre 1 polybar, 1 janela.
 
+- **Handoff reestruturado para outra máquina (2026-12-12)**: o runbook deixou de
+  ser "receita desta máquina" e virou **parametrizado**: §1 pré-voo (bloco de
+  comandos que descobre distro/codename, Regolith instalado e versão, X11, browser
+  snap×deb×stub, bateria, interfaces, fonte, ferramentas), §2 matriz de variantes
+  (24.04 `noble` × 26.04 `resolute`, 3.4 × 3.5, browser, look, Wayland) e regras
+  explícitas para o agente (não instalar o que existe, `sudo` do dono, não reiniciar
+  a sessão). Descoberta que destravou: **Ubuntu 24.04 também tem Regolith 3.5**
+  (`noble v3.5`) e o 3.4→3.5 é **troca de componente** no repo, não reinstalação.
+  Notificações ganharam seção própria (dunst × xfce4-notifyd + verificação) e o
+  browser virou **decisão por máquina**, com detecção em vez de `apt install`
+  cego — foi o que o agente da máquina do trabalho tropeçou.
+
+- **Valores por máquina fora do repo (2026-12-12)**: o Xresources do Regolith é
+  pré-processado com `cpp` e o `-I` aponta para `~/.config/regolith3/Xresources.d`.
+  O dotfiles termina com `#if __has_include("machine")` + `#include "machine"`, então
+  cada máquina tem o seu `Xresources.d/machine` (no `.gitignore`): browser
+  (`wm.program.browser`), nome da bateria (`battery.name`) e limite
+  (`battery.low-at`). Sem o arquivo, nada acontece. O `primary_battery` do polybar
+  passou a ler `${xrdb:battery.name:BAT0}`.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
 `origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:
