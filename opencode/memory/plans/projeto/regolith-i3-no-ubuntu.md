@@ -437,6 +437,25 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   **relativo ao próprio Xresources** (`#include "Xresources.d/machine"`): o cpp
   sempre procura no diretório do arquivo que inclui, então funciona nas duas versões.
 
+- **Simulação do 3.5 na máquina do trabalho (2026-12-12)**: o agente montou o
+  índice do `noble v3.5` num diretório temporário (sem sudo) e simulou. Resultado:
+  **162 upgrades, 16 novos, 0 remoções** — 43 upgrades de `regolith-*` (desktop
+  4.11.0, wm 4.13.1, session 1.3.1), 12 novos (dependências: `i3xrocks-*`,
+  `regolith-i3-next-workspace`, `unclutter-xfixes`, `slop`) e 119 fora do
+  Regolith (segurança do Ubuntu: xserver, systemd, mesa, gnome-shell…). O
+  `regolith-unclutter-xfixes` é **upgraded**, não removido; o `remontoire` nem
+  está instalado. O `i3-wm` **fica em 4.23** (vem do Ubuntu, não do Regolith) —
+  o 4.25.1 é só no 26.04; nada do dotfiles usa recurso do 4.25.
+
+- **Correção no doc (2026-12-12)**: eu tinha escrito que "no 3.5 a chave
+  `wm.program.notifications` é ignorada". **Errado**: o partial
+  `82_rofication-ilia` existe no pacote `regolith-wm-rofication-ilia` do **3.5
+  também** (4.13.1, resolute e noble — confirmado baixando o .deb) e a sessão
+  executa `$wm.program.notifications` direto. A razão de aqui o D-Bus decidir é
+  que **este pacote não está instalado nesta máquina** (é *Recommends* de
+  `regolith-wm-config`/`session-flashback`); na máquina do trabalho ele veio do
+  3.4 e continua. A chave é o que redireciona — necessária onde o partial existe.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
 `origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:
