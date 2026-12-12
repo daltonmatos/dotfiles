@@ -30,7 +30,11 @@ width = 100%
 enable-ipc = true
 monitor = ${configs.primary_monitor}
 wm-restack = i3
-tray-position = right
+# System tray desligada (2026-12-12): os únicos ícones eram o solaar (bateria do
+# mouse Logitech) e o nm-applet (rede) — coloridos, fora do padrão da barra. A
+# rede já aparece em wired-network/wireless-network e a bateria do mouse no
+# module/logitech-m720-status, que lê por `solaar show`. Para voltar: descomentar.
+#tray-position = right
 underline-size = 2
 
 [bar/main]
@@ -240,7 +244,7 @@ format-background = ${colors.background-alt}
 [module/logitech-m720-status]
 type = custom/script
 exec = ~/.i3/polybar/scripts/bt-device-status.sh "MX" "󰍽" "󰍾" --show-battery
-interval = 30
+interval = 120
 format-padding = 1
 format-background = ${colors.background}
 
