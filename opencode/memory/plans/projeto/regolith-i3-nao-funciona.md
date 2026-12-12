@@ -134,6 +134,15 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   têm `post` 2.0 com os nomes — dá para ler `cmap`+`post` e listar `md-*`/`fa-*` com
   codepoint, e usar esse codepoint na FiraMono (a cobertura é a mesma).
 
+- **Sinal de "carregando" no mouse (2026-12-12)**: o `bt-device-status.sh` recebe um
+  4º argumento opcional (`ICON_CHARGING`) e, no ramo do Logitech, procura
+  `BatteryStatus.(CHARGING|RECHARGING)` na saída do `solaar show`; quando casa, imprime
+  `<icone> <sinal> <pct>%` (com espaço nos dois lados — colado no ícone ficava apertado).
+  O sinal é o `U+F1425` (`md-power_plug_outline`, plugue em contorno): o `U+F0E7`
+  (raio, o do `module/battery`) ficou grande demais a 11px — alternativas avaliadas:
+  `U+F06D5` `md-flash_outline`, `U+F1E6` `fa-plug`, `U+F07E7` `md-power_socket_eu`.
+  Testado com `solaar` falso no `PATH` (CHARGING → com sinal, DISCHARGING → sem).
+
 - **Fone "sem o corte" com o fone conectado (2026-12-12)**: o que aparecia na barra
   não era o ícone de desconectado — era o **conectado** (`U+F025`) seguido de um `%`
   solto. Duas causas no `bt-device-status.sh`: (a) a bateria só era lida por
