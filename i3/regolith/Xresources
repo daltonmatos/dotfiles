@@ -65,13 +65,26 @@ wm.binding.take_next_free: comma
 
 ! ---------------------------------------------------------------------------
 ! Valores que mudam de máquina (browser, nome da bateria, etc.). O arquivo
-! não é versionado: cada máquina cria ~/.config/regolith3/Xresources.d/machine
-! (o cpp procura ali via -I; o include é condicional, então sem o arquivo nada
-! acontece). Exemplos:
-!   wm.program.browser: google-chrome
+! não é versionado: cada máquina cria ~/.config/regolith3/Xresources.d/machine.
+! O include é relativo a este arquivo (o cpp sempre procura no diretório do
+! arquivo que inclui), então não depende da sessão passar `-I` — que muda entre
+! as versões. Também é condicional: sem o arquivo, nada acontece. Exemplos:
+!   wm.program.browser: google-chrome-stable
 !   battery.name: BAT1
 !   battery.low-at: 15
 ! ---------------------------------------------------------------------------
-#if __has_include("machine")
-#include "machine"
+#if __has_include("Xresources.d/machine")
+#include "Xresources.d/machine"
 #endif
+
+! Notificações no 3.4: a sessão executa o rofication direto (partial
+! 82_rofication-ilia -> $wm.program.notifications), e um daemon iniciado pela
+! sessão pega o nome org.freedesktop.Notifications ANTES da ativação D-Bus —
+! então o override de ~/.local/share/dbus-1/services/ sozinho não bastava.
+! Apontando para o xfce4-notifyd, 3.4 e 3.5 usam o mesmo daemon (no 3.5 a chave
+! é ignorada; quem decide lá é o D-Bus). Caminho multiarch: em arm64 troque
+! x86_64-linux-gnu por aarch64-linux-gnu.
+! `linux` é macro pré-definida do cpp (vira 1): sem o #undef, o caminho vira
+! "x86_64-1-gnu" silenciosamente.
+#undef linux
+wm.program.notifications: /usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd
