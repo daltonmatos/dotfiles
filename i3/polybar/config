@@ -53,7 +53,7 @@ border-bottom-size = 2
 border-bottom-color = #000
 
 modules-left = i3 split-status xwindow
-modules-right = apt-updates containers internet gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network cpu memory battery battery-health sound mic keymap clock power
+modules-right = apt-updates containers internet gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network ping cpu memory battery battery-health sound mic keymap clock power
 
 [module/i3]
 type = internal/i3
@@ -267,6 +267,15 @@ format = %{O-8}<label>
 format-padding = 1
 format-underline = ${colors.alert}
 click-left = ~/.i3/polybar/scripts/module-detail.sh internet
+
+[module/ping]
+type = custom/script
+exec = ~/.i3/polybar/scripts/tcp-ping.sh
+interval = 10
+format = %{O-6}<label>
+format-padding = 1
+format-background = ${colors.background}
+click-left = ~/.i3/polybar/scripts/module-detail.sh ping
 
 [module/xwindow]
 type = internal/xwindow

@@ -3,7 +3,7 @@
 # (top de processos, IP/SSID, saúde da bateria, dispositivo de áudio) vira uma
 # notificação pelo xfce4-notifyd.
 #
-# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet>
+# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping>
 #
 # O `-r` é fixo por assunto: clicar de novo no mesmo bloco **substitui** o
 # cartão em vez de empilhar uma notificação por clique (o mesmo truque do
@@ -397,6 +397,48 @@ HTTP: $estado_http"
   notificar 5011 network-error "Internet" "$corpo"
 }
 
+# Ping TCP: alvo, três amostras e mín/méd/máx. É o mesmo número da barra, só
+# que com mais de uma medida (a barra mostra a última).
+detalhe_ping() {
+  export LC_ALL=C
+  alvo=${PING_TCP_HOST:-$(xrescat ping.tcp.host connectivitycheck.gstatic.com)}
+  porta=${PING_TCP_PORT:-$(xrescat ping.tcp.port 443)}
+  timeout=5
+  amostras=""
+  ok=0
+  rc_ultimo=0
+  for _ in 1 2 3; do
+    t=$(curl -s -o /dev/null --connect-timeout "$timeout" --max-time "$timeout" \
+          -w '%{time_connect}' "https://${alvo}:${porta}/" 2>/dev/null)
+    rc_ultimo=$?
+    if [ "$rc_ultimo" -eq 0 ] && [ -n "$t" ] && awk -v t="$t" 'BEGIN { exit !(t > 0) }'; then
+      amostras="$amostras $(awk -v t="$t" 'BEGIN { printf "%.0f", t * 1000 }')"
+      ok=$((ok + 1))
+    else
+      break
+    fi
+    sleep 0.2
+  done
+
+  if [ "$ok" -eq 0 ]; then
+    if [ "$rc_ultimo" -eq 28 ]; then
+      motivo="timeout de ${timeout} s"
+    else
+      motivo="conexão recusada/DNS"
+    fi
+    corpo="Alvo: ${alvo}:${porta} (TCP)
+Sem conexão (${motivo})"
+  else
+    stats=$(printf '%s\n' $amostras | awk '
+      { if (NR == 1 || $1 < min) min = $1; if ($1 > max) max = $1; soma += $1 }
+      END { printf "mín %d · méd %.0f · máx %d ms", min, soma / NR, max }')
+    corpo="Alvo: ${alvo}:${porta} (TCP)
+Amostras (ms):${amostras}
+${stats}"
+  fi
+  notificar 5012 network-wireless "Ping TCP" "$corpo"
+}
+
 # Relógio: data completa, semana e dia do ano. Não usa `cal` (não está
 # instalado); o calendário do mês exigiria mais uma dependência.
 detalhe_clock() {
@@ -423,8 +465,9 @@ case "$1" in
   bambu) detalhe_bambu ;;
   containers) detalhe_containers ;;
   internet) detalhe_internet ;;
+  ping) detalhe_ping ;;
   *)
-    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet>" >&2
+    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping>" >&2
     exit 1
     ;;
 esac
