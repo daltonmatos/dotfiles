@@ -200,6 +200,21 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
 
 ### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
 
+- **Paleta da polybar no Xresources (2026-12-12)**: as cores saíram do `[colors]` e
+  foram para `i3/regolith/Xresources` (chaves `polybar.background`, `.highlight`,
+  `.foreground`, `.foreground-alt`, `.alert`, `.warn`, `.ok`). O config referencia com
+  `= ${xrdb:polybar.x:#fallback}` (funciona em valor de cor, inclusive dentro de
+  `[colors]` — provado trocando a listra para `#123456` via xrdb) e o
+  `battery-health.sh` lê pelo `xrescat`. Motivo de não passar por argumento: a polybar
+  **não** expande `${colors.*}`/`${xrdb:...}` dentro do `exec` (chega literal no
+  `/bin/sh`). Custo: mudar cor exige `xrdb -merge` + reload.
+- **Espaçamento dos módulos (2026-12-12)**: a polybar **remove whitespace das bordas**
+  de um valor de config, então `format-connected = <ícone> ` não alarga o bloco. Para
+  o espaço valer, ele tem que ficar entre elementos (`<ícone> <label>`, com label
+  vazio) ou vir da saída do script (o caso dos BT, onde `"<ícone> "` funcionou).
+  Medido por pixel: módulos de um glifo só estavam com 27px (margem direita 1–5px) e
+  agora ficam em 36px, junto com a bateria (36) e os de texto (63).
+
 - **Listra de fundo dos módulos (2026-12-12)**: a polybar 3.7.2 não tem
   alternância nativa (nem `separator` — conferido em `strings $(command -v polybar)`);
   quem alterna é o `format-background` de cada módulo. **Fato que decide o desenho:**

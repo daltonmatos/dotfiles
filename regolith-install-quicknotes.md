@@ -95,14 +95,46 @@ xrandr --query | grep primary
 
 - `i3/regolith/Xresources`: look, terminal (`wm.program.terminal`), browser
   (`wm.program.browser`), resize mode em `super+u`, ilia apps em `super+F12`,
-  `wm.bar.mode` como no-op documentado.
+  `wm.bar.mode` como no-op documentado, `split_v` neutralizado e a **paleta da
+  polybar** (chaves `polybar.*`, ver §5.1).
 - `i3/regolith/i3/config.d/`: `80_keybindings.conf` (rofi, flameshot, `super+m`),
   `81_notifications.conf` (sem borda/foco para o popup), `99_polybar.conf`,
   `99_window.conf`.
 - `i3/polybar/`: config e scripts (inclui `i3-polybar-reload.sh`, que descobre
   monitor e interfaces).
 - `i3/scripts/`: `xkb-cycle.sh`, `lock.sh`, `status-gpg-key-expire.sh` etc.
-- `desktop/`: override D-Bus do `org.freedesktop.Notifications` e o tema do popup.
+- `desktop/`: override D-Bus do `org.freedesktop.Notifications`, o tema do popup e
+  `autostart/solaar.desktop` (anula o daemon do solaar).
+
+## 5.1 A barra (polybar): decisões que não são óbvias
+
+- **Paleta no Xresources.** As cores moram em `i3/regolith/Xresources` (`polybar.*`)
+  e o `[colors]` do `i3/polybar/config` só referencia:
+  `background = ${xrdb:polybar.background:#272727}`. O `battery-health.sh` lê as
+  mesmas chaves com `xrescat`, porque a polybar **não** expande `${...}` dentro do
+  `exec` (chega literal no `/bin/sh`). Trocar cor = `xrdb -merge
+  ~/.config/regolith3/Xresources` + reload da polybar.
+- **Listra de fundo**: `background-alt = ${colors.highlight}`, o mesmo tom do
+  workspace focado (`module/i3 label-focused-background`). Ela alterna **só** na
+  sequência de módulos que nunca fica vazia; os condicionais (`gpg-key-status`,
+  `next-spacex-launch`, `battery-health`, `wired-network`) ficam na ponta esquerda
+  **sem** `format-background`. Motivo: módulo vazio não desenha nada (nem fundo, nem
+  margem), então entraria na conta da alternância e deixaria dois vizinhos da mesma
+  cor.
+- **System tray desligada** (`tray-position` comentado): os únicos clientes eram o
+  `nm-applet` (rede) e o `solaar` (bateria do mouse) — ícones coloridos e redundantes
+  com os módulos. O `nm-applet` segue rodando (é ele que dá os diálogos de senha do
+  Wi-Fi); o daemon do solaar tem o autostart anulado (~100 MB a menos) e a bateria do
+  mouse é lida sob demanda (`solaar show`, a cada 120 s).
+- **Bateria + saúde**: `battery-health` fica à direita do `battery` com o mesmo
+  `format-background`, então leem como um bloco só. A underline do script segue o
+  estado: `polybar.ok` com a carga cheia, `polybar.foreground` descarregando (o mesmo
+  valor do `format-discharging-underline`).
+- **Espaçamento**: a polybar remove whitespace das **bordas** de um valor de config,
+  então `format-connected = <ícone> ` não funciona — o espaço tem que ficar entre
+  elementos (`<ícone> <label>`, com label vazio) ou vir da saída do script. Foi assim
+  que os módulos de um glifo só (teclado, fone, wifi) ficaram com a mesma largura dos
+  demais.
 
 ## 6. Primeiro login — o que o `install.conf.yaml` não faz
 
@@ -136,6 +168,10 @@ xrandr --query | grep primary
 | popup com moldura quadrada em volta do cartão | borda de cliente do i3 na janela do popup | `for_window … border none` + `no_focus` (`81_notifications.conf`) |
 | ícone some da barra | o codepoint não existe na fonte e a polybar **descarta** | ver `Dropping unmatched character` no log e trocar o glifo |
 | módulo com **só** o ícone não aparece | script termina sem `\n` (`printf`) | terminar a saída com newline |
+| espaço no fim de um valor do config "desaparece" | a polybar tira whitespace das bordas | pôr o espaço **entre** elementos do format, ou na saída do script |
+| `${colors.x}` no `exec` chega literal | referência só é expandida em format | ler a cor com `xrescat` dentro do script |
+| dois vizinhos com a mesma cor na listra | módulo vazio não desenha nada e consome a alternância | condicionais na ponta esquerda, sem cor |
+| ícone colorido no canto da barra | system tray (`nm-applet`, `solaar`) | comentar `tray-position` |
 | módulo de BT vazio/intermitente | `solaar show` leva ~7 s e o `interval` mata o comando | `interval = 30` |
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
@@ -175,6 +211,9 @@ Isto **muda** de máquina para máquina:
 ```
 # sessão e WM
 pgrep -x i3 && xrandr --query | grep primary
+
+# paleta: veio do Xresources?
+xrescat polybar.background polybar.highlight polybar.ok
 
 # barra: 1 janela só, sem erro e sem glifo descartado
 xwininfo -root -children | grep -c 'polybar-main'
