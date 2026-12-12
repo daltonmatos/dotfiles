@@ -5,17 +5,18 @@ wifi_interface = ${env:WIFI_INTERFACE:}
 wired_interface = ${env:WIRED_INTERFACE:}
 
 [colors]
-background = #272727
-; tom de destaque da barra: a listra dos módulos e o workspace focado na lista
-; do i3 (module/i3 label-focused-background) apontam os dois pra cá
-highlight = #3f3f3f
+; A paleta mora no Xresources (i3/regolith/Xresources, chaves polybar.*): assim
+; o config e o battery-health.sh (via xrescat) leem o mesmo lugar. Os valores
+; aqui são só fallback, pro caso de a sessão não ter o xrdb carregado.
+background = ${xrdb:polybar.background:#272727}
+highlight = ${xrdb:polybar.highlight:#3f3f3f}
 ; fundo alternado dos módulos (a listra) = tom do workspace focado na lista do i3
 background-alt = ${colors.highlight}
-foreground = #CACACA
-foreground-alt = #CACACA
-alert = #EF5350
-warn = #FFEE58
-ok = #00FF00
+foreground = ${xrdb:polybar.foreground:#CACACA}
+foreground-alt = ${xrdb:polybar.foreground-alt:#CACACA}
+alert = ${xrdb:polybar.alert:#EF5350}
+warn = ${xrdb:polybar.warn:#FFEE58}
+ok = ${xrdb:polybar.ok:#00FF00}
 
 [fonts]
 fira = 1

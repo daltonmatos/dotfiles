@@ -27,3 +27,13 @@ wm.program.browser: chromium
 ! `split toggle` do Regolith (alterna H/V). Com NoSymbol o i3 ignora o bind,
 ! sem erro no log e sem nagbar — diferente de um bind duplicado.
 wm.binding.split_v: NoSymbol
+
+! Paleta da polybar. O config lê por ${xrdb:polybar.*} e o battery-health.sh
+! lê pelo xrescat — os dois apontam pra cá.
+polybar.background: #272727
+polybar.highlight: #3f3f3f
+polybar.foreground: #CACACA
+polybar.foreground-alt: #CACACA
+polybar.alert: #EF5350
+polybar.warn: #FFEE58
+polybar.ok: #00FF00

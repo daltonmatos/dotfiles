@@ -12,12 +12,11 @@
 BATTERY=${BATT_PATH:-/sys/class/power_supply/BAT0}
 AC=${AC_PATH:-/sys/class/power_supply/AC}
 
-# as cores vêm do [colors] do config da polybar, pra não existir hex duplicado
-# (a polybar NÃO expande ${colors.*} dentro do `exec`, então lemos o arquivo)
-CONFIG=${POLYBAR_CONFIG:-$HOME/.i3/polybar/config}
-cor() { sed -n "s/^$1 = \(#[0-9A-Fa-f]\{6\}\).*/\1/p" "$CONFIG" | head -1 }
-FULL_COLOR=${1:-$(cor ok)}
-DISCHARGING_COLOR=${2:-$(cor foreground)}
+# as cores vêm do Xresources (chaves polybar.*, as mesmas que o config da
+# polybar referencia com ${xrdb:...}) — a polybar não expande referências dentro
+# do `exec`, então o script lê pelo xrescat
+FULL_COLOR=${1:-$(xrescat polybar.ok 2>/dev/null)}
+DISCHARGING_COLOR=${2:-$(xrescat polybar.foreground 2>/dev/null)}
 FULL_COLOR=${FULL_COLOR:-#00FF00}
 DISCHARGING_COLOR=${DISCHARGING_COLOR:-#CACACA}
 
