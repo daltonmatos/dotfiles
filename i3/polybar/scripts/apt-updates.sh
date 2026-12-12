@@ -15,10 +15,11 @@ ICONE=''    # fa-cube (U+F1B2), sólido
 REBOOT=''   # cod-debug_restart (U+EAD2), quando /var/run/reboot-required existe
 REBOOT_FILE=${REBOOT_FILE:-/var/run/reboot-required}
 
-# Conta nomes únicos: `apt list` lista uma linha por arquitetura (amd64 + i386),
-# e o `apt-get -s upgrade` esconde os que precisam de install/remove. A contagem
-# por nome é a que o usuário espera ("N atualizações disponíveis").
-pendentes=$(apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | sort -u | wc -l)
+# Conta o que o `apt upgrade` REALMENTE instalaria (`Inst` da simulação), não o
+# `apt list --upgradable`: este último inclui os adiados por **faseamento**
+# ("deferred due to phasing"), que o apt segura por dias até a máquina entrar na
+# porcentagem da onda — o número ficaria parado parecendo atualização presa.
+pendentes=$(apt-get -s upgrade 2>/dev/null | grep -c '^Inst ')
 [ -n "$pendentes" ] || pendentes=0
 
 # ordem na barra: <caixa> <reboot> <contagem> — o reboot colado na caixa diz

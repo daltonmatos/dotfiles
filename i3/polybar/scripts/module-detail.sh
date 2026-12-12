@@ -225,9 +225,18 @@ detalhe_updates() {
       else printf "%dd", s / 86400 }')
   fi
 
-  # nomes únicos (uma linha por arquitetura no `apt list`), com dois espaços
-  lista=$(apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | sort -u | sed 's#^#  #')
-  total=$(printf '%s\n' "$lista" | grep -c . || true)
+  # O `apt list` inclui os adiados por faseamento (que o apt upgrade não
+  # instala); a simulação diz o que é acionável. Os dois números aparecem no
+  # cartão para o "17 parado" não parecer bug.
+  sim=$(apt-get -s upgrade 2>/dev/null)
+  inst=$(printf '%s\n' "$sim" | grep -c '^Inst ')
+  faseados=$(printf '%s\n' "$sim" | awk '/deferred due to phasing:/{f=1;next} f&&/^[^[:space:]]/{f=0} f' | wc -w | tr -d ' ')
+  segurados=$(printf '%s\n' "$sim" | awk '/kept back:/{f=1;next} f&&/^[^[:space:]]/{f=0} f' | wc -w | tr -d ' ')
+  disponiveis=$(apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | sort -u | wc -l | tr -d ' ')
+
+  # nomes únicos dos que o `apt upgrade` instalaria (uma linha por arquitetura)
+  lista=$(printf '%s\n' "$sim" | sed -n 's/^Inst \([^ ]*\) .*/  \1/p' | sort -u | head -8)
+  total=$inst
   reboot="não"
   [ -e "${REBOOT_FILE:-/var/run/reboot-required}" ] && reboot="sim"
 
@@ -239,7 +248,8 @@ detalhe_updates() {
   … e mais $((total - 8))"
   fi
 
-  corpo="Pendentes: $total
+  corpo="Pode instalar: $inst (apt upgrade)
+Disponíveis: $disponiveis · faseados: ${faseados:-0} · segurados: ${segurados:-0}
 Cache do apt: $idade atrás
 Reboot: $reboot
 $lista"
