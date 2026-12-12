@@ -119,8 +119,37 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   sem ícone. Varredura dos PUA do `polybar/config` + teste com `convert -font` acharam
   8 mortos e trocaram por equivalentes que existem na `FiraMono Nerd Font`:
   CPU `U+F85A`→`U+F4BC`; volume mudo `U+FA80`→`U+F075F`; wifi `U+FAA8`→`U+F1EB` e
-  `U+FAA9`→`U+F05AA`; `ramp-volume-2` `U+FA7D`→`U+F028`; BT fone `U+F025`/`U+F02CD`,
-  mouse `U+F037D`/`U+F037E`, teclado `U+F030C`/`U+F0310`. Log final: **0 drops**.
+  `U+FAA9`→`U+F05AA`; `ramp-volume-2` `U+FA7D`→`U+F028`; BT fone `U+F025` (conectado, `md-headphones`) e `U+F07CE`
+  (`md-headphones_off`, fone com barra), mouse `U+F037D`/`U+F037E`,
+  teclado `U+F030C`/`U+F0310`. Log final: **0 drops**.
+- **Glifo do fone cortado — achado pela tabela de nomes**: eu tinha escolhido
+  `U+F02CD`, que **não** é "off" e sim `md-headphones_settings` (os tracinhos eram a
+  engrenagem); `U+F02CF` é `md-headset_dock`. Os "cortados" de verdade são
+  `U+F02D0` (`md-headset_off`) e `U+F07CE` (`md-headphones_off`) — o segundo é o que
+  está em uso. A fonte **tinha** o glifo; não era problema de fonte faltando.
+
+  Como identificar: as fontes CFF do Nerd Fonts (FiraMono `.otf`) têm `post` v3,
+  **sem nomes de glifo**, então não dá para procurar por nome. Mas as TTF patcheadas
+  na mesma versão (ex.: `/usr/share/fonts/truetype/robotomono/RobotoMonoNerdFont-Regular.ttf`)
+  têm `post` 2.0 com os nomes — dá para ler `cmap`+`post` e listar `md-*`/`fa-*` com
+  codepoint, e usar esse codepoint na FiraMono (a cobertura é a mesma).
+
+- **Fone "sem o corte" com o fone conectado (2026-12-12)**: o que aparecia na barra
+  não era o ícone de desconectado — era o **conectado** (`U+F025`) seguido de um `%`
+  solto. Duas causas no `bt-device-status.sh`: (a) a bateria só era lida por
+  `pactl list | grep battery`, que não responde para headset (o número vinha vazio e o
+  `%%` do `printf` virava um `%` literal); o BlueZ já publica
+  `Battery Percentage: 0x50 (80)` no `bluetoothctl info` — agora é a fonte primária,
+  com `pactl` de fallback e **nada** impresso quando não há leitura; (b) o conteúdo era
+  usado como *formato* do `printf` (`printf "${ICON}${BATT}"`), então qualquer `%` no
+  texto era interpretado — virou `printf '%s\n'`. Diagnóstico: `bluetoothctl info`
+  dizia `Connected: yes` + bateria 80% (o aparelho estava ligado/conectado, não
+  desconectado).
+- **Fone desconectado sem "corte"**: o script já devolvia o glifo de *off* correto
+  (`U+F02CD`), mas esse glyph é um fone com três tracinhos embaixo, que a 11px vira um
+  borrão e lê como fone **com som**. O candidato com barra (`U+F02CF`) também não se lê
+  nesse tamanho. Solução: `U+F025` + `U+F00D` (fone + ✕) no estado desconectado — a
+  polybar aceita dois glifos no argumento.
 - **Memória (RAM) sem ícone**: na verdade era o **CPU** (o pente de RAM aparecia). O
   ícone do RAM estava no `label` (fonte `Input`, pelo `label-font`), o do CPU no
   `format`. Agora os dois ficam no `format` (desenhados com a `font-0` da barra).
