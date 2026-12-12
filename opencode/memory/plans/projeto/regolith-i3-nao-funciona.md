@@ -5,7 +5,7 @@ type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-10
+updated: 2026-12-12
 status: ativo
 ---
 
@@ -76,7 +76,7 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   (`org.gnome.desktop.input-sources`), **não** do `scripts/setxkbmap.sh`; hoje está
   `us+alt-intl` + `de`. Decisão (2026-12-10): **não mexer agora**.
 
-### 2ª rodada (2026-12-10, ainda sem commit)
+### 2ª rodada (2026-12-10)
 
 - **Terminal (`super+Return`)**: o default do Regolith é `x-terminal-emulator`, que no
   26.04 aponta para o **ptyxis** — e o ptyxis **sai na hora** nesta sessão (exit 0, sem
@@ -112,7 +112,7 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   rodando → o `enable-touch-click.sh` do dotfiles **não é necessário** nesta sessão.
 
 
-### 3ª rodada (2026-12-10, polybar + teclado; ainda sem commit)
+### 3ª rodada (2026-12-10, polybar + teclado)
 
 - **Glifos da polybar**: quando o caractere não existe na fonte, a polybar **descarta**
   (`Dropping unmatched character …`), sem quadradinho e sem fallback — o módulo fica
@@ -122,43 +122,6 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   `U+FAA9`→`U+F05AA`; `ramp-volume-2` `U+FA7D`→`U+F028`; BT fone `U+F025` (conectado, `md-headphones`) e `U+F07CE`
   (`md-headphones_off`, fone com barra), mouse `U+F037D`/`U+F037E`,
   teclado `U+F030C`/`U+F0310`. Log final: **0 drops**.
-- **Glifo do fone cortado — achado pela tabela de nomes**: eu tinha escolhido
-  `U+F02CD`, que **não** é "off" e sim `md-headphones_settings` (os tracinhos eram a
-  engrenagem); `U+F02CF` é `md-headset_dock`. Os "cortados" de verdade são
-  `U+F02D0` (`md-headset_off`) e `U+F07CE` (`md-headphones_off`) — o segundo é o que
-  está em uso. A fonte **tinha** o glifo; não era problema de fonte faltando.
-
-  Como identificar: as fontes CFF do Nerd Fonts (FiraMono `.otf`) têm `post` v3,
-  **sem nomes de glifo**, então não dá para procurar por nome. Mas as TTF patcheadas
-  na mesma versão (ex.: `/usr/share/fonts/truetype/robotomono/RobotoMonoNerdFont-Regular.ttf`)
-  têm `post` 2.0 com os nomes — dá para ler `cmap`+`post` e listar `md-*`/`fa-*` com
-  codepoint, e usar esse codepoint na FiraMono (a cobertura é a mesma).
-
-- **Sinal de "carregando" no mouse (2026-12-12)**: o `bt-device-status.sh` recebe um
-  4º argumento opcional (`ICON_CHARGING`) e, no ramo do Logitech, procura
-  `BatteryStatus.(CHARGING|RECHARGING)` na saída do `solaar show`; quando casa, imprime
-  `<icone> <sinal> <pct>%` (com espaço nos dois lados — colado no ícone ficava apertado).
-  O sinal é o `U+F1425` (`md-power_plug_outline`, plugue em contorno): o `U+F0E7`
-  (raio, o do `module/battery`) ficou grande demais a 11px — alternativas avaliadas:
-  `U+F06D5` `md-flash_outline`, `U+F1E6` `fa-plug`, `U+F07E7` `md-power_socket_eu`.
-  Testado com `solaar` falso no `PATH` (CHARGING → com sinal, DISCHARGING → sem).
-
-- **Fone "sem o corte" com o fone conectado (2026-12-12)**: o que aparecia na barra
-  não era o ícone de desconectado — era o **conectado** (`U+F025`) seguido de um `%`
-  solto. Duas causas no `bt-device-status.sh`: (a) a bateria só era lida por
-  `pactl list | grep battery`, que não responde para headset (o número vinha vazio e o
-  `%%` do `printf` virava um `%` literal); o BlueZ já publica
-  `Battery Percentage: 0x50 (80)` no `bluetoothctl info` — agora é a fonte primária,
-  com `pactl` de fallback e **nada** impresso quando não há leitura; (b) o conteúdo era
-  usado como *formato* do `printf` (`printf "${ICON}${BATT}"`), então qualquer `%` no
-  texto era interpretado — virou `printf '%s\n'`. Diagnóstico: `bluetoothctl info`
-  dizia `Connected: yes` + bateria 80% (o aparelho estava ligado/conectado, não
-  desconectado).
-- **Fone desconectado sem "corte"**: o script já devolvia o glifo de *off* correto
-  (`U+F02CD`), mas esse glyph é um fone com três tracinhos embaixo, que a 11px vira um
-  borrão e lê como fone **com som**. O candidato com barra (`U+F02CF`) também não se lê
-  nesse tamanho. Solução: `U+F025` + `U+F00D` (fone + ✕) no estado desconectado — a
-  polybar aceita dois glifos no argumento.
 - **Memória (RAM) sem ícone**: na verdade era o **CPU** (o pente de RAM aparecia). O
   ícone do RAM estava no `label` (fonte `Input`, pelo `label-font`), o do CPU no
   `format`. Agora os dois ficam no `format` (desenhados com a `font-0` da barra).
@@ -170,6 +133,7 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
      Corrigido com `\n` no `printf`.
 - **Módulo do mouse vazio/intermitente**: `solaar show` leva **6–9 s** e o
   `interval = 5` matava o comando antes de sair. `interval = 30`.
+  Na 4ª rodada subiu para **120s** (ver abaixo).
 - **Typos de config** que apareciam como erro no log: `${colors.bg}` →
   `${colors.background}` (module/power), `${colors.backgroud-alt}` →
   `${colors.background-alt}` (battery) e `content` → `format` (power, deprecado).
@@ -233,22 +197,70 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   virou primary; o root segue **4480x1080** (área morta à direita — prints saem com
   4480 de largura). A barra redimensionou sozinha.
 
+
+### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
+
+- **System tray desligada**: os dois ícones coloridos que apareciam depois do
+  powermenu eram **clientes da tray**, não módulos: `indicator-solaar` (bateria do
+  MX) e `nm-applet` (rede azul). Saíram comentando `tray-position` no
+  `polybar/config`; sobra o aviso de chave deprecada. A rede já está em
+  `wired/wireless-network` e a bateria do mouse no `logitech-m720-status`.
+- **Solaar sem autostart**: o daemon (`solaar --window=hide`, ~100 MB) só existia
+  para o ícone da tray. Override em `desktop/autostart/solaar.desktop`
+  (`Hidden=true` + `X-GNOME-Autostart-enabled=false`, linkado no `install.conf.yaml`,
+  explicado no `desktop/README.md`). `solaar show` funciona sem o daemon (~4 s),
+  então a bateria do mouse continua na barra — por isso o `interval` do módulo foi
+  de 30s para **120s**.
+- **Glifo do fone cortado — achado pela tabela de nomes**: eu tinha escolhido
+  `U+F02CD`, que **não** é "off" e sim `md-headphones_settings` (os tracinhos eram a
+  engrenagem); `U+F02CF` é `md-headset_dock`. Os "cortados" de verdade são
+  `U+F02D0` (`md-headset_off`) e `U+F07CE` (`md-headphones_off`) — o segundo é o que
+  está em uso. A fonte **tinha** o glifo; não era problema de fonte faltando.
+
+  Como identificar: as fontes CFF do Nerd Fonts (FiraMono `.otf`) têm `post` v3,
+  **sem nomes de glifo**, então não dá para procurar por nome. Mas as TTF patcheadas
+  na mesma versão (ex.: `/usr/share/fonts/truetype/robotomono/RobotoMonoNerdFont-Regular.ttf`)
+  têm `post` 2.0 com os nomes — dá para ler `cmap`+`post` e listar `md-*`/`fa-*` com
+  codepoint, e usar esse codepoint na FiraMono (a cobertura é a mesma).
+
+- **Sinal de "carregando" no mouse (2026-12-12)**: o `bt-device-status.sh` recebe um
+  4º argumento opcional (`ICON_CHARGING`) e, no ramo do Logitech, procura
+  `BatteryStatus.(CHARGING|RECHARGING)` na saída do `solaar show`; quando casa, imprime
+  `<icone> <sinal> <pct>%` (com espaço nos dois lados — colado no ícone ficava apertado).
+  O sinal é o `U+F1425` (`md-power_plug_outline`, plugue em contorno): o `U+F0E7`
+  (raio, o do `module/battery`) ficou grande demais a 11px — alternativas avaliadas:
+  `U+F06D5` `md-flash_outline`, `U+F1E6` `fa-plug`, `U+F07E7` `md-power_socket_eu`.
+  Testado com `solaar` falso no `PATH` (CHARGING → com sinal, DISCHARGING → sem).
+
+- **Fone "sem o corte" com o fone conectado (2026-12-12)**: o que aparecia na barra
+  não era o ícone de desconectado — era o **conectado** (`U+F025`) seguido de um `%`
+  solto. Duas causas no `bt-device-status.sh`: (a) a bateria só era lida por
+  `pactl list | grep battery`, que não responde para headset (o número vinha vazio e o
+  `%%` do `printf` virava um `%` literal); o BlueZ já publica
+  `Battery Percentage: 0x50 (80)` no `bluetoothctl info` — agora é a fonte primária,
+  com `pactl` de fallback e **nada** impresso quando não há leitura; (b) o conteúdo era
+  usado como *formato* do `printf` (`printf "${ICON}${BATT}"`), então qualquer `%` no
+  texto era interpretado — virou `printf '%s\n'`. Diagnóstico: `bluetoothctl info`
+  dizia `Connected: yes` + bateria 80% (o aparelho estava ligado/conectado, não
+  desconectado).
+
 ## Passo atual
-Regolith 3.5 rodando (sessão X11). Fechados: terminal, barra dupla (pacote removido),
-`$mod+v`, `mic-volume` (`pactl`), notificações (`xfce4-notifyd`), screenshot
-(`flameshot`), launchers rofi, browser (`super+Shift+Return`), ícones da polybar e
-interfaces por env, além do atalho de layout (`super+m`).
+Regolith 3.5 rodando (sessão X11), com o dotfiles **commitado e no `origin/master`**
+(último: `06d99e3`). Fechados: terminal, barra dupla (pacote removido), `$mod+v`,
+`mic-volume` (`pactl`), notificações (`xfce4-notifyd`), screenshot (`flameshot`),
+launchers rofi, browser (`super+Shift+Return`), ícones da polybar (0 glifos
+descartados), interfaces de rede por env, atalho de layout (`super+m`), `super+v`
+liberado, system tray desligada (solaar sem autostart) e o sinal de carregando no
+mouse.
 
 ## Próximo passo
-1. Dalton validar na sessão: ícones do fone/mouse/teclado nos dois estados (conectar e
-   desconectar o Anne Pro/headset), `super+m` e o mute do volume.
-2. Resto do checklist: teclas de volume/mute (o Dalton não tem), `super+Tab` (no
-   Regolith é *workspace next*, igual ao i3 puro).
-3. Brilho: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0 com a
-   tampa fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-4. Decidir sobre `i3/scripts/setxkbmap.sh` (us,br intl,abnt2) — hoje **sem uso**, o
-   layout vem do gsettings; apagar ou deixar como referência.
-5. Fechar: atualizar `current.md` e pedir review do dotfiles para commit (p-01).
+1. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
+   com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
+2. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
+   resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
+3. **Máquina do trabalho**: seguir o `regolith-install-quicknotes.md` (handoff pronto
+   no dotfiles); o que mudar lá deve voltar para cá.
+4. Sem pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
 
 ## Links
 - Instalação: https://regolith-desktop.com/docs/using-regolith/install/
