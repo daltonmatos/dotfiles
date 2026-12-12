@@ -344,14 +344,26 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   dizia `Connected: yes` + bateria 80% (o aparelho estava ligado/conectado, não
   desconectado).
 
+- **Scratchpad "sem atalho" (2026-12-12)**: não faltava bind — o Regolith tem
+  `super+ctrl+m` (`move to scratchpad`) e `super+ctrl+a` (`scratchpad show`, que
+  **alterna** mostrar/esconder), ambos conferidos na sessão com
+  `i3-msg -t subscribe -m '["binding"]'`. O que aconteceu é que as teclas antigas do
+  Dalton (do i3 pré-Regolith, commits `fea3ab7`/`5598013`) foram **reaproveitadas**:
+  `super+shift+minus` hoje é `gaps inner current minus 12` (`35_gaps`) e
+  `super+shift+Return` é o launcher do Chromium. Decisão (2026-12-12): ficar com os
+  defaults do Regolith e só documentar (runbook, tabela de armadilhas + checklist) —
+  não vale gastar tecla para duplicar o que já existe. O toggle basta; **não**
+  criamos um bind de "tirar do scratchpad e tilar".
+
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), com o dotfiles **commitado e no `origin/master`**
-(último: `06d99e3`). Fechados: terminal, barra dupla (pacote removido), `$mod+v`,
-`mic-volume` (`pactl`), notificações (`xfce4-notifyd`), screenshot (`flameshot`),
-launchers rofi, browser (`super+Shift+Return`), ícones da polybar (0 glifos
-descartados), interfaces de rede por env, atalho de layout (`super+m`), `super+v`
-liberado, system tray desligada (solaar sem autostart) e o sinal de carregando no
-mouse.
+Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
+`origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:
+terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
+notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
+(`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
+por env, atalho de layout (`super+m`), `super+v` liberado, system tray desligada
+(solaar sem autostart), o sinal de carregando no mouse, o módulo da Bambu e os
+atalhos de workspace livre (`super+comma`/`shift`/`alt`).
 
 ## Próximo passo
 1. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
