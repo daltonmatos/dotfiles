@@ -400,6 +400,13 @@ Não refaça na mão o que já está no repositório:
   i3 (`window`/`binding`/`workspace`) para imprimir o layout do container **pai**
   da janela focada. O `binding` no subscribe é o que faz o `super+Backspace`
   atualizar (ele não gera evento de `window`/`workspace`).
+- **Atualizações pendentes**: `module/apt-updates` (custom/script, `interval =
+  1800`, condicional — sem background) mostra `📦 <n>` (`fa-cube`, U+F1B2) e acrescenta `󰋘` (`cod-refresh`, U+EB37) quando
+  `/var/run/reboot-required` existe. Conta **nomes únicos** do `apt list
+  --upgradable` (uma linha por arquitetura: amd64 + i386) e não o `apt-get -s
+  upgrade`, que esconde os que precisam de install/remove — é o número que o
+  usuário espera. O clique (`module-detail.sh updates`) mostra a idade do cache
+  do apt (o cache só muda num `apt update`), o reboot e os 8 primeiros nomes.
 - **Espaçamento**: a polybar remove whitespace das **bordas** de um valor de
   config, então `<ícone> ` não funciona — o espaço tem que ficar **entre**
   elementos (`<ícone> <label>`, com label vazio) ou vir da saída do script.
@@ -449,7 +456,8 @@ Detalhes do protocolo que custam tempo:
 ### 7.3 Clique nos blocos (detalhes)
 
 `i3/polybar/scripts/module-detail.sh <assunto>` manda uma notificação com o que
-não cabe na barra: `battery`, `wifi`, `cpu`, `memory`, `sound`, `mic`, `clock`.
+não cabe na barra: `battery`, `wifi`, `cpu`, `memory`, `sound`, `mic`, `clock`,
+`updates`.
 O `-r` é fixo por assunto, então clicar de novo substitui o cartão.
 
 Pegadinha: **no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right)
@@ -635,8 +643,12 @@ xdotool key super+m            # o módulo keymap deve trocar de us para de
 # super+comma próximo livre | super+shift+comma manda e fica
 # super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
 
-# cliques na barra (detalhes): cpu, memória, bateria, relógio e wi-fi no
-# esquerdo; áudio e mic no direito (no esquerdo do sound/mic o clique muta)
+# cliques na barra (detalhes): cpu, memória, bateria, relógio, wi-fi e
+# atualizações no esquerdo; áudio e mic no direito (no esquerdo do sound/mic o
+# clique muta)
+
+# atualizações: imprime "📦 <n>" (ou vazio, sem pendências)
+~/.i3/polybar/scripts/apt-updates.sh
 ```
 
 ## Apêndice: ideias registradas (não implementadas)

@@ -456,6 +456,23 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   `regolith-wm-config`/`session-flashback`); na máquina do trabalho ele veio do
   3.4 e continua. A chave é o que redireciona — necessária onde o partial existe.
 
+- **Upgrade 3.5 da máquina do trabalho em andamento (2026-12-12)**: o agente
+  leu o doc novo, concordou com as correções e está rodando o `full-upgrade`
+  (demora). Ordem confirmada: componente → `apt update` → `full-upgrade` →
+  remover `regolith-i3-i3xrocks` → `regolith-look-dracula` + `xfce4-notifyd`/
+  `flameshot`/`iw` → `dotbot`. O logout/reboot é do Dalton. Depois: validar no
+  X11, criar o `Xresources.d/machine` (`wm.program.browser: google-chrome-stable`)
+  e rodar o checklist do §10.
+
+- **Módulo de atualizações na barra (2026-12-12)**: `module/apt-updates`
+  (custom/script, condicional) mostra `📦 <n>` (39 nesta máquina) e `󰋘` quando há
+  reboot pendente; clique → `module-detail.sh updates` com idade do cache do apt,
+  reboot e os 8 primeiros nomes. Conta **nomes únicos** do `apt list
+  --upgradable` (amd64 + i386 duplicam) e não o `apt-get -s upgrade` (que esconde
+  os que pedem install/remove). Ícones: `fa-cube` (U+F1B2, cubo sólido) e `cod-debug_restart` (U+EAD2), com o reboot **antes** da contagem (`caixa reboot n`) — o `fa-box` virava lixeira a 11px e o `cod-package` era wireframe.
+  Validado capturando a **janela da polybar** direto (`import -window`), porque a
+  tela estava bloqueada e o screenshot do root mostrava só o locker.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
 `origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:
