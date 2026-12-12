@@ -3,7 +3,7 @@
 # (top de processos, IP/SSID, saúde da bateria, dispositivo de áudio) vira uma
 # notificação pelo xfce4-notifyd.
 #
-# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock>
+# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates>
 #
 # O `-r` é fixo por assunto: clicar de novo no mesmo bloco **substitui** o
 # cartão em vez de empilhar uma notificação por clique (o mesmo truque do
@@ -210,6 +210,42 @@ Estado: $estado · ${spec:-?}"
   notificar "$id" "$icone" "$titulo" "$corpo"
 }
 
+# Atualizações: lista do apt (nomes), idade do cache e reboot pendente. A lista
+# vem do cache local — sem `apt update`, o que está velho continua velho.
+detalhe_updates() {
+  export LC_ALL=C
+  stamp=${APT_STAMP:-/var/lib/apt/periodic/update-success-stamp}
+  [ -r "$stamp" ] || stamp=/var/cache/apt/pkgcache.bin
+  idade="?"
+  if [ -r "$stamp" ]; then
+    idade=$(awk -v s="$(( $(date +%s) - $(stat -c %Y "$stamp") ))" 'BEGIN {
+      if (s < 60) printf "agora";
+      else if (s < 3600) printf "%dm", s / 60;
+      else if (s < 86400) printf "%dh", s / 3600;
+      else printf "%dd", s / 86400 }')
+  fi
+
+  # nomes únicos (uma linha por arquitetura no `apt list`), com dois espaços
+  lista=$(apt list --upgradable 2>/dev/null | sed -n 's#^\([^/]*\)/.*#\1#p' | sort -u | sed 's#^#  #')
+  total=$(printf '%s\n' "$lista" | grep -c . || true)
+  reboot="não"
+  [ -e "${REBOOT_FILE:-/var/run/reboot-required}" ] && reboot="sim"
+
+  if [ "$total" -eq 0 ]; then
+    lista="  (nenhum)"
+  else
+    lista=$(printf '%s\n' "$lista" | head -8)
+    [ "$total" -gt 8 ] && lista="$lista
+  … e mais $((total - 8))"
+  fi
+
+  corpo="Pendentes: $total
+Cache do apt: $idade atrás
+Reboot: $reboot
+$lista"
+  notificar 5008 system-software-update "Atualizações · $total" "$corpo"
+}
+
 # Relógio: data completa, semana e dia do ano. Não usa `cal` (não está
 # instalado); o calendário do mês exigiria mais uma dependência.
 detalhe_clock() {
@@ -232,8 +268,9 @@ case "$1" in
   sound) detalhe_audio sink ;;
   mic) detalhe_audio source ;;
   clock) detalhe_clock ;;
+  updates) detalhe_updates ;;
   *)
-    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock>" >&2
+    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates>" >&2
     exit 1
     ;;
 esac
