@@ -52,7 +52,7 @@ radius = 5
 border-bottom-size = 2
 border-bottom-color = #000
 
-modules-left = i3 xwindow
+modules-left = i3 split-status xwindow
 modules-right = gpg-key-status next-spacex-launch wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network cpu memory battery battery-health sound mic keymap clock power
 
 [module/i3]
@@ -240,6 +240,14 @@ format-background = ${colors.background-alt}
 type = internal/xwindow
 label-maxlen = 75
 label-foreground = ${colors.foreground-alt}
+format-padding = 1
+
+
+[module/split-status]
+type = custom/script
+exec = ~/.i3/scripts/split-status.sh
+tail = true
+interval = 2
 format-padding = 1
 
 [module/next-spacex-launch]
