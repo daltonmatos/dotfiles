@@ -43,6 +43,16 @@ polybar.ok: #00FF00
 ! battery-alert.sh avisa a cada 5 min quando fica abaixo disso.
 battery.low-at: 25
 
+! Cores de foco das janelas. O dracula pinta `focused_inactive` com o MESMO roxo
+! do `focused` (color_purple), e o i3 usa essa cor na janela que era a última
+! focada do container (x.c: `con == TAILQ_FIRST(&parent->focus_head)`) — assim,
+! depois de um `move down` (que aninha a vizinha num container), as duas janelas
+! ficam com borda roxa e parece que há dois focos. Aqui ela usa a cor da
+! `unfocused` (color_base01): só a janela focada tem a borda roxa.
+wm.client.focused_inactive.color.border: #44475a
+wm.client.focused_inactive.color.indicator: #44475a
+wm.client.focused_inactive.color.child_border: #44475a
+
 ! Próximo workspace livre em super+comma (o Regolith põe em super+grave por padrão):
 !   super+comma              -> vai pro próximo livre
 !   super+shift+comma        -> manda a janela atual pra lá e fica
