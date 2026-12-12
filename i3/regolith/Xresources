@@ -77,14 +77,16 @@ wm.binding.take_next_free: comma
 #include "Xresources.d/machine"
 #endif
 
-! Notificações no 3.4: a sessão executa o rofication direto (partial
-! 82_rofication-ilia -> $wm.program.notifications), e um daemon iniciado pela
-! sessão pega o nome org.freedesktop.Notifications ANTES da ativação D-Bus —
-! então o override de ~/.local/share/dbus-1/services/ sozinho não bastava.
-! Apontando para o xfce4-notifyd, 3.4 e 3.5 usam o mesmo daemon (no 3.5 a chave
-! é ignorada; quem decide lá é o D-Bus). Caminho multiarch: em arm64 troque
-! x86_64-linux-gnu por aarch64-linux-gnu.
+! Notificações: quando o pacote regolith-wm-rofication-ilia está instalado
+! (Recommends de regolith-wm-config/session-flashback; vem junto no 3.4 e o
+! partial 82_rofication-ilia é o mesmo no 3.5), a sessão executa
+! $wm.program.notifications direto — e daemon iniciado pela sessão pega o nome
+! org.freedesktop.Notifications ANTES da ativação D-Bus, então o override de
+! ~/.local/share/dbus-1/services/ sozinho não bastava. A chave redireciona para
+! o xfce4-notifyd; onde o pacote não existe (instalação sem recommends), ela
+! fica sem uso e quem decide é o D-Bus.
 ! `linux` é macro pré-definida do cpp (vira 1): sem o #undef, o caminho vira
-! "x86_64-1-gnu" silenciosamente.
+! "x86_64-1-gnu" silenciosamente. Em arm64, sobrescreva esta chave no
+! Xresources.d/machine (não edite este arquivo versionado).
 #undef linux
 wm.program.notifications: /usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd
