@@ -182,6 +182,8 @@ format-background = ${colors.background-alt}
 [module/battery]
 type = internal/battery
 full-at = 100
+; abaixo disso (descarregando) usa o format-low, com a linha vermelha
+low-at = ${xrdb:battery.low-at:25}
 battery = ${configs.primary_battery}
 format-discharging-padding = 1
 format-charging-padding = 1
@@ -211,6 +213,16 @@ animation-discharging-2 = 
 animation-discharging-3 = 
 animation-discharging-4 = 
 animation-discharging-framerate = 750
+
+; estado "bateria baixa" (< low-at, descarregando): pisca e fica com a linha
+; vermelha, no mesmo fundo do módulo (pra continuar colado no battery-health)
+animation-low-0 = 
+animation-low-1 = 
+animation-low-framerate = 750
+format-low = <animation-low> <label-low>
+label-low = %percentage:2%%
+format-low-background = ${colors.background-alt}
+format-low-underline = ${colors.alert}
 
 #label-full =   %percentage%% ﮣ
 format-full = " "

@@ -37,3 +37,7 @@ polybar.foreground-alt: #CACACA
 polybar.alert: #EF5350
 polybar.warn: #FFEE58
 polybar.ok: #00FF00
+
+! Limite de bateria baixa: o module/battery usa em `low-at` (linha vermelha) e o
+! battery-alert.sh avisa a cada 5 min quando fica abaixo disso.
+battery.low-at: 25
