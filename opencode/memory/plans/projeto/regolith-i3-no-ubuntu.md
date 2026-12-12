@@ -202,7 +202,7 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   4480 de largura). A barra redimensionou sozinha.
 
 
-### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
+### 4ª rodada (2026-12-12: tray, solaar, fone, scratchpad, foco e cliques)
 
 - **Órfãos da polybar (2026-12-12)**: `pkill -9 polybar` **não** mata os filhos, então
   cada restart deixava os módulos de longa duração rodando (loops e, no caso da
@@ -354,6 +354,48 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   defaults do Regolith e só documentar (runbook, tabela de armadilhas + checklist) —
   não vale gastar tecla para duplicar o que já existe. O toggle basta; **não**
   criamos um bind de "tirar do scratchpad e tilar".
+
+- **Duas janelas com borda roxa depois de um `move down` (2026-12-12)**: sintoma
+  relatado há tempos e reproduzido com dois `xmessage` lado a lado. O i3 escolhe a cor
+  da borda em `src/x.c`: focado (ou dentro do focado) -> `client.focused`; **se a janela
+  é a primeira da `focus_head` do pai** -> `client.focused_inactive`; senão
+  `client.unfocused`. O `move down` num split horizontal **aninha a outra janela num
+  container** (`workspace/splitv > [con/splith(B), A]`), então `B` é o primeiro filho do
+  seu container e cai em `focused_inactive` mesmo com o container sem foco. No look
+  **dracula**, `focused_inactive.border` é `color_purple` — o **mesmo** roxo de
+  `focused` — e aí as duas janelas parecem focadas. (O `picom` com `inactive-dim 0.1`
+  escurece a inativa em 10%: `#bd93f9` vira `#aa84e0`, ainda roxo.) Correção no
+  `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` =
+  `#44475a` (a cor da `unfocused`). O override do usuário é merged **depois** do look
+  (`load_regolith_xres`), então vence. Teste: amostrar o pixel da borda com `magick`;
+  focado = `#bd93f9`, vizinho = `#44475a` escurecido. A cor de **tab/stack** não muda
+  (o `background` do `focused_inactive` continua `color_base00`).
+
+- **Clique nos blocos mostra detalhes (2026-12-12)**: `i3/polybar/scripts/module-detail.sh`
+  (um `case` por assunto) manda uma notificação com o que não cabe na barra —
+  bateria (upower: potência, saúde, tensão), Wi-Fi (`iw` + `ip`: SSID, IP, sinal,
+  taxa), CPU (`/proc/stat` em 0,5 s + 2ª amostra do `top`: carga, uso, top 4), memória
+  (`free` + `ps`: RAM/cache/swap, top 4 por RSS), áudio/mic (`pactl`) e relógio
+  (data, semana, dia do ano). `-r` fixo por assunto: clicar de novo substitui o
+  cartão. **Limitação do polybar 3.7.2**: `click-*` só é lido por `custom/script`,
+  `custom/text` e (só middle/right) `pulseaudio`; `internal/*` **ignora** a opção.
+  nesses, o clique vem por **action tag** no `format` (`%{A1:cmd:}...%{A}`) — e no
+  `clock` precisa ficar no **`label`**, porque no `format` só a primeira palavra
+  ficava clicável (testado varrendo o x com clique e `dbus-monitor`). Detalhes de
+  áudio/mic no **clique direito** (no `sound` o esquerdo é o mute interno do
+  polybar). Também: `format-full` da bateria tinha aspas para preservar o espaço
+  final; com a action tag na frente as aspas apareciam na barra (removidas).
+
+- **`i3-polybar-reload.sh` não recarregava (2026-12-12)**: o script rodava a polybar
+  em **foreground**, então segurava o `flock` pelo tempo de vida da barra e **todo**
+  reload seguinte saía no `flock -n` — a barra ficou presa na config das 14:13 e
+  nenhuma mudança aparecia (foi assim que "o clique não fazia nada"). Correção: a
+  polybar sobe em background com `9>&-` (fecha a cópia herdada do lock) e o script
+  só solta o lock **depois** que a janela da barra existe. Tentativa anterior com
+  `setsid` piorou: o `setsid` devolve na hora, o lock era solto cedo demais e
+  apareceram **três polybars empilhadas** (y=1002/1028/1054 — cada uma ocupa um dock,
+  empurrando as outras para cima). Verificado com reloads sequenciais e dois
+  simultâneos: sempre 1 polybar, 1 janela.
 
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do

@@ -21,6 +21,7 @@ Referência de estado: `regolith-desktop 4.11.0`, `regolith-session-flashback 1.
 | screenshot | `flameshot gui` no `Print` | a UI do GNOME Shell não existe nesta sessão |
 | launchers | rofi | `super+space` janelas, `super+r` apps, `super+e` PATH, `super+p` powermenu |
 | teclado | layouts do **gsettings** | `super+m` cicla; não usar `setxkbmap` |
+| foco | `focused_inactive` com a cor da `unfocused` | o dracula pinta as duas de roxo; a janela que perdeu o foco parecia focada (ver armadilha abaixo) |
 
 ## 1. Repositório do Regolith
 
@@ -208,6 +209,34 @@ Dois detalhes do protocolo que custam tempo:
 
 O `mosquitto-clients` (para o `mosquitto_sub`/`pub`) é o único pacote extra aqui.
 
+## 5.3 Clique nos blocos (detalhes)
+
+`i3/polybar/scripts/module-detail.sh <assunto>` é chamado no clique e manda uma
+notificação (xfce4-notifyd) com o que não cabe na barra: `battery`, `wifi`, `cpu`,
+`memory`, `sound`, `mic`, `clock`. O `-r` é fixo por assunto, então clicar de novo
+substitui o cartão em vez de empilhar.
+
+Pegadinha que custa tempo: **no polybar 3.7.2 só `custom/script`, `custom/text` e
+`sound` (middle/right) leem `click-*`**. Os módulos `internal/*` (cpu, memory,
+battery, network, date) **ignoram** a opção sem avisar. Neles o clique é uma
+**action tag** no formato:
+
+```ini
+; internal/cpu, internal/memory, internal/battery...
+format = %{A1:~/.i3/polybar/scripts/module-detail.sh cpu:} <label>%%{A}
+; internal/date — a tag precisa ficar no LABEL (no format só a 1ª palavra clica)
+label = %{A1:~/.i3/polybar/scripts/module-detail.sh clock:}%date% %time%%{A}
+```
+
+No `sound` (pulseaudio) o clique **esquerdo** é o mute interno; os detalhes ficam no
+**direito**, igual ao `mic` (que já usa o esquerdo para mutar). `custom/script`
+aceita `click-left` normal (é o caso do `battery-health` e do `mic`).
+
+Para testar sem adivinhar a posição do módulo: tirar um screenshot da barra, achar
+os blocos pelo fundo (`#272727` / `#3f3f3f`) numa linha sem texto e clicar no centro
+com `xdotool mousemove X 1066 click 1`, olhando o `dbus-monitor --session
+"interface='org.freedesktop.Notifications',member='Notify'"`.
+
 ## 6. Primeiro login — o que o `install.conf.yaml` não faz
 
 1. Tema do popup de notificação (é uma propriedade do xfconf, não um arquivo):
@@ -254,6 +283,10 @@ O `mosquitto-clients` (para o `mosquitto_sub`/`pub`) é o único pacote extra aq
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
 | brilho travado em 0 | tampa fechada / `intel_backlight` = 0 | testar com a tampa aberta (`brightnessctl` se preciso) |
+| duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive` (`x.c`: `con == TAILQ_FIRST(&parent->focus_head)`) e no dracula essa borda é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` (a cor da `unfocused`) |
+| `click-left` num módulo da barra não faz nada | no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right) `pulseaudio` leem `click-*`; `internal/*` ignora | usar action tag `%{A1:cmd:}…%{A}` no `format` (no `date`, no `label`) — §5.3 |
+| reload da barra não aplica a config nova | o script rodava a polybar em foreground e segurava o `flock` para sempre; todo reload saía no `flock -n` | subir a polybar em background com `9>&-` e só soltar o lock depois da janela existir (sem `setsid`, que devolve na hora e duplica barras) |
+| três barras empilhadas (y=1002/1028/1054) | cada polybar viva ocupa um dock e empurra as outras para cima | `pkill polybar` e conferir `pgrep -cx polybar` = 1 antes de abrir issue |
 | atalho antigo do scratchpad não faz mais nada | a tecla foi reaproveitada: `super+shift+minus` virou **gaps −12** (`35_gaps`) e `super+shift+Return` virou o **browser** | usar os do Regolith: `super+ctrl+m` (manda) e `super+ctrl+a` (mostra/esconde) |
 
 **Teclas que o Regolith já ocupa (e que enganam):** os binds usam variáveis
@@ -319,6 +352,9 @@ xdotool key super+m            # o módulo keymap da barra deve trocar de us par
 # super+comma   próximo workspace livre | super+shift+comma manda e fica
 # super+alt+comma manda e acompanha | super+ctrl+m scratchpad (manda)
 # super+ctrl+a  scratchpad (mostra/esconde)
+
+# cliques na barra (detalhes): cpu, memória, bateria, relógio e wi-fi no esquerdo;
+# áudio e mic no direito (no esquerdo do sound/mic o clique muta)
 ```
 
 ## Ideias registradas (não implementadas)
