@@ -24,9 +24,10 @@ wm.binding.launcher.app: F12
 wm.program.browser: chromium
 
 ! super+v (split vertical) desligado: o Dalton usa super+Backspace, que é o
-! `split toggle` do Regolith (alterna H/V). Com NoSymbol o i3 ignora o bind,
-! sem erro no log e sem nagbar — diferente de um bind duplicado.
-wm.binding.split_v: NoSymbol
+! `split toggle` do Regolith (alterna H/V). `NoSymbol` desliga o bind mas o i3
+! loga "Could not translate string to key symbol" a cada reload; F35 é uma tecla
+! válida que não existe no teclado, então o bind nunca dispara e o log fica limpo.
+wm.binding.split_v: F35
 
 ! Paleta da polybar. O config lê por ${xrdb:polybar.*} e o battery-health.sh
 ! lê pelo xrescat — os dois apontam pra cá.
@@ -41,3 +42,13 @@ polybar.ok: #00FF00
 ! Limite de bateria baixa: o module/battery usa em `low-at` (linha vermelha) e o
 ! battery-alert.sh avisa a cada 5 min quando fica abaixo disso.
 battery.low-at: 25
+
+! Próximo workspace livre em super+comma (o Regolith põe em super+grave por padrão):
+!   super+comma              -> vai pro próximo livre
+!   super+shift+comma        -> manda a janela atual pra lá e fica
+!   super+alt+comma          -> manda e acompanha (o Regolith fixa o Alt; aqui só a tecla)
+wm.binding.next_free: comma
+wm.binding.move_next_free: Shift+comma
+! o partial do Regolith fixa $mod+$alt nessa ação, então só a tecla é configurável:
+! resultado = super+alt+comma
+wm.binding.take_next_free: comma
