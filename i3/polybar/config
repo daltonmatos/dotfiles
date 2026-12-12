@@ -53,7 +53,7 @@ border-bottom-size = 2
 border-bottom-color = #000
 
 modules-left = i3 split-status xwindow
-modules-right = gpg-key-status next-spacex-launch wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network cpu memory battery battery-health sound mic keymap clock power
+modules-right = gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network cpu memory battery battery-health sound mic keymap clock power
 
 [module/i3]
 type = internal/i3
@@ -269,6 +269,14 @@ exec = ~/.i3/polybar/scripts/spacex-next-launch.sh
 interval = 600
 format-padding = 1
 
+
+
+[module/bambu-status]
+type = custom/script
+exec = ~/.i3/scripts/bambu-status.sh
+tail = true
+interval = 5
+format-padding = 1
 
 [module/jbl-tunebt-500]
 type = custom/script
