@@ -200,6 +200,17 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
 
 ### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
 
+- **Split da janela em foco na barra (2026-12-12)**: `i3/scripts/split-status.sh` +
+  `module/split-status` (custom/script, `tail = true`) em `modules-left`, **antes** do
+  `xwindow` (posição fixa: o ícone não anda quando o título muda de tamanho). Lê o
+  `layout` do container *pai* do nó focado via `i3-msg -t get_tree | jq` e assina o IPC
+  (`window`/`binding`/`workspace`) — o `binding` é o que faz o `super+Backspace`
+  (split toggle) atualizar, já que trocar o split não emite evento de árvore. Glifos:
+  `splith` → `md-view_column` (U+F056D), `splitv` → `md-view_agenda` (U+F056A), tabbed/
+  stacked → `md-layers` (U+F0328). Evitar os `md-arrow_split_*`: a convenção é a linha
+  divisória, o inverso do i3. Detalhe: `#!/bin/sh` no Ubuntu é dash, que **não** aceita
+  `printf '\uXXXX'` — os glifos vão literais no arquivo.
+
 - **Paleta da polybar no Xresources (2026-12-12)**: as cores saíram do `[colors]` e
   foram para `i3/regolith/Xresources` (chaves `polybar.background`, `.highlight`,
   `.foreground`, `.foreground-alt`, `.alert`, `.warn`, `.ok`). O config referencia com

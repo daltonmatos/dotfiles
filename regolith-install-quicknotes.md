@@ -102,7 +102,7 @@ xrandr --query | grep primary
   `99_window.conf`.
 - `i3/polybar/`: config e scripts (inclui `i3-polybar-reload.sh`, que descobre
   monitor e interfaces).
-- `i3/scripts/`: `xkb-cycle.sh`, `lock.sh`, `status-gpg-key-expire.sh` etc.
+- `i3/scripts/`: `xkb-cycle.sh`, `split-status.sh`, `lock.sh`, `status-gpg-key-expire.sh` etc.
 - `desktop/`: override D-Bus do `org.freedesktop.Notifications`, o tema do popup e
   `autostart/solaar.desktop` (anula o daemon do solaar).
 
@@ -130,6 +130,13 @@ xrandr --query | grep primary
   `format-background`, então leem como um bloco só. A underline do script segue o
   estado: `polybar.ok` com a carga cheia, `polybar.foreground` descarregando (o mesmo
   valor do `format-discharging-underline`).
+- **Split da janela em foco**: `module/split-status` (custom/script com `tail = true`,
+  em `modules-left` **antes** do `xwindow` — assim o ícone não anda quando o título da
+  janela muda de tamanho) escuta o IPC do i3 (`window`/`binding`/`workspace`) e
+  imprime o `layout` do container **pai** da janela focada — `splith` vira
+  `md-view_column`, `splitv` vira `md-view_agenda`. O `binding` no subscribe é o que
+  faz o `super+Backspace` (split toggle) atualizar: ele não muda a árvore, então não
+  gera evento de `window`/`workspace`.
 - **Espaçamento**: a polybar remove whitespace das **bordas** de um valor de config,
   então `format-connected = <ícone> ` não funciona — o espaço tem que ficar entre
   elementos (`<ícone> <label>`, com label vazio) ou vir da saída do script. Foi assim
@@ -230,6 +237,37 @@ xdotool key super+m            # o módulo keymap da barra deve trocar de us par
 # super+Return  terminal | super+space janelas | super+r apps | super+e PATH
 # super+p powermenu | Print flameshot | super+Esc trava a tela
 ```
+
+## Ideias registradas (não implementadas)
+
+### Cores do Xresources nos pickers do rofi
+
+O rofi **não** lê Xresources, mas aceita sobrescrever as variáveis do tema na hora da
+chamada — testado:
+
+```
+rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica vermelha
+```
+
+Os dois conjuntos de temas declaram as mesmas variáveis (`al/bg/bga/fga/fg/ac`):
+`i3/rofi/dialogs/colors.rasi` (usado por `super+space`, `super+r`/`super+e` e
+`askpass.sh`) e `polybar/scripts/powermenu/colors.rasi` (usado pelo `super+p` e pelo
+confirm/message).
+
+Para ligar tudo ao Xresources: um helper `i3/scripts/rofi-colors.sh` que imprime
+`* { ... }` a partir de `xrescat`, e cada chamada ganha `-theme-str "$(…)"` — os pontos
+são `rofi-launcher.sh` (apps/run), um modo `windows` novo para o `super+space` (o bind
+direto não aceita aspas), o `askpass.sh` e as 3 chamadas do powermenu. Os `colors.rasi`
+versionados ficam como fallback.
+
+Duas variantes de paleta:
+
+| opção | efeito |
+|---|---|
+| **A** reusar `polybar.*` | linha selecionada `#383838` → **`#3f3f3f`** (`highlight`) e borda `#e53935` → **`#EF5350`** (`alert`) — uma paleta para o desktop todo |
+| **B** chaves novas `rofi.*` | valores atuais preservados (`bga #383838`, `ac #e53935`), só centraliza a configuração |
+
+Decisão (2026-12-12): **não mexer agora**; fica registrado para quando der vontade.
 
 ## Links
 
