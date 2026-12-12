@@ -100,8 +100,9 @@ xrandr --query | grep primary
 - `i3/regolith/i3/config.d/`: `80_keybindings.conf` (rofi, flameshot, `super+m`),
   `81_notifications.conf` (sem borda/foco para o popup), `99_polybar.conf`,
   `99_window.conf`.
-- `i3/polybar/`: config e scripts (inclui `i3-polybar-reload.sh`, que descobre
-  monitor e interfaces).
+- `i3/polybar/`: config e scripts. O `i3-polybar-reload.sh` descobre monitor e
+  interfaces, **mata os módulos de longa duração** antes de subir a nova instância (ver
+  §7) e tem `flock` para não rodar duas vezes ao mesmo tempo.
 - `i3/scripts/`: `xkb-cycle.sh`, `split-status.sh`, `lock.sh`, `status-gpg-key-expire.sh` etc.
 - `desktop/`: override D-Bus do `org.freedesktop.Notifications`, o tema do popup e
   `autostart/solaar.desktop` (anula o daemon do solaar).
@@ -154,6 +155,59 @@ xrandr --query | grep primary
   que os módulos de um glifo só (teclado, fone, wifi) ficaram com a mesma largura dos
   demais.
 
+## 5.2 Status da impressora (Bambu Lab)
+
+`module/bambu-status` tem três estados:
+
+| impressora | na barra |
+|---|---|
+| imprimindo (`gcode_state = RUNNING`) | `🖨 <tempo> <camada>/<total>` (ex.: `🖨 58m 555/876`) |
+| online e parada (`IDLE`/`FINISH`/pausa) | só o ícone: `🖨` |
+| offline / sem MQTT | invisível |
+
+"Online" = o primeiro relatório chegou da impressora (ela publica temperatura/wifi o
+tempo todo), então não depende de um campo específico. Fica no grupo dos condicionais.
+Quem alimenta é `i3/scripts/bambu-status.sh`, por MQTT na LAN.
+
+A porcentagem (`mc_percent`) ficou **de fora** de propósito: ela e as camadas são a
+mesma informação em unidades diferentes, e o texto já ia a 186px (mais largo que o
+relógio). Com tempo + camadas fica em ~124px. O tempo vem de `mc_remaining_time`
+(minutos) e é formatado como `1h35` ou `36m`.
+
+O que **não** está no dotfiles (é por máquina e tem segredo):
+
+- `~/.config/bambu/printer.env` (chmod **600**): `BAMBU_HOST`, `BAMBU_SERIAL`,
+  `BAMBU_CODE` (o *access code* da impressora, em *Settings → Network*).
+- `~/.config/bambu/bbl-ca.pem`: o CA auto-assinado da Bambu. `mosquitto_sub --insecure`
+  **não basta** — ele valida a cadeia mesmo assim. Dá para extrair da própria
+  impressora:
+
+  ```sh
+  openssl s_client -connect <ip>:8883 -showcerts </dev/null 2>/dev/null |
+    awk '/BEGIN CERT/{n++} n==2' | sed -n '/BEGIN CERT/,/END CERT/p' > ~/.config/bambu/bbl-ca.pem
+  ```
+
+Como descobrir a impressora sem perguntar nada a ninguém: a **porta 8883** aberta na
+LAN é o MQTT dela, e o certificado traz o serial no CN
+(`openssl s_client … | openssl x509 -noout -subject` → `CN=01P00C630601760`, emissor
+`O=BBL Technologies`).
+
+Dois detalhes do protocolo que custam tempo:
+
+- a impressora manda **atualizações parciais** (só o que mudou) — `total_layer_num`
+  costuma vir só na resposta completa, então o script pede
+  `{"pushing":{"sequence_id":"1","command":"pushall"}}` em `device/<serial>/request`
+  ao conectar e de 2 em 2 minutos;
+- se a conexão cair, o script termina e a polybar reinicia (`tail = true`);
+- quando a impressora cai **durante** a impressão, o script morre, a polybar reinicia e
+  o módulo fica com o último texto (não há timeout de staleness — se incomodar, dar
+  validade ao dado);
+- ao ler campos com `read`, **não** use tab como `IFS`: tab é IFS "branco", então
+  `read` come as pontas e `[<tab>435<tab>]` chega como `e=435`. O script usa `|`
+  como separador (`join("|")` no jq).
+
+O `mosquitto-clients` (para o `mosquitto_sub`/`pub`) é o único pacote extra aqui.
+
 ## 6. Primeiro login — o que o `install.conf.yaml` não faz
 
 1. Tema do popup de notificação (é uma propriedade do xfconf, não um arquivo):
@@ -191,6 +245,10 @@ xrandr --query | grep primary
 | dois vizinhos com a mesma cor na listra | módulo vazio não desenha nada e consome a alternância | condicionais na ponta esquerda, sem cor |
 | ícone colorido no canto da barra | system tray (`nm-applet`, `solaar`) | comentar `tray-position` |
 | bloco de módulo muda de largura/cola no vizinho | o `format-*` novo não tem `format-*-padding` (o padding é por formato) | declarar `format-<estado>-padding` igual aos outros formatos |
+| campo do `read` chega com o valor da coluna ao lado | `IFS` com **tab**: tab é IFS branco, então `read` remove as pontas e colapsa | usar um separador não branco (`|`, `;`) com `IFS` correspondente |
+| `mosquitto_sub --insecure` ainda reclama de certificado | o CA da Bambu é auto-assinado e o `--insecure` do mosquitto 2.x não pula a cadeia | usar `--cafile` com o CA extraído da impressora |
+| duas polybar ao mesmo tempo | dois `i3-polybar-reload.sh` concorrentes (exec_always + manual) | o script tem `flock` **antes** do `pkill`, então o segundo sai sem matar nada |
+| módulo de longa duração duplicado a cada restart | `pkill -9 polybar` **não** mata os filhos (o módulo fica órfão, e no caso da impressora mantém a conexão MQTT) | o `i3-polybar-reload.sh` dá `pkill -f` nos scripts longos antes de subir a polybar |
 | `exec_always` não roda em `i3-msg reload` (aqui) | comportamento desta sessão (testado com um `touch`) | usar `exec` para processos de longa duração; `exec_always` só vale no start |
 | módulo de BT vazio/intermitente | `solaar show` leva ~7 s e o `interval` mata o comando | `interval = 30` |
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |

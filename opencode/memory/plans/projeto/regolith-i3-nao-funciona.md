@@ -200,6 +200,33 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
 
 ### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
 
+- **Órfãos da polybar (2026-12-12)**: `pkill -9 polybar` **não** mata os filhos, então
+  cada restart deixava os módulos de longa duração rodando (loops e, no caso da
+  impressora, conexão MQTT aberta). E dois `i3-polybar-reload.sh` concorrentes subiam
+  **duas** polybars. Correção no próprio `i3-polybar-reload.sh`: `flock` **antes** do
+  `pkill` (o segundo reload sai sem matar nada) e `pkill -f` nos scripts longos
+  (`battery-health.sh`, `bambu-status.sh`) antes de subir a nova instância. Testado com
+  dois reloads simultâneos: 1 script, 1 polybar, 1 árvore do módulo.
+
+- **Status da Bambu Lab P1S na barra (2026-12-12)**: `module/bambu-status` +
+  `i3/scripts/bambu-status.sh` têm três estados: imprimindo (`gcode_state = RUNNING`) ->
+  `🖨 <tempo> <camada>/<total>` (ex.: `58m 555/876`); online e parada (`IDLE`/`FINISH`/
+  pausa) -> só o ícone `🖨`; offline -> invisível (módulo no grupo condicional). Fonte: MQTT local da
+  impressora — descoberta sem perguntar nada: **porta 8883** aberta na LAN e o **serial**
+  no CN do certificado (`01P00C630601760`, emissor `O=BBL Technologies`); IP
+  `192.168.5.165`. Segredos fora do repo: `~/.config/bambu/printer.env` (600, com
+  `BAMBU_HOST/SERIAL/CODE`) e `~/.config/bambu/bbl-ca.pem`.
+
+  Pegadinhas: (a) `mosquitto_sub --insecure` **não** pula a validação da cadeia no
+  mosquitto 2.x — precisa de `--cafile` com o CA da Bambu, extraído da própria impressora
+  (`openssl s_client -showcerts` e ficar com o 2º cert); (b) a impressora manda
+  **atualizações parciais**, então o script pede `{"pushing":{"command":"pushall"}}` em
+  `device/<serial>/request` ao conectar e a cada 2 min (é de onde vem o
+  `total_layer_num`); (c) se cair, o `tail = true` faz a polybar reiniciar o script;
+  (d) **não** usar tab como `IFS` no `read` — tab é IFS "branco", o `read` come as
+  pontas e o campo da esquerda vazio "herdava" o valor do vizinho (`\t435\t` virava
+  `e=435`), o que fazia o módulo piscar/apagar; o script separa com `|`.
+
 - **Bateria baixa (2026-12-12)**: um limite só, `battery.low-at` no Xresources, alimenta
   as duas pontas: o `low-at` do `module/battery` (o módulo **não** tem `warn-percentage`
   — quem existe desde a 3.6 é `low-at` + `format-low`) e o `i3/scripts/battery-alert.sh`,
