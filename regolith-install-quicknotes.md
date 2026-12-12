@@ -7,8 +7,10 @@ repositório — e as decisões que só fazem sentido sabendo o porquê.
 
 **Referência de estado** (não é requisito, é o que foi validado): Ubuntu 26.04
 (`resolute`), Regolith **3.5**, `i3-wm 4.25.1`, `polybar 3.7.2`,
-`regolith-look-dracula`. Ubuntu 24.04 (`noble`) roda o **mesmo 3.5** — muda só o
-codename do repositório (§3.1).
+`regolith-look-dracula`. Ubuntu 24.04 (`noble`) roda o **mesmo 3.5** — muda o
+codename do repositório (§3.1) e o **i3**: no 24.04 ele é o **4.23** do Ubuntu
+(o Regolith não empacota o i3), então 4.25.1 só existe no 26.04. Nada do
+dotfiles depende de recurso do 4.25.
 
 ## Como usar este documento
 
@@ -171,10 +173,21 @@ também — numa máquina com controle de mudança, revise antes:
 sudo apt full-upgrade -s    # simulação: veja Installed/Removed/Upgraded
 ```
 
-O que se espera na lista: upgrade dos `regolith-*` e remoção de
-`regolith-unclutter-xfixes`/`remontoire` (substituídos). Se aparecer remoção de
-algo **fora** do Regolith, pare e pergunte. Depois do upgrade:
+O que se espera no **noble** (3.4 → 3.5): ~43 upgrades de `regolith-*`, ~12
+pacotes **novos** (dependências: `i3xrocks-*`, `regolith-i3-next-workspace`,
+`unclutter-xfixes`, `slop`) e **0 remoções** — o `regolith-unclutter-xfixes` é
+*upgraded*, não removido, e o `remontoire` já não existe (é ilia). O sinal de
+alerta é remoção de pacote **fora** da cadeia do Regolith. Depois do upgrade:
 `cat /etc/regolith/version` → `REGOLITH_VERSION=3.5`.
+
+Ordem que funciona (cada passo depende do anterior):
+
+1. trocar o componente e `apt update` (acima);
+2. `apt full-upgrade` — é ele que traz os `regolith-*` e as dependências;
+3. **só depois** `apt remove regolith-i3-i3xrocks` (§3.4) — antes, o
+   `full-upgrade` o reinstala;
+4. `apt install regolith-look-dracula` + o que faltar (§3.6);
+5. `dotbot` (§4), logout e sessão X11 (§6).
 
 **Se decidir ficar no 3.4:** funciona, mas confira os atalhos que dependem de
 config do Regolith (o mapa está em §9): `super+comma`/`shift`/`alt` (workspace
@@ -264,17 +277,20 @@ Esperado: `~/.config/regolith3 → ~/.dotfiles/i3/regolith`,
 
 ## 5. Notificações (qual daemon manda no `org.freedesktop.Notifications`)
 
-Vários daemons disputam esse nome — e **quem chega primeiro fica**. O que
-disputa muda com a versão do Regolith:
+Vários daemons disputam esse nome — e **quem chega primeiro fica**. São duas
+mecânicas, e elas **não** são uma por versão:
 
-| versão | quem disputa | como o dotfiles resolve |
+| quem sobe | quando aparece | como o dotfiles resolve |
 |---|---|---|
-| **3.5** | `dunst` e `xfce4-notifyd`, ambos por **ativação D-Bus** | override em `~/.local/share/dbus-1/services/` (vence `/usr/share`), então o dunst nem sobe |
-| **3.4** | `rofication`, que a **sessão executa direto** (`82_rofication-ilia` → `$wm.program.notifications`) | além do override, o Xresources aponta `wm.program.notifications` para o `xfce4-notifyd` |
+| **rofication**, executado pela sessão (`82_rofication-ilia` → `$wm.program.notifications`) | quando o pacote `regolith-wm-rofication-ilia` está instalado — é *Recommends* de `regolith-wm-config`/`regolith-session-flashback` e **vem junto no 3.4**; o partial é o mesmo no 3.5 (4.13.1) | `wm.program.notifications` aponta para o xfce4-notifyd |
+| **dunst**, por ativação D-Bus | quando o dunst está instalado e nada subiu outro daemon antes | override em `~/.local/share/dbus-1/services/` (vence `/usr/share`) |
 
-**A pegadinha do 3.4:** daemon iniciado pela sessão pega o nome **antes** de
-qualquer ativação D-Bus, então o override sozinho não resolve. O dotfiles já
-traz a chave (no 3.5 ela é ignorada):
+Daemon iniciado pela sessão pega o nome **antes** de qualquer ativação D-Bus —
+por isso o override sozinho não resolve em máquina que veio do 3.4. Em máquina
+onde `regolith-wm-rofication-ilia` **não** está instalado, o partial nem existe
+e quem decide é o D-Bus (a chave fica sem uso).
+
+O dotfiles traz a chave (necessária onde o partial existe):
 
 ```xres
 #undef linux
@@ -283,7 +299,8 @@ wm.program.notifications: /usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd
 
 - `#undef linux` é necessário: `linux` é macro pré-definida do `cpp` e o caminho
   viraria `x86_64-1-gnu` sem aviso.
-- em **arm64**, troque `x86_64-linux-gnu` por `aarch64-linux-gnu`.
+- em **arm64**, não edite isto no repo: sobrescreva `wm.program.notifications`
+  com o caminho `aarch64-linux-gnu` no `Xresources.d/machine` (§8.1).
 
 Passos:
 
