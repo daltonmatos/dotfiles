@@ -19,24 +19,29 @@ bluetooth_print() {
       upower_object="$(echo ${device_paired} | tr ':' '_')"
       device_alias=$(echo "$device_info" | grep "Alias" | cut -d ' ' -f 2-)
 
-      if [ ! -z ${SHOW_BATT} ]; then
-        if is_logitech_mouse ${device_alias}; then
+      if [ -n "${SHOW_BATT}" ]; then
+        batt=""
+        if is_logitech_mouse "${device_alias}"; then
           SOLAAR_OUT=$(solaar show 2>/dev/null)
-          SOLAAR_OK=$?
-          if [ ${SOLAAR_OK} -eq 1 ]; then
-            BAT_PERCENTAGE=" "
-          else
-            BAT_PERCENTAGE=" $(echo ${SOLAAR_OUT} | grep -ioE "battery:\s+[0-9]+" | tail -1 | grep -oE "[0-9]+" | head -1)%%"
+          if [ $? -eq 0 ]; then
+            batt=$(echo "${SOLAAR_OUT}" | grep -ioE "battery:\s+[0-9]+" | tail -1 | grep -oE "[0-9]+" | head -1)
           fi
         else
-          BAT_PERCENTAGE=" $(pactl list | grep battery | grep -oE "[0-9]+")%%"
+          # o BlueZ publica a bateria no `bluetoothctl info` (BLE/headset); o
+          # `pactl` só responde quando o aparelho é sink do PipeWire
+          batt=$(echo "${device_info}" |
+            sed -n 's/.*Battery Percentage: 0x[0-9a-fA-F]* (\([0-9]\{1,3\}\)).*/\1/p')
+          [ -z "${batt}" ] &&
+            batt=$(pactl list 2>/dev/null | grep -i battery | grep -oE "[0-9]+" | head -1)
         fi
+        # sem leitura de bateria não imprime nada (antes saía um "%" solto)
+        [ -n "${batt}" ] && BAT_PERCENTAGE=" ${batt}%"
       fi
 
       if echo "$device_info" | grep -q "Connected: yes"; then
         # o \n no fim importa: sem ele a polybar não desenha a linha quando o
         # módulo tem só o ícone (nada de porcentagem de bateria depois)
-        printf "${ICON_PAIRED}${BAT_PERCENTAGE}\n"
+        printf '%s\n' "${ICON_PAIRED}${BAT_PERCENTAGE}"
       else
         echo "${ICON_NOT_PAIRED}"
       fi
