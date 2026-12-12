@@ -511,6 +511,21 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   até 15 s e `pkill -9` se ainda houver. Verificado com 3 reloads seguidos e 2
   simultâneos: sempre 1 barra.
 
+- **Latência TCP na barra (2026-12-12)**: `module/ping` (fixo, `interval = 10`)
+  mostra só o número (`14ms`, sem ícone) — `time_connect` do curl na 443. Sem
+  ICMP de propósito (firewall corporativo bloqueia ping). Fica **à direita do
+  `wireless-network` com o mesmo `format-background`** (leem como um status só;
+  a listra segue no `cpu` sem recolorir). O `format = %{O-6}<label>` encosta o
+  número no wifi **sem remover o padding dele**; o vão fica sem clique e as
+  regiões não se sobrepõem (testado: ícone → Wi-Fi, número → Ping). Alvo por
+  máquina via `ping.tcp.host`/`ping.tcp.port` (default
+  `connectivitycheck.gstatic.com:443`). Clique → 3 amostras com mín/méd/máx;
+  falha de connect mostra `—` (o módulo não some). Formato: até 1 s em ms
+  (`999ms`); acima disso trunca para segundos inteiros com `+` (`4.6s` →
+  `+4s`); o
+  `--connect-timeout 5` estourado vira `+5s`; falha que não é timeout vira `—`.
+  O cartão do clique para na primeira falha (não multiplica 5 s por 3).
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
 `origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:

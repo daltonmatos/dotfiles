@@ -422,6 +422,22 @@ Não refaça na mão o que já está no repositório:
   vão esquerdo fica maior que o direito e a linha parece descentralizada. Com
   `-8`: margens 1/1 e vãos 12/11. Se trocar o glifo (ou o tamanho da fonte),
   reajuste o offset olhando a linha.
+- **Latência TCP (fixo)**: `module/ping` (custom/script, `interval = 10`,
+  sempre visível) mostra `⇅ <n>ms` — `fa-arrows_alt` (U+F07D) e o
+  `time_connect` do `curl` na **443** do alvo. Sem ICMP de propósito: em rede
+  corporativa o ping é o primeiro a ser bloqueado. Ele fica **logo à direita do
+  `wireless-network`, com o mesmo `format-background`** (os dois leem como um
+  status só: rede + latência), e a listra depois segue no `cpu` sem recolorir
+  ninguém. O número não tem ícone (`14ms`) e o `format = %{O-6}<label>` puxa o
+  texto para a esquerda, encostando no wifi **sem remover o padding dele** (o
+  respiro à esquerda do ícone continua); o vão entre os dois fica sem clique, e
+  as regiões (wifi × ping) não se sobrepõem. O alvo é configurável por máquina
+  (`ping.tcp.host`/`ping.tcp.port` no `Xresources`, §8.1) e o clique
+  (`module-detail.sh ping`) mostra três amostras com mín/méd/máx e para na
+  primeira falha. Formatação: até 1 s em `ms` (`999ms`); acima de 1 s **trunca**
+  para segundos inteiros com `+` (`4.6s` → `+4s`, "a partir de"); o
+  `--connect-timeout 5` estourado mostra `+5s`. Falha que **não** é timeout
+  (recusa, DNS, sem rota) mostra `—`, e nunca some.
 - **Containers rodando**: `module/containers` (custom/script, `interval = 30`,
   condicional) mostra `<logo> <n>` — o logo segue o runtime (`dev-docker`,
   U+E7B0, ou `dev-podman`, U+E866). Some com 0 containers ou sem runtime. O
@@ -482,7 +498,7 @@ Detalhes do protocolo que custam tempo:
 
 `i3/polybar/scripts/module-detail.sh <assunto>` manda uma notificação com o que
 não cabe na barra: `battery`, `wifi`, `cpu`, `memory`, `sound`, `mic`, `clock`,
-`updates`, `bambu`, `containers`, `internet`.
+`updates`, `bambu`, `containers`, `internet`, `ping`.
 O `-r` é fixo por assunto, então clicar de novo substitui o cartão.
 
 Pegadinha: **no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right)
@@ -526,6 +542,8 @@ Então cada máquina cria **o seu** arquivo (não versionado, já no `.gitignore
 wm.program.browser: google-chrome-stable
 battery.name: BAT1
 battery.low-at: 15
+ping.tcp.host: connectivitycheck.gstatic.com
+ping.tcp.port: 443
 ```
 
 Aplicar:
