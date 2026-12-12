@@ -200,6 +200,20 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
 
 ### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
 
+- **Listra de fundo dos módulos (2026-12-12)**: a polybar 3.7.2 não tem
+  alternância nativa (nem `separator` — conferido em `strings $(command -v polybar)`);
+  quem alterna é o `format-background` de cada módulo. **Fato que decide o desenho:**
+  módulo **sem conteúdo não desenha nada** — nem o fundo (teste com `#ff0000` no
+  `wired-network` sem cabo) nem a margem (com `module-margin-right = 5` o vão em volta
+  dele não dobra). Logo, alternar por posição (à mão ou por gerador) quebra quando um
+  condicional está vazio: dois vizinhos ficam com a mesma cor. Solução aprovada pelo
+  Dalton: os condicionais (`gpg-key-status`, `next-spacex-launch`, `battery-health`,
+  `wired-network`) ficam na **ponta esquerda e sem cor**, e a listra alterna só na
+  sequência sempre visível. Blocos colados (sem `module-margin`); tom único em
+  `[colors] highlight = #3f3f3f`, apontado tanto pela listra quanto pelo
+  `module/i3 label-focused-background` (mesma cor do workspace focado, conferida por
+  pixel na tela).
+
 - **System tray desligada**: os dois ícones coloridos que apareciam depois do
   powermenu eram **clientes da tray**, não módulos: `indicator-solaar` (bateria do
   MX) e `nm-applet` (rede azul). Saíram comentando `tray-position` no
