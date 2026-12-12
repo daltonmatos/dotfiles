@@ -70,7 +70,9 @@ for c in polybar rofi xfce4-terminal xfce4-notifyd flameshot solaar pactl iw \
   printf '%-16s %s\n' "$c" "$(command -v "$c" || echo FALTA)"
 done
 
-# --- quem responde as notificações hoje? ---
+# --- notificações: quem a sessão manda subir e o que está instalado ---
+xrescat wm.program.notifications          # 3.4: rofication; 3.5: vazio (D-Bus decide)
+dpkg -l | awk '/^ii/ && $2 ~ /rofication|dunst|xfce4-notifyd/ {print $2, $3}'
 busctl --user status org.freedesktop.Notifications 2>/dev/null | head -3
 ```
 
@@ -84,7 +86,9 @@ Como ler o que importa:
 | `chromium -> …/snap/…` | é snap; `chromium-browser` do apt é um stub que instala o snap |
 | `FALTA` em polybar/rofi/etc. | entra no `apt install` de §3.6 |
 | `FiraMono Nerd` = 0 | a fonte do dotfiles não foi linkada/`fc-cache` (§4) |
-| `busctl` respondendo `dunst` | o override de notificação não está no lugar (§5) |
+| `xrescat wm.program.notifications` | `3.4` executa esse programa direto (rofication); vazio no 3.5 |
+| `busctl` respondendo `dunst` ou `rofication` | o daemon certo não está no lugar (§5) |
+| `busctl` respondendo `gnome-shell` | você está na sessão GNOME/Wayland, não no Regolith — normal |
 
 ## 2. Matriz de variantes
 
@@ -97,6 +101,7 @@ Como ler o que importa:
 | **já tem Regolith 3.5** | pular para §3.4 (barra) e §4 (dotfiles) | — |
 | **tem chromium (snap) / chrome (deb) / firefox** | ajustar `wm.program.browser` **por máquina** | §3.5 + §8 |
 | **tem look diferente de dracula** | o dotfiles põe `regolith.look.path` no Xresources | §3.3 + §8 |
+| **Regolith 3.4 (rofication)** | além do override de D-Bus, a sessão executa o rofication direto → `wm.program.notifications` | §5 |
 | **só sobe Wayland/GNOME** | este setup é X11 (i3); escolher a sessão X11 no login | §6 |
 | **sem bateria / sem Wi-Fi** | módulos ficam vazios — é o comportamento, não erro | §9 |
 
@@ -210,11 +215,13 @@ sudo apt install firefox
 
 ```sh
 sudo apt install polybar rofi xfce4-terminal xfce4-notifyd flameshot \
-                 solaar pulseaudio-utils
+                 solaar pulseaudio-utils iw
 ```
 
 - `pulseaudio-utils` = `pactl` (o `mic-volume.sh` e o clique de áudio falam com o
   PipeWire por ele).
+- `iw` = o clique no Wi-Fi (`module-detail.sh wifi`); sem ele o módulo do Wi-Fi
+  mostra "sem conexão" mesmo conectado.
 - `solaar` = bateria do mouse Logitech (o módulo chama `solaar show` sob demanda).
 - Só se houver impressora Bambu: `sudo apt install mosquitto-clients` (§7.2).
 - A fonte **FiraMono Nerd Font** vem do dotfiles; `fc-cache` depois (§4). Sem ela
@@ -240,18 +247,34 @@ Esperado: `~/.config/regolith3 → ~/.dotfiles/i3/regolith`,
 `~/.i3 → ~/.dotfiles/i3` e o override de notificação em
 `~/.local/share/dbus-1/services/` (§5).
 
-## 5. Notificações (dunst × xfce4-notifyd)
+## 5. Notificações (qual daemon manda no `org.freedesktop.Notifications`)
 
-`dunst` e `xfce4-notifyd` **reivindicam o mesmo nome** D-Bus
-(`org.freedesktop.Notifications`). O dotfiles resolve com um override em
-`~/.local/share/dbus-1/services/` (tem precedência sobre `/usr/share/`), então o
-dunst nem sobe. O porquê completo está em `desktop/README.md`.
+Vários daemons disputam esse nome — e **quem chega primeiro fica**. O que
+disputa muda com a versão do Regolith:
+
+| versão | quem disputa | como o dotfiles resolve |
+|---|---|---|
+| **3.5** | `dunst` e `xfce4-notifyd`, ambos por **ativação D-Bus** | override em `~/.local/share/dbus-1/services/` (vence `/usr/share`), então o dunst nem sobe |
+| **3.4** | `rofication`, que a **sessão executa direto** (`82_rofication-ilia` → `$wm.program.notifications`) | além do override, o Xresources aponta `wm.program.notifications` para o `xfce4-notifyd` |
+
+**A pegadinha do 3.4:** daemon iniciado pela sessão pega o nome **antes** de
+qualquer ativação D-Bus, então o override sozinho não resolve. O dotfiles já
+traz a chave (no 3.5 ela é ignorada):
+
+```xres
+#undef linux
+wm.program.notifications: /usr/lib/x86_64-linux-gnu/xfce4/notifyd/xfce4-notifyd
+```
+
+- `#undef linux` é necessário: `linux` é macro pré-definida do `cpp` e o caminho
+  viraria `x86_64-1-gnu` sem aviso.
+- em **arm64**, troque `x86_64-linux-gnu` por `aarch64-linux-gnu`.
 
 Passos:
 
 ```sh
 sudo apt install xfce4-notifyd
-cd ~/.dotfiles && dotbot -c install.conf.yaml    # cria o override
+cd ~/.dotfiles && dotbot -c install.conf.yaml    # cria o override de D-Bus
 ```
 
 Depois de logar na sessão, o visual (raio/borda/cor) é uma propriedade do xfconf:
@@ -268,12 +291,13 @@ busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications 
 notify-send teste 'deve aparecer com o cartão arredondado'
 ```
 
-Se responder `dunst` (algum script de sessão subiu o dunst direto, fora do D-Bus):
+Se responder outro daemon:
 
-```sh
-systemctl --user mask --now dunst.service
-pkill -x dunst
-```
+| resposta | significado | correção |
+|---|---|---|
+| `dunst` | algo subiu o dunst direto (fora do D-Bus) | `systemctl --user mask --now dunst.service`; `pkill -x dunst` |
+| `rofication` | é 3.4 e o `wm.program.notifications` não pegou | conferir `xrescat wm.program.notifications` e o `xrdb` aplicado (§8.1); `pkill -x rofication` para testar |
+| `gnome-shell` | você está na sessão GNOME, não no Regolith | entrar na sessão X11 (§6) |
 
 ## 6. Sessão e primeiro login
 
@@ -419,12 +443,14 @@ fundo (`#272727` / `#3f3f3f`) numa linha sem texto e clicar no centro com
 
 ### 8.1 `Xresources.d/machine`
 
-O Xresources do Regolith é pré-processado com `cpp` e a busca de `#include`
-aponta para `~/.config/regolith3/Xresources.d`. O dotfiles termina com:
+O Xresources do Regolith é pré-processado com `cpp`. O dotfiles termina com um
+include **relativo ao próprio arquivo** (o cpp sempre procura no diretório do
+arquivo que inclui, então funciona em qualquer versão da sessão — a 1.2.0 do
+3.4 não passa o `-I` que a 1.3.x passa) e **condicional**:
 
 ```xres
-#if __has_include("machine")
-#include "machine"
+#if __has_include("Xresources.d/machine")
+#include "Xresources.d/machine"
 #endif
 ```
 
@@ -440,11 +466,13 @@ battery.low-at: 15
 Aplicar:
 
 ```sh
-xrdb -cpp /usr/lib/regolith/regolith-xres-cpp \
-     -I"$HOME/.config/regolith3/Xresources.d" -merge ~/.config/regolith3/Xresources
+xrdb -cpp /usr/lib/regolith/regolith-xres-cpp -merge ~/.config/regolith3/Xresources
 i3-msg reload
 ~/.i3/scripts/i3-polybar-reload.sh
 ```
+
+(Se o `xrdb` reclamar de macro — ver o `#undef linux` em §5 — confira o valor com
+`xrescat <chave>` antes de confiar.)
 
 Sem o arquivo, nada acontece (o include é condicional) — o default do dotfiles
 vale. É o lugar certo para browser, bateria e limite de carga baixa.
@@ -482,6 +510,8 @@ vale. É o lugar certo para browser, bateria e limite de carga baixa.
 | popup de notificação não aparece / feio | dunst sem tema, disputando o D-Bus | override em `~/.local/share/dbus-1/services` (vence `/usr/share`) — §5 |
 | popup com moldura quadrada em volta do cartão | borda de cliente do i3 na janela do popup | `for_window … border none` + `no_focus` (`81_notifications.conf`) |
 | `busctl` responde `dunst` | algum script subiu o dunst fora do D-Bus | `systemctl --user mask --now dunst.service` (§5) |
+| `busctl` responde `rofication` (3.4) | a sessão executa o rofication direto, vencendo a ativação D-Bus | `wm.program.notifications` para o xfce4-notifyd (§5) |
+| clique no Wi-Fi mostra "sem conexão" e o módulo está conectado | falta o `iw` | `apt install iw` (§3.6) |
 | duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive`; no dracula é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` |
 
 ### Barra (polybar)
