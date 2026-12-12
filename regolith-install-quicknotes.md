@@ -130,6 +130,12 @@ xrandr --query | grep primary
   `format-background`, então leem como um bloco só. A underline do script segue o
   estado: `polybar.ok` com a carga cheia, `polybar.foreground` descarregando (o mesmo
   valor do `format-discharging-underline`).
+- **Bateria baixa**: um único limite, `battery.low-at` no Xresources, alimenta as duas
+  pontas — o `low-at` do `module/battery` (que troca para `format-low`, com a underline
+  em `colors.alert`) e o `i3/scripts/battery-alert.sh`, que manda notificação pelo
+  xfce4-notifyd e **repete a cada 5 min** enquanto a bateria seguir abaixo do limite e
+  descarregando (o `notify-send` usa `-r 4242`, então a nova substitui a anterior em vez
+  de empilhar). O script sobe no login pelo partial `85_battery_alert.conf`.
 - **Split da janela em foco**: `module/split-status` (custom/script com `tail = true`,
   em `modules-left` **antes** do `xwindow` — assim o ícone não anda quando o título da
   janela muda de tamanho) escuta o IPC do i3 (`window`/`binding`/`workspace`) e
@@ -179,6 +185,7 @@ xrandr --query | grep primary
 | `${colors.x}` no `exec` chega literal | referência só é expandida em format | ler a cor com `xrescat` dentro do script |
 | dois vizinhos com a mesma cor na listra | módulo vazio não desenha nada e consome a alternância | condicionais na ponta esquerda, sem cor |
 | ícone colorido no canto da barra | system tray (`nm-applet`, `solaar`) | comentar `tray-position` |
+| `exec_always` não roda em `i3-msg reload` (aqui) | comportamento desta sessão (testado com um `touch`) | usar `exec` para processos de longa duração; `exec_always` só vale no start |
 | módulo de BT vazio/intermitente | `solaar show` leva ~7 s e o `interval` mata o comando | `interval = 30` |
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
@@ -209,7 +216,8 @@ Isto **muda** de máquina para máquina:
   `/sys/class/net` quando as variáveis não vêm do ambiente. Para fixar:
   `export WIFI_INTERFACE=…` antes de subir a sessão.
 - **Monitor**: `PRIMARY_DISPLAY` (o script pega o `primary` do `xrandr`).
-- **Bateria**: `primary_battery = BAT0` em `i3/polybar/config` (`ls /sys/class/power_supply`).
+- **Bateria**: `primary_battery = BAT0` em `i3/polybar/config` (`ls /sys/class/power_supply`)
+  e o limite de "baixa" em `battery.low-at` no `i3/regolith/Xresources`.
 - **Dispositivos Bluetooth**: os nomes no `exec` dos módulos (`TUNE|EDIFIER`,
   `MX`, `AnnePro2`) são os daqui; ajuste em `i3/polybar/config`.
 
@@ -218,6 +226,10 @@ Isto **muda** de máquina para máquina:
 ```
 # sessão e WM
 pgrep -x i3 && xrandr --query | grep primary
+
+# bateria baixa: limite e aviso
+xrescat battery.low-at
+pgrep -af battery-alert.sh
 
 # paleta: veio do Xresources?
 xrescat polybar.background polybar.highlight polybar.ok

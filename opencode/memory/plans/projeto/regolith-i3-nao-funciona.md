@@ -200,6 +200,17 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
 
 ### 4ª rodada (2026-12-12: tray, solaar, fone e sinal de carregando)
 
+- **Bateria baixa (2026-12-12)**: um limite só, `battery.low-at` no Xresources, alimenta
+  as duas pontas: o `low-at` do `module/battery` (o módulo **não** tem `warn-percentage`
+  — quem existe desde a 3.6 é `low-at` + `format-low`) e o `i3/scripts/battery-alert.sh`,
+  que notifica pelo xfce4-notifyd e **repete a cada 5 min** enquanto a bateria estiver
+  abaixo do limite e descarregando. Detalhes: `notify-send -r 4242` para a nova
+  substituir a anterior (sem empilhar), `flock` para instância única, e
+  `BATT_PATH`/`AC_PATH`/`REPEAT`/`INTERVAL` para testar com sysfs falso.
+- **`exec_always` não roda no `i3-msg reload` aqui**: testado com um `touch` (inclusive
+  dentro de um partial que já existia) — nada acontece no reload. Por isso o
+  `85_battery_alert.conf` usa `exec` e o daemon só sobe no start da sessão.
+
 - **Split da janela em foco na barra (2026-12-12)**: `i3/scripts/split-status.sh` +
   `module/split-status` (custom/script, `tail = true`) em `modules-left`, **antes** do
   `xwindow` (posição fixa: o ícone não anda quando o título muda de tamanho). Lê o
