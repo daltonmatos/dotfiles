@@ -254,18 +254,22 @@ O `mosquitto-clients` (para o `mosquitto_sub`/`pub`) é o único pacote extra aq
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
 | brilho travado em 0 | tampa fechada / `intel_backlight` = 0 | testar com a tampa aberta (`brightnessctl` se preciso) |
+| atalho antigo do scratchpad não faz mais nada | a tecla foi reaproveitada: `super+shift+minus` virou **gaps −12** (`35_gaps`) e `super+shift+Return` virou o **browser** | usar os do Regolith: `super+ctrl+m` (manda) e `super+ctrl+a` (mostra/esconde) |
 
 **Teclas que o Regolith já ocupa (e que enganam):** os binds usam variáveis
 (`$wm.binding.up` = `k`), então um `grep '$mod+k'` no config **não acha nada**. Já estão
 tomadas: `super+h/j/k/l` = foco (esquerda/baixo/cima/direita), `super+b` = Bluetooth,
-`super+grave` = próximo workspace livre, `super+Shift/k/j/h/l` = move a janela. Por isso o
-atalho de layout é **`super+m`** — `super+k` faz o i3 acusar `Duplicate keybinding`
-(mask 0x40, keysym k) e abrir o i3-nagbar.
+`super+Shift/k/j/h/l` = move a janela, `super+ctrl+m` = manda pro scratchpad e
+`super+ctrl+a` = mostra/esconde o scratchpad. Por isso o atalho de layout é
+**`super+m`** — `super+k` faz o i3 acusar `Duplicate keybinding` (mask 0x40, keysym k)
+e abrir o i3-nagbar.
 
 No `Xresources` o `split vertical` (`super+v`) vem **desligado**
-(`wm.binding.split_v: NoSymbol`): o Dalton usa `super+Backspace`, que é o `split toggle`
-(alterna H/V). `NoSymbol` faz o i3 ignorar o bind sem erro e sem nagbar; `super+g`
-(`split horizontal`) continua.
+(`wm.binding.split_v: F35`): o Dalton usa `super+Backspace`, que é o `split toggle`
+(alterna H/V). **Não** usar `NoSymbol` — ele desliga o bind, mas o i3 loga
+`Could not translate string to key symbol` a cada reload. `F35` é keysym válido e não
+existe no teclado: o bind nunca dispara e o log fica limpo. `super+g` (`split
+horizontal`) continua.
 
 Para ver o mapa real de teclas (com as variáveis resolvidas), monte um config
 "efetivo" trocando `set_from_resource $var res default` por `set $var <valor>` e
@@ -312,6 +316,9 @@ xdotool key super+m            # o módulo keymap da barra deve trocar de us par
 # atalhos principais
 # super+Return  terminal | super+space janelas | super+r apps | super+e PATH
 # super+p powermenu | Print flameshot | super+Esc trava a tela
+# super+comma   próximo workspace livre | super+shift+comma manda e fica
+# super+alt+comma manda e acompanha | super+ctrl+m scratchpad (manda)
+# super+ctrl+a  scratchpad (mostra/esconde)
 ```
 
 ## Ideias registradas (não implementadas)
