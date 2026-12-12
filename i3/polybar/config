@@ -82,25 +82,23 @@ format-background = ${colors.background}
 [module/cpu]
 type = internal/cpu
 interval = 1.5
-format =  <label>%
+format = %{A1:~/.i3/polybar/scripts/module-detail.sh cpu:} <label>%%{A}
 label = %percentage:2%
 label-font = ${fonts.fira}
 format-padding = 1
 format-background = ${colors.background-alt}
 
-
 [module/memory]
 type = internal/memory
 interval = 0.2
-format =  <label>%
+format = %{A1:~/.i3/polybar/scripts/module-detail.sh memory:} <label>%%{A}
 warn-percentage = 90
 label-warn = "!! %percentage_used%"
-format-warn = "WARN"
+format-warn = %{A1:~/.i3/polybar/scripts/module-detail.sh memory:}WARN%{A}
 format-padding = 1
 label = %percentage_used:2%
 label-font = ${fonts.fira}
 format-background = ${colors.background}
-
 
 [module/wireless-network]
 type = internal/network
@@ -110,14 +108,13 @@ ping-interval = 10
 
 format-connected-padding = 1
 format-disconnected-padding = 1
-format-connected =  <label-connected>
+format-connected = %{A1:~/.i3/polybar/scripts/module-detail.sh wifi:} <label-connected>%{A}
 #format-connected =  <label-connected>
 label-connected = 
 
-format-disconnected = <label-disconnected>
+format-disconnected = %{A1:~/.i3/polybar/scripts/module-detail.sh wifi:}<label-disconnected>%{A}
 label-disconnected = 󰖪 
 format-disconnected-underline = ${colors.alert}
-click-left = gnome-control-center wifi
 format-background = ${colors.background}
 
 
@@ -135,7 +132,7 @@ type = internal/date
 interval = 1
 date = %a %d/%b
 time = %H:%M
-label = %date% %time%
+label = %{A1:~/.i3/polybar/scripts/module-detail.sh clock:}%date% %time%%{A}
 label-font = ${fonts.fira}
 format =  <label>
 time-alt = %H:%M:%S
@@ -165,7 +162,7 @@ ramp-volume-1 = 
 ramp-volume-2 = 
 ramp-volume-3 = 
 format-background = ${colors.background}
-
+click-right = ~/.i3/polybar/scripts/module-detail.sh sound
 
 [module/mic]
 type = custom/script
@@ -177,7 +174,7 @@ click-left = ~/.i3/polybar/scripts/mic-volume.sh mute-vol
 scroll-up = ~/.i3/polybar/scripts/mic-volume.sh inc-vol
 scroll-down = ~/.i3/polybar/scripts/mic-volume.sh dec-vol
 format-background = ${colors.background-alt}
-
+click-right = ~/.i3/polybar/scripts/module-detail.sh mic
 
 [module/battery]
 type = internal/battery
@@ -219,26 +216,25 @@ animation-discharging-framerate = 750
 animation-low-0 = 
 animation-low-1 = 
 animation-low-framerate = 750
-format-low = <animation-low>  <label-low>
+format-low = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:}<animation-low>  <label-low>%{A}
 format-low-padding = 1
 label-low = %percentage:2%%
 format-low-background = ${colors.background-alt}
 format-low-underline = ${colors.alert}
 
 #label-full =   %percentage%% ﮣ
-format-full = " "
+format-full = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:} %{A}
 #format-full =   
 #label-discharging = ""
 label-discharging = %percentage:2%%
 #format-discharging = <animation-discharging>  <label-discharging>% 
-format-discharging = <animation-discharging>  <label-discharging>
+format-discharging = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:}<animation-discharging>  <label-discharging>%{A}
 
 #label-charging = %percentage:2%
 #format-charging = <animation-charging>  <label-charging>% ﮣ
 label-charging = ""
-format-charging = <animation-charging> <label-charging>
+format-charging = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:}<animation-charging> <label-charging>%{A}
 format-background = ${colors.background-alt}
-
 
 [module/battery-health]
 type = custom/script
@@ -247,7 +243,7 @@ format = <label>
 exec = ~/.i3/polybar/scripts/battery-health.sh
 tail = true
 format-background = ${colors.background-alt}
-
+click-left = ~/.i3/polybar/scripts/module-detail.sh battery
 
 [module/xwindow]
 type = internal/xwindow
