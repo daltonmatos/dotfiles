@@ -3,7 +3,7 @@
 # (top de processos, IP/SSID, saúde da bateria, dispositivo de áudio) vira uma
 # notificação pelo xfce4-notifyd.
 #
-# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates>
+# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet>
 #
 # O `-r` é fixo por assunto: clicar de novo no mesmo bloco **substitui** o
 # cartão em vez de empilhar uma notificação por clique (o mesmo truque do
@@ -246,6 +246,147 @@ $lista"
   notificar 5008 system-software-update "Atualizações · $total" "$corpo"
 }
 
+# Impressora Bambu: peça, estado, camadas, tempo e temperaturas. Abre uma
+# conexão MQTT curta, pede `pushall` e escuta 6 s — as parciais não trazem o
+# estado completo (o total de camadas, por exemplo).
+detalhe_bambu() {
+  env_file=${BAMBU_ENV:-$HOME/.config/bambu/printer.env}
+  ca_file=${BAMBU_CA:-$HOME/.config/bambu/bbl-ca.pem}
+  if [ ! -r "$env_file" ] || [ ! -r "$ca_file" ]; then
+    notificar 5010 printer "Impressora" "sem printer.env ou bbl-ca.pem"
+    return
+  fi
+  . "$env_file"
+  porta=${BAMBU_PORT:-8883}
+  topico="device/$BAMBU_SERIAL/report"
+  pedido="device/$BAMBU_SERIAL/request"
+
+  # o pedido sai depois que o subscribe já está de pé
+  ( sleep 0.7
+    mosquitto_pub --quiet --cafile "$ca_file" --insecure \
+      -h "$BAMBU_HOST" -p "$porta" -u bblp -P "$BAMBU_CODE" \
+      -t "$pedido" -m '{"pushing":{"sequence_id":"1","command":"pushall"}}' \
+      2>/dev/null ) &
+
+  dados=$(mosquitto_sub --quiet --cafile "$ca_file" --insecure \
+    -h "$BAMBU_HOST" -p "$porta" -u bblp -P "$BAMBU_CODE" \
+    -t "$topico" -W 4 -F '%p' 2>/dev/null |
+    jq -s -r '
+      reduce .[] as $m ({}; . * $m) | (.print // {}) |
+      [ .subtask_name // "", .gcode_state // "", .mc_percent // "",
+        .layer_num // "", .total_layer_num // "", .mc_remaining_time // "",
+        .nozzle_temper // "", .nozzle_target_temper // "",
+        .bed_temper // "", .bed_target_temper // "",
+        ([.ams.ams[]?.tray[]? | select((.tray_type // "") != "") |
+          (if (.remain // -1) >= 0 then "\(.tray_type) \(.remain)%"
+           else .tray_type end)] | unique | .[0:2] | join(" · "))
+      ] | map(tostring) | join("|")' 2>/dev/null)
+
+  ultimos="$IFS"
+  IFS='|' read -r nome estado pct camada total minutos bico bico_alvo mesa mesa_alvo ams <<EOF
+$dados
+EOF
+  IFS="$ultimos"
+
+  case "$estado" in
+    RUNNING) estado="imprimindo" ;;
+    PAUSE) estado="pausada" ;;
+    FINISH) estado="concluída" ;;
+    IDLE) estado="parada" ;;
+    FAILED) estado="falhou" ;;
+    "" ) estado="offline" ;;
+  esac
+
+  restante=""
+  if [ -n "$minutos" ]; then
+    if [ "$minutos" -ge 60 ] 2>/dev/null; then
+      restante="$((minutos / 60))h$(printf '%02d' $((minutos % 60)))"
+    else
+      restante="${minutos}m"
+    fi
+  fi
+
+  # a impressora manda temperatura com fração (219.9375); arredonda para a tela
+  [ -n "$bico" ] && bico=$(printf '%.0f' "$bico" 2>/dev/null || echo "$bico")
+  [ -n "$bico_alvo" ] && bico_alvo=$(printf '%.0f' "$bico_alvo" 2>/dev/null || echo "$bico_alvo")
+  [ -n "$mesa" ] && mesa=$(printf '%.0f' "$mesa" 2>/dev/null || echo "$mesa")
+  [ -n "$mesa_alvo" ] && mesa_alvo=$(printf '%.0f' "$mesa_alvo" 2>/dev/null || echo "$mesa_alvo")
+
+  corpo="Peça: ${nome:--}
+Estado: ${estado}${pct:+ · ${pct}%}${camada:+ · ${camada}/${total}}"
+  [ -n "$restante" ] && corpo="$corpo
+Restante: $restante"
+  if [ -n "$bico" ] && [ -n "$mesa" ]; then
+    corpo="$corpo
+Bico: ${bico}/${bico_alvo} °C · Mesa: ${mesa}/${mesa_alvo} °C"
+  fi
+  [ -n "$ams" ] && corpo="$corpo
+AMS: $ams"
+
+  if [ -n "$pct" ]; then
+    titulo="Impressora · ${pct}%"
+  else
+    titulo="Impressora · ${estado}"
+  fi
+  notificar 5010 printer "$titulo" "$corpo"
+}
+
+# Containers rodando: lista nome (imagem) dos primeiros.
+detalhe_containers() {
+  if command -v docker >/dev/null 2>&1; then
+    rt=docker
+  elif command -v podman >/dev/null 2>&1; then
+    rt=podman
+  else
+    notificar 5009 applications-system "Containers" "sem docker/podman"
+    return
+  fi
+  export LC_ALL=C
+  n=$("$rt" ps -q 2>/dev/null | wc -l | tr -d ' ')
+  if [ "${n:-0}" -eq 0 ]; then
+    corpo="Rodando: 0
+  (nenhum)"
+  else
+    lista=$("$rt" ps --format '{{.Names}} ({{.Image}})' 2>/dev/null | head -8)
+    corpo="Rodando: $n
+$lista"
+    [ "$n" -gt 8 ] && corpo="$corpo
+  … e mais $((n - 8))"
+  fi
+  notificar 5009 applications-system "Containers · ${n:-0}" "$corpo"
+}
+
+# Internet: qual camada falhou (gateway, DNS e um HTTP 204). O módulo da barra
+# só aparece quando alguma delas falha; aqui aparece o porquê.
+detalhe_internet() {
+  export LC_ALL=C
+  gw=$(ip route 2>/dev/null | awk '/^default/ { print $3; exit }')
+  if [ -z "$gw" ]; then
+    estado_gw="sem rota padrão"
+  elif ping -c1 -W1 "$gw" >/dev/null 2>&1; then
+    estado_gw="$gw · ok"
+  else
+    estado_gw="$gw · sem resposta"
+  fi
+
+  if getent hosts one.one.one.one >/dev/null 2>&1; then
+    estado_dns="ok"
+  else
+    estado_dns="falhou"
+  fi
+
+  if curl -fsS --max-time 3 -o /dev/null https://connectivitycheck.gstatic.com/generate_204 2>/dev/null; then
+    estado_http="ok"
+  else
+    estado_http="falhou"
+  fi
+
+  corpo="Gateway: $estado_gw
+DNS: $estado_dns
+HTTP: $estado_http"
+  notificar 5011 network-error "Internet" "$corpo"
+}
+
 # Relógio: data completa, semana e dia do ano. Não usa `cal` (não está
 # instalado); o calendário do mês exigiria mais uma dependência.
 detalhe_clock() {
@@ -269,8 +410,11 @@ case "$1" in
   mic) detalhe_audio source ;;
   clock) detalhe_clock ;;
   updates) detalhe_updates ;;
+  bambu) detalhe_bambu ;;
+  containers) detalhe_containers ;;
+  internet) detalhe_internet ;;
   *)
-    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates>" >&2
+    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet>" >&2
     exit 1
     ;;
 esac
