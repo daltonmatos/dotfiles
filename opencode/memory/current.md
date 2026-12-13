@@ -13,3 +13,15 @@
   - Próximo passo: validar o brilho com a tampa aberta (o `intel_backlight` estava em 0); **Bambu — staleness** (dar validade ao dado quando a impressora cai no meio; o módulo fica com o último texto) e a alternativa ao hover inexistente da polybar (`click-*`); se surgirem mais pontos, a rotina está nas 3ª/4ª rodadas do plano. Runbook reestruturado (pré-voo + matriz). Máquina do trabalho (24.04, Regolith 3.4, Chrome deb): doc novo validado pelo agente e **upgrade para 3.5 rodando** (simulação: 0 remoções). Faltando: remover i3xrocks, instalar dracula + xfce4-notifyd/flameshot/iw, `dotbot`, logout/X11, `Xresources.d/machine` e o checklist do §10.
   - Fonte: `memory/personal/plans/projeto/regolith-i3-no-ubuntu.md`.
   - Último commit/PR: `cd4defa` (rename do projeto + handoff na memória); antes `6a97eec` (carry em `super+alt+comma`, `split_v` com `F35`), `2db009a`/`9a97ce7`/`fcbd426` (Bambu + órfãos do reload), `6529d33` (bateria). **17 commits à frente do `origin/master`** — push pendente de OK.
+
+- **post-annepro2-bluetooth** — Anne Pro 2 no Linux: post no daltonmatos.com · **ativo** (projeto).
+  - Passo atual: post **aprovado e commitado** (`a3af1aa`, 282 linhas) na branch `post/annepro2-bluetooth` (clone `~/src/daltonmatos.com`); preview validado (Hugo 0.88 de `/tmp`; o `hugo` do apt 0.154 não compila o tema de 2019).
+  - Próximo passo: **publicação adiada** até a modernização do blog; depois gerar o `docs/`, conferir a URL e abrir o PR (sem E2E).
+  - Fonte: `memory/personal/plans/projeto/post-annepro2-bluetooth.md`.
+  - Último commit/PR: — (sem commits ainda).
+
+- **modernizar-blog-daltonmatos** — daltonmatos.com: Hugo + tema atualizados · **ativo** (projeto).
+  - Passo atual: diagnóstico pronto (Hugo do apt 0.154 não compila o tema de 2019; tema é gitignored; `docs/` é o site commitado; URLs por título `/:year/:month/:slug/`). O post do Anne Pro 2 usou um Hugo 0.88 de `/tmp` só para o preview.
+  - Próximo passo: comparar duas opções de tema (hyde-hyde atualizado × tema mantido) num branch com o Hugo mais recente, preservando visual e URLs.
+  - Fonte: `memory/personal/plans/projeto/modernizar-blog-daltonmatos.md`.
+  - Último commit/PR: — (sem commits ainda).
