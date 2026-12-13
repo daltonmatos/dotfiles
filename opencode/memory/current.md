@@ -16,9 +16,9 @@
 
 - **modernizar-blog-daltonmatos** — daltonmatos.com: Hugo + tema atualizados · **ativo** (projeto).
   - Passo atual: **publicado** — hugo-coder + Hugo 0.154, dark, paleta Monokai e o post do Anne Pro 2 no ar (`ee471c6`; Pages build OK).
-  - Próximo passo: itens opcionais — remover `static/css/syntax.css` morto, decidir limpeza do `docs/` (mantém a URL antiga com acento) e avaliar build via GitHub Actions.
+  - Próximo passo: só o build via **GitHub Actions** (projeto `blog-build-github-actions`); `docs/` limpo e **publicado** (`9d6b183`, 199→155 arquivos, CNAME em `static/`, aliases das URLs antigas).
   - Fonte: `memory/personal/plans/projeto/modernizar-blog-daltonmatos.md`.
-  - Último commit/PR: `ee471c6 docs: publica o blog no hugo-coder`; memória ainda sem commit.
+  - Último commit/PR: `9d6b183 docs: limpa o diretório docs` (push feito; Pages built).
 
 - **blog-build-github-actions** — publicar o daltonmatos.com via GitHub Actions · **ativo** (projeto).
   - Passo atual: projeto criado; hoje o Pages é legacy (`master`/`docs`) e o `docs/` é commitado na mão. O tema (`hugo-coder`, commit `c83ad86`) é gitignored e precisa ser clonado/pinado no CI.

@@ -138,9 +138,15 @@ mantido — de modo que escrever e publicar um post novo não dependa de um Hugo
   push na `master`; Pages build **concluído** (`status: built`). Site no ar em
   https://daltonmatos.com/ e post em
   `/2026/12/anne-pro-2-no-linux-conectado-pareado-e-sem-digitar/`.
-- Restam **opcionais**: remover `static/css/syntax.css` morto (o tema atual não
-  o referencia; só páginas velhas do `docs/` usam) e decidir se limpa o `docs/`.
-  O build via GitHub Actions virou projeto próprio:
+- **Limpeza do `docs/` feita (2026-12-12, `9d6b183`):** `CNAME` passou para
+  `static/CNAME`; duas URLs antigas preservadas por `aliases` (yubikey antigo e
+  a duplicata com acento); **45 arquivos velhos removidos** (CSS/SCSS/IMG do
+  hyde-hyde, `/page/`, `/project/`, tags antigas, duplicata `/ead11423/`,
+  `daltonmatos2.pub`, favicon antigo) e o **`static/css/syntax.css` morto**;
+  `docs/` de 199 → **155 arquivos**. **Push feito** (`origin/master` =
+  `9d6b183`) e Pages **built**: GPG novo e limpeza no ar; as tags velhas,
+  `/project/` e a duplicata `/ead11423/` passaram a 404, e os dois aliases
+  antigos redirecionam. O build via GitHub Actions virou projeto próprio:
   **`blog-build-github-actions`**.
 
 ## Realce de sintaxe (validado 2026-12-12)
@@ -177,7 +183,7 @@ mantido — de modo que escrever e publicar um post novo não dependa de um Hugo
 - [x] **vitrine hugo-coder** montada na branch `vitrine/hugo-coder` (em avaliação);
 - [ ] outras vitrines (Blowfish, PaperMod…) se o coder não fechar;
 - [x] realce de sintaxe: Chroma nativo validado (python/go/rust/bash/json/yaml/sql);
-- [ ] remover o `static/css/syntax.css` morto e o post de teste (ou mantê-lo draft);
+- [x] remover o `static/css/syntax.css` morto e o post de teste;
 - [ ] build/deploy via Actions → transferido para o projeto `blog-build-github-actions`;
 - [ ] remover analytics/Disqus/shortcodes mortos que sobrarem;
 - [x] publicar: `hugo`, `docs/` commitado e site no ar (`ee471c6`).
