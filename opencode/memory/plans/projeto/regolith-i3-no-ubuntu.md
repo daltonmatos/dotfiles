@@ -5,7 +5,7 @@ type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-12
+updated: 2026-12-13
 status: ativo
 ---
 
@@ -486,6 +486,22 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   `i3/polybar/config` (`module/apt-updates`) + `module-detail.sh updates`.
   **Deixado para depois, a pedido do Dalton.**
 
+- **BUG (2026-12-13, reportado pelo Dalton): o power menu não funciona** — nenhuma
+  das 5 opções (`super+p`, `i3/polybar/scripts/powermenu/main.sh`) faz nada.
+  Hipóteses (não investigadas ainda, só registradas):
+  1. **Lock/Sleep**: o `lock.sh` chama **`betterlockscreen`**, que **não está
+     instalado** nesta máquina (`command -v` vazio). Sleep = `lock.sh` +
+     `systemctl suspend`, então falha junto (não haveria o que bloquear).
+  2. **Shutdown/Restart/Logout**: `main.sh` usa `ans=$(confirm_exit &)` — com o `&`
+     dentro da substituição de comando o `ans` volta **vazio na hora**, nunca casa
+     `yes/y`, e cai no `msg` ("Available Options - yes / no / n"). É o formato
+     original do autor do menu; no i3 antigo talvez ninguém tenha notado.
+  3. Ainda não verificado se o `rofi` abre (tema `.rasi`) — `rofi` está instalado.
+  **Também pendente de decisão:** o Dalton quer **tirar algumas opções** do menu
+  (quais? provável Sleep, pelo lock quebrado — **confirmar**). Mexer em `main.sh`
+  (confirm + remoção de itens), possivelmente trocar o lock por outra ferramenta.
+  **Deixado para depois, a pedido do Dalton.**
+
 - **Containers e Bambu detalhada (2026-12-12)**: `module/containers`
   (condicional, `interval = 30`) mostra o logo do runtime (`dev-docker`/`dev-podman`)
   + contagem; clique lista nome (imagem). Sem docker nesta máquina — testado com
@@ -535,9 +551,126 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   `--connect-timeout 5` estourado vira `+5s`; falha que não é timeout vira `—`.
   O cartão do clique para na primeira falha (não multiplica 5 s por 3).
 
+### 5ª rodada (2026-12-13: a nuvem do `internet` que não sai da barra)
+
+- **BUG (reportado pelo Dalton):** o módulo `internet` mostrava a nuvem (`fa-cloud`) com a
+  linha vermelha mesmo com a internet boa — e o clique respondia
+  "Gateway OK, DNS OK, HTTP OK". Ou seja: o script estava certo, quem mentia era a barra.
+- **Causa (polybar 3.7.2):** o `custom/script` só troca o label quando consegue **ler uma
+  linha** do stdout — em `src/adapters/script_runner.cpp` (`run()`) o `set_output()` fica
+  dentro de `if (poll_read(fd, 250) && !got_output)`. Script que sai **sem imprimir nada**
+  nunca chama `set_output`, então o label anterior **fica**. E o módulo só se esconde quando
+  `output.empty() && exit_status == 0` (`src/modules/script.cpp`, `get_output()`), o que
+  nunca acontece porque o output velho continua lá. Resultado: no dia em que uma camada
+  caiu (no boot, antes do DHCP), a nuvem entrou na barra e **nunca mais saiu** — nas
+  execuções seguintes o script terminava ok **sem imprimir nada**.
+- **Prova em bancada** (barra de teste isolada, `override-redirect`, config em
+  `/tmp/opencode/polybar-probe/`, fora do repo): script que imprime `CLOUD` com um flag e,
+  sem o flag, ou imprime uma linha vazia (`printf '\n'`) ou não imprime nada.
+  A) com flag → `CLOUD`; B) flag removido, modo "sai calado" → **`CLOUD` fica** (bug
+  reproduzido); C) flag removido, modo `printf '\n'` → **label limpo, módulo some**. Não
+  foi preciso mexer no config do dotfiles para provar.
+- **Correção** em `i3/polybar/scripts/internet-status.sh`: o caminho de sucesso termina com
+  `printf '\n'` e o porquê está no cabeçalho do script. De quebra o comentário do ícone foi
+  corrigido (dizia `cod-globe U+EB01`; o código usa `fa-cloud U+F0C2`). Testado no script:
+  sucesso → `\n`; `curl` falso com rc≠0 → `icone` + `\n`. Depois do reload a nuvem sumiu.
+- **Mesmo defeito latente, já corrigido (2026-12-13)**: `apt-updates.sh` (sem pendências e
+  sem reboot) e `containers-status.sh` (`[ n -gt 0 ] && printf` / `exit 0` sem runtime)
+  saíam calados e ficariam presos no dia em que aparecessem pela primeira vez. Os dois
+  agora terminam em `printf '\n'` (o `containers` também no ramo "sem runtime"), com o
+  porquê comentado. Testado: `containers` sem docker → `\n`; `apt-updates` com `apt-get`
+  falso vazio e sem reboot → `\n`; só com reboot pendente → ícone + `REBOOT`. Já fazem
+  certo desde antes: `spacex-next-launch.sh` e `status-gpg-key-expire.sh` (`echo ""`) e
+  `bambu-status.sh` (`printf '%s\n'` com texto vazio).
+  **Receita: imprimir linha vazia, nunca "nada".**
+- **`apt-updates`: os 17 são reais (análise de 2026-12-13)** — não é label velho:
+  `apt-get -s upgrade` fecha em **17 upgraded, 0 not upgraded**, `grep -c '^Inst '` = 17 e
+  `apt list --upgradable` = 17. Não há **faseamento** nenhum hoje (`apt-cache show` dos 17
+  não traz `Phased-Update-Percentage`; `apt-config dump` não tem chave de fase) — então o
+  `apt upgrade` instalaria os 17 agora. O lote é **outro** que o do upgrade de
+  2026-12-12 17:34 (que instalou 26 pacotes, `apt upgrade` do Dalton): agora são
+  `gpg`/`gnupg` 2.4.8-4ubuntu3.**2** (correção do `gpg --verify` com armadura sem CRC24,
+  LP #2173093, upload de 06/11), `ldap` 2.6.10 → 2.6.13 e `gnome-session` .1 → .2, todos
+  vindos de **`resolute-updates`**. O que explica o "voltou a 17": o módulo lê o **cache
+  local**, que só muda no `apt update` (o `apt-daily` trouxe este lote na coleta de
+  **2026-12-13 03:16** — os arquivos de `resolute-updates` em `/var/lib/apt/lists` têm
+  essa data; a coleta anterior era 12/12 16:59). Ou seja: 0 → 17 por atualizações novas,
+  com o mesmo número por coincidência — não número congelado. E a partir de agora um
+  "caiu para 0" **limpa** a barra, porque o script imprime linha vazia.
+- **`apt upgrade` feito pelo Dalton (2026-12-13):** 0 pacotes pendentes, e a barra **limpou**
+  o `📦 17` depois do reload — prova de ponta a ponta do fix (antes ele ficaria preso).
+  **Pegadinha do `interval = 1800`**: o módulo só reavalia a cada 30 min, então logo depois
+  do upgrade ele ainda mostra a contagem velha por até meia hora (foi o que aconteceu
+  aqui); o reload do `i3-polybar-reload.sh` resolve na hora. A contagem agora é 0 `Inst`.
+
+- **Pedido de 2026-12-13 (para depois): módulo de incidente do GitHub Status**
+  (`module/github-status` + `scripts/github-status.sh`): condicional, só aparece com
+  incidente aberto, com o ícone do GitHub e **linha vermelha em baixo**
+  (`format-underline = ${colors.alert}`); o **clique mostra a URL do incidente**.
+  - **Fonte:** `https://www.githubstatus.com/api/v2/status.json` (`indicator`:
+    `none|minor|major|critical`) e `.../api/v2/incidents/unresolved.json` (nome/`shortlink`
+    do incidente) — público, sem token. `interval` ~300 s e `curl --max-time` 3.
+  - **A pergunta do Dalton — o balão renderiza link clicável? SIM, verificado hoje:** o
+    `xfce4-notifyd` anuncia a capability **`body-hyperlinks`** (`GetCapabilities` via
+    `dbus-send`) e um corpo com `<a href="https://www.githubstatus.com/">…</a>` sai
+    **azul e sublinhado** (capturado da janela da notificação). Ou seja: dá para clicar no
+    cartão e ir direto ao incidente. O clique em si (abrir o browser) não foi testado.
+  - **Regras do gênero aprendidas:** imprimir **linha vazia** quando não há incidente
+    (polybar não limpa label sozinha — ver o bug acima); o glifo do GitHub precisa existir
+    na `FiraMono Nerd Font` (conferir com `convert -font` antes, como na 3ª rodada); o
+    `click-left` aponta para um `case` novo em `module-detail.sh`.
+
+### 6ª rodada (2026-12-13: power menu reescrito — só Logout/Restart/Shutdown)
+
+- **Pedido do Dalton:** ficar só com **Logout, Restart e Shutdown** e, se valesse,
+  reescrever/mover o script. Decisão: reescrito e movido.
+- **Onde mora agora:** `i3/scripts/powermenu.sh`, junto dos outros scripts do i3 — power
+  menu é ação do WM, não módulo da polybar. Saiu o diretório
+  `i3/polybar/scripts/powermenu/` inteiro (o `main.sh` do adi1090x + `powermenu.rasi`,
+  `confirm.rasi`, `message.rasi`, `styles.rasi`, `colors.rasi`, `launcher.rasi`,
+  `networkmenu.rasi`).
+- **Tema:** nenhum novo. Usa o `~/.i3/rofi/dialogs/listpick.rasi` (o mesmo de `super+r` /
+  `super+e`), então o menu já nasce na paleta do dotfiles — o tema do adi1090x era um
+  **segundo** conjunto de cores, fora da paleta (era o que motivava a nota "Cores do
+  Xresources nos pickers do rofi" no runbook, que foi atualizada).
+- **Sem campo de digitação, com uptime no topo (pedido do Dalton, 2026-12-13):** o
+  `inputbar` passou a ter **só o `prompt`** — `-theme-str 'inputbar { children: [ prompt ];
+  } prompt { expand: true; }'` — e o prompt mostra **`Uptime: <uptime -p sem o "up ">`**
+  (`-p "Uptime: $uptime"`). Resultado: a caixa de texto do menu virou uma linha de status
+  e sobram só as 3 opções. Sem `entry` não há filtro; a navegação é a do próprio rofi —
+  **Ctrl+p/Ctrl+n** e as setas (conferido com `xdotool`: `Return` → logout, `ctrl+n` →
+  restart, `ctrl+n ctrl+n` → shutdown, `ctrl+p` do topo cicla para o shutdown, `Escape` →
+  nada). **Pegadinha:** `-kb-row-up`/`-kb-row-down` **não existem** na linha de comando do
+  rofi 2.0.0 (sai com **rc 65 e nenhuma mensagem**); Ctrl+k/Ctrl+j também não são binding
+  desta versão. Não precisa mexer: os defaults cobrem Ctrl+p/Ctrl+n.
+- **Sem confirmação:** escolher já executa, o Escape é a saída. A confirmação do menu
+  antigo era `ans=$(confirm_exit &)` — o `&` dentro da substituição de comando fazia o
+  `ans` voltar **vazio**, nada casava `yes/y` e **toda** opção caía no `msg` "Available
+  Options - yes / no / n". Somado ao `betterlockscreen` ausente, era o "nenhuma opção
+  funciona" de 2026-12-13.
+- **Ações:** Logout → `i3-msg exit`; Restart → `systemctl reboot`; Shutdown →
+  `systemctl poweroff`. `POWERMENU_DRY_RUN=1` imprime o comando em vez de executar (é o
+  que permite testar sem desligar a máquina).
+- **Glifos** (FiraMono Nerd Font, na mesma faixa da barra): `fa-sign_out` U+F08B,
+  `fa-refresh` U+F021 e `fa-power_off` U+F011 (o mesmo do `[module/power]`).
+- **Testes:** dry-run com `xdotool` sobre o menu aberto — `Return` → `i3-msg exit`,
+  `Down Return` → `systemctl reboot`, `Down Down Return` → `systemctl poweroff`,
+  `Escape` → nada; `Down×3` cicla e volta ao Logout (o `listpick.rasi` tem
+  `cycle: true`). Ponta a ponta: `i3-msg reload` + `xdotool key super+p` com
+  `i3-msg -t subscribe -m '["binding"]'` mostrando
+  `exec --no-startup-id ~/.i3/scripts/powermenu.sh`; e o **clique no ícone de power da
+  barra** também abriu o menu. Captura da janela conferida: 3 itens com ícone, paleta do
+  dotfiles.
+- **Call sites:** `i3/regolith/i3/config.d/80_keybindings.conf` (`$mod+p`) e
+  `i3/polybar/config` (`[module/power]` → `click-left`).
+- **Sobra:** o `i3/scripts/lock.sh` foi **removido** (2026-12-13) — chamava
+  `betterlockscreen`, que não está instalado, e o `Super+Esc` do Regolith já trava a tela
+  (confirmado pelo Dalton).
+
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), dotfiles commitado e **push feito**
-(`origin/master` = `3145df6`). Fechados:
+Regolith 3.5 rodando (sessão X11), `origin/master` = `3145df6` e **4 mudanças pendentes de
+review** no working tree (2026-12-13: os 3 scripts de módulo com a linha vazia e o power
+menu reescrito em `i3/scripts/powermenu.sh`, com o diretório antigo removido). Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
 notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
 (`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
@@ -546,9 +679,9 @@ por env, atalho de layout (`super+m`), `super+v` liberado, system tray desligada
 atalhos de workspace livre (`super+comma`/`shift`/`alt`).
 
 ## Próximo passo
-1. **BUG do `apt-updates`**: voltou a mostrar `17` (deveria ser `0`) — conferir se
-   está contando os *phased* de novo (ver a nota na 4ª rodada). **Depois**, a
-   pedido do Dalton.
+1. **Módulo do GitHub Status** (pedido de 2026-12-13, para depois): condicional, ícone do
+   GitHub com linha vermelha e clique abrindo a URL do incidente — a receita e a resposta
+   sobre link no balão estão na 5ª rodada.
 2. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
 3. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
@@ -559,6 +692,7 @@ atalhos de workspace livre (`super+comma`/`shift`/`alt`).
    (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
    documentado no runbook, §5.2.
 5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+   O `apt-updates` está zerado (upgrade feito em 2026-12-13) e a contagem agora limpa.
 
 ## Handoff
 
