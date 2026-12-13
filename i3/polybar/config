@@ -75,7 +75,7 @@ label-urgent-padding = 1
 [module/power]
 type = custom/text
 format = "   "
-click-left = ~/.i3/polybar/scripts/powermenu/main.sh
+click-left = ~/.i3/scripts/powermenu.sh
 format-background = ${colors.background}
 
 

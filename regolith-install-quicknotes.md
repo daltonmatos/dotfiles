@@ -707,16 +707,17 @@ hora da chamada — testado:
 rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica vermelha
 ```
 
-Os dois conjuntos de temas declaram as mesmas variáveis (`al/bg/bga/fga/fg/ac`):
-`i3/rofi/dialogs/colors.rasi` (usado por `super+space`, `super+r`/`super+e` e
-`askpass.sh`) e `polybar/scripts/powermenu/colors.rasi` (usado pelo `super+p` e
-pelo confirm/message).
+Agora existe **um** conjunto só: `i3/rofi/dialogs/colors.rasi` (`al/bg/bga/fga/fg/ac`),
+usado por `super+space`, `super+r`/`super+e`, o `askpass.sh` e o **powermenu**
+(`super+p`, `i3/scripts/powermenu.sh` usa o `listpick.rasi`). O conjunto próprio do
+menu antigo (`polybar/scripts/powermenu/colors.rasi` + `styles.rasi`) saiu em
+2026-12-13, junto com o resto do tema do adi1090x.
 
 Para ligar tudo ao Xresources: um helper `i3/scripts/rofi-colors.sh` que imprime
 `* { ... }` a partir de `xrescat`, e cada chamada ganha `-theme-str "$(…)"` — os
 pontos são `rofi-launcher.sh` (apps/run), um modo `windows` novo para o
-`super+space` (o bind direto não aceita aspas), o `askpass.sh` e as 3 chamadas do
-powermenu. Os `colors.rasi` versionados ficam como fallback.
+`super+space` (o bind direto não aceita aspas), o `askpass.sh` e o
+`powermenu.sh`. O `colors.rasi` versionado fica como fallback.
 
 Duas variantes de paleta:
 
