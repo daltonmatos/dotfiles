@@ -22,8 +22,9 @@ mantido — de modo que escrever e publicar um post novo não dependa de um Hugo
 - Repo: `~/src/daltonmatos.com` (clone novo, flat; GitHub
   `daltonmatos/daltonmatos.com`). Site **Hugo**, `languageCode: pt-br`,
   `publishDir: docs/` (o site gerado é **commitado** para o GitHub Pages).
-- Tema: `hyde-hyde` (commit `640ff27`, de **2019**) — **gitignored**
-  (`.gitignore` tem `themes/`), então cada clone precisa buscá-lo.
+- Tema: `hyde-hyde`. O commit antigo `640ff27` (2019) **não compila** no Hugo
+  0.154; o **master de 2025** (`25c8440`, "Fix Hugo deprecations") compila limpo.
+  Antes o tema era **gitignored** (`.gitignore` tinha `themes/`).
 - Permalinks: `posts: /:year/:month/:slug/` e o `:slug` cai no **título**
   (ex.: `docs/2021/04/asyncworker-recebendo-parametros-...`). URLs existentes
   precisam ser preservadas.
@@ -34,14 +35,52 @@ mantido — de modo que escrever e publicar um post novo não dependa de um Hugo
   `/tmp/opencode/hugo088/` com 3 correções locais no tema (gitignored) — serviu
   para o preview, mas não é solução de longo prazo.
 
+## Estado (2026-12-12)
+
+- **Baseline decidido: hyde-hyde atualizado** (master `25c8440`, 2025-11),
+  **vendorado** em `themes/hyde-hyde/` (101 arquivos, 560 KB; removidos `.git`,
+  `exampleSite`, `images`, `resources`). O `.gitignore` passou a ignorar
+  `themes/*` exceto `themes/hyde-hyde/`; o `UPSTREAM.md` documenta origem e
+  commit.
+- **Hugo:** o `hugo` do apt (0.154.5 extended) builda o site **sem erros nem
+  avisos** (132 páginas). Nenhuma instalação nova.
+- **URLs:** os 30 posts foram preservados (mesmo permalink por título). Única
+  diferença: a duplicata antiga `docs/2018/10/...-fácil/` (com acento) não é
+  regerada; o canônico `...-facil/` existe. Como o build não limpa `docs/`, a
+  página antiga continua no ar.
+- **Mudanças no repo** (branch `chore/modernizar-hugo`, **sem commit**):
+  `layouts/index.html` (GA antigo → `_internal/google_analytics.html` via
+  `Site.Config.Services`), `layouts/shortcodes/gist.html` (embed local, já que o
+  Hugo removeu o shortcode), `README.md`, `.gitignore` e o tema vendorado.
+- **Preview:** `hugo server -M` (renderiza em memória) em
+  `http://localhost:1313/`. Pegadinha: **sem `-M`** o server escreve em `docs/`
+  (é o `publishDir`) e suja o repo.
+- **Tema novo:** o Dalton quer ver uma **vitrine** (Blowfish, PaperMod e outros)
+  e está aberto a trocar se gostar. Primeiro escolhido: **hugo-coder** (o demo
+  “johndoe”), que ele gostou. Branch **`vitrine/hugo-coder`** (base
+  `post/annepro2-bluetooth`, para incluir o post novo): `config.toml` no schema
+  do coder, `config.json` e o `layouts/index.html` do hyde-hyde removidos, tema
+  clonado em `themes/hugo-coder` (ignorado). Build OK (132 páginas, os 30 posts
+  preservados), **Chroma nativo** no realce e gist embed funcionando. Preview em
+  `http://localhost:1313/` aguardando a avaliação do Dalton. Ajustes pedidos e
+  feitos: **home = último post, centralizada e sem o link “Ver todos”**
+  (`layouts/home.html`), **perfil (foto/bio/links) só no About** via shortcode
+  `{{< profile >}}` (`layouts/shortcodes/profile.html`; o layout `about/page.html`
+  vazava para AVR/talks/gpg e foi removido) e **`/posts` agrupado por ano, sem
+  paginação** (`layouts/posts/list.html`), inclusive nas **páginas de tag**
+  (`layouts/_default/term.html`, mesmo formato). Menu sem duplicata: só “About”
+  (removido o “Sobre” do `config.toml`; os menus de GPG/Palestras vêm do front
+  matter). Últimos ajustes de vitrine: **Twitter removido** do `params.social`
+  (só GitHub), **RSS no rodapé** (`layouts/_partials/footer.html`; o
+  `<link rel="alternate">` do feed já vem do tema) e **dark mode como padrão**
+  (`colorScheme = "dark"`).
+
 ## Escopo e decisões em aberto
 
-1. **Tema**: avaliar
-   - (a) **hyde-hyde atualizado** (fork/upstream) — visual atual, menor atrito;
-   - (b) migrar para um tema mantido (PaperMod, Blowfish, Congo…) — mais trabalho,
-     mais futuro.
-   Critérios: parecido com o visual atual, manutenção ativa, suporte ao Hugo
-   recente, realce de sintaxe, tags/RSS, e (desejável) busca.
+1. **Tema** — *baseline resolvido*: hyde-hyde master (2025) compila no Hugo
+   0.154 e preserva o visual. Depois: **vitrine** de temas mantidos (Blowfish,
+   PaperMod e outros) para o Dalton avaliar uma troca; critérios: visual,
+   manutenção ativa, Hugo recente, realce de sintaxe, tags/RSS e busca.
 2. **Hugo**: versão alvo (última estável) e **como** roda — `apt` (0.154 hoje),
    binário oficial ou CI. Definir o mínimo suportado.
 3. **Build/deploy**: hoje `docs/` é commitado. Avaliar **GitHub Actions** para
@@ -60,29 +99,101 @@ mantido — de modo que escrever e publicar um post novo não dependa de um Hugo
    desligar); shortcodes antigos; `.gitignore` do tema (passar a versionar ou usar
    Hugo Modules).
 
+## Vitrine de temas (2026-12-12)
+
+- Lab temporário em `/tmp/opencode/theme-lab` (não versionado), com o **mesmo
+  post de código** em: **hugo-coder** (baseline), **Terminal** (panr),
+  **Monochrome** (kaiiiz) e **Console** (mrmierzejewski). Preview em 1313
+  (coder), 1314, 1315 e 1316; comparativo em `http://localhost:1317/`.
+- Screenshots: `~/Pictures/theme-{terminal,monochrome,console}.png`.
+- Achados: **Terminal** é dark por padrão e tem Chroma próprio, mas o conteúdo
+  fica à esquerda; **Monochrome** é dark e centralizado, porém a página de post
+  **não renderiza o título** (só TOC + conteúdo) na versão atual; **Console** é
+  dark (via `prefers-color-scheme`), terminal-style e mostra título.
+- **Nightfall** não builda sem **Dart Sass** (instalação extra, p-10 descartou);
+  **Gruvbox** exige Go modules + `npm ci` — também fora. Ambos exigiriam OK de
+  instalação.
+- **Monochrome escolhido pelo Dalton** para ver o site inteiro: branch
+  **`vitrine/monochrome`** (base `post/annepro2-bluetooth`), tema clonado em
+  `themes/hugo-theme-monochrome` (ignorado), `hugo.toml` com dark, Chroma
+  builtin, posts/tags por ano sem paginação e menu completo. Preview em
+  `http://localhost:1313/`.
+- **Patches do Monochrome**: (a) o tema **não renderiza o título do post**
+  (`single.html` só tem TOC + conteúdo) — resolvido com `layouts/single.html`
+  no repo, que acrescenta título/data/tags; (b) `baseof`/RSS assumem `author`
+  como mapa, mas os posts usam string — patchado no clone para usar
+  `.Site.Params.author`; (c) `.Site.Language.Locale` não existe no Hugo 0.154 —
+  trocado por `.Site.Language.Lang` no clone. **O clone não é versionado**:
+  se o tema for escolhido, vendorar com os patches (ou manter overrides).
+- Pendências da vitrine Monochrome: home é a **grade de postcards com
+  paginação** do tema (não o último post); About ainda **sem o bloco de perfil**;
+  decidir se replica os ajustes do coder.
+- **Decisão final (2026-12-12):** o Dalton ficou com o **hugo-coder** e só portou
+  a paleta de código (Monokai). A `vitrine/hugo-coder` foi **mergeada na
+  `master`** (fast-forward até `ae2dd71`), com README documentando Hugo 0.154,
+  tema/commit `c83ad86`, os overrides e a paleta. O Monochrome ficou em stash
+  (`vitrine/monochrome (WIP)`), não usado.
+- **Publicado (2026-12-12):** `hugo` regenerou `docs/` (135 arquivos + assets +
+  `docs/2026/`), commitado em **`ee471c6 docs: publica o blog no hugo-coder`** e
+  push na `master`; Pages build **concluído** (`status: built`). Site no ar em
+  https://daltonmatos.com/ e post em
+  `/2026/12/anne-pro-2-no-linux-conectado-pareado-e-sem-digitar/`.
+- Restam **opcionais**: remover `static/css/syntax.css` morto (o tema atual não
+  o referencia; só páginas velhas do `docs/` usam) e decidir se limpa o `docs/`.
+  O build via GitHub Actions virou projeto próprio:
+  **`blog-build-github-actions`**.
+
+## Realce de sintaxe (validado 2026-12-12)
+
+- O coder usa **Chroma nativo** (`markup.highlight.noClasses = false`), com
+  `_syntax.scss` (claro) e `_syntax_dark.scss` escopado em
+  `body.colorscheme-dark`. O `static/css/syntax.css` do repo é **morto** (não é
+  referenciado por ninguém) — candidato a remoção.
+- Post de teste (draft, `content/posts/teste-syntax-highlight.md`) com Python,
+  Go, Rust, Bash, JSON, YAML, SQL, `text` e uma linha longa: **8 blocos
+  `.chroma`, 0 tokens `err`**, rolagem horizontal no `pre`. Screenshot:
+  `~/Pictures/syntax-highlight-coder.png`.
+- Conclusão: dá para publicar trechos de código satisfatoriamente; sem JS/CDN.
+- **Gist com fonte minúscula (2026-12-12):** o CSS do embed do GitHub calcula
+  fontes em `rem` assumindo root de 16px, mas o coder usa `html { font-size:
+  62.5% }` (root 10px) → o gist saía com ~8–10px. Corrigido com
+  `assets/css/gist.css` (`font-size: 1.45rem !important` em `.blob-code`/
+  `.blob-num`) carregado via `customCSS`; commitado em `2566198`. O gist continua **claro** (embed do
+  GitHub força `data-color-mode="light"`); escurecer é um passo opcional.
+- **Port da paleta do Monochrome (2026-12-12):** o Monochrome usa **Monokai**
+  inline (bg `#272822`, keyword `#f92672`, string `#e6db74`). No coder, gerei
+  `hugo gen chromastyles --style=monokai` em `assets/css/syntax-monokai.css`,
+  escopei em `body.colorscheme-dark` e carreguei via `params.customCSS`
+  (funciona no coder e mantém o resto do tema); commitado em `609a38d`. O
+  Monochrome em si ficou de lado (stash da branch `vitrine/monochrome`).
+
 ## Tarefas
 
-- [ ] escolher tema + versão do Hugo (comparar 2 opções em branch);
-- [ ] protótipo: branch `chore/modernizar-hugo` com o tema escolhido e o Hugo
-      alvo, build local verde;
-- [ ] validar URLs dos 27 posts (mesmos permalinks) + RSS/sitemap/tags;
-- [ ] decidir build/deploy (local vs Actions) e ajustar o Pages;
-- [ ] remover analytics/Disqus/shortcodes mortos;
-- [ ] trocar/ajustar o **realce de sintaxe** (Chroma nativo × highlight.js atual) e
-      validar em blocos `sh`/`text`/`json`/`go`/`yaml`;
-- [ ] atualizar o README (como rodar: `hugo server`, versão do Hugo, tema);
-- [ ] publicar e conferir o site no ar.
+- [x] baseline: Hugo 0.154 (apt) + hyde-hyde master, tema vendorado;
+- [x] protótipo na branch `chore/modernizar-hugo`, build local verde;
+- [x] validar URLs (30 posts preservados; só a duplicata com acento fica de fora);
+- [x] atualizar o README (`hugo server -M`, versão do Hugo, tema vendorado);
+- [ ] revisar/commitar o baseline (p-01);
+- [x] **vitrine hugo-coder** montada na branch `vitrine/hugo-coder` (em avaliação);
+- [ ] outras vitrines (Blowfish, PaperMod…) se o coder não fechar;
+- [x] realce de sintaxe: Chroma nativo validado (python/go/rust/bash/json/yaml/sql);
+- [ ] remover o `static/css/syntax.css` morto e o post de teste (ou mantê-lo draft);
+- [ ] build/deploy via Actions → transferido para o projeto `blog-build-github-actions`;
+- [ ] remover analytics/Disqus/shortcodes mortos que sobrarem;
+- [x] publicar: `hugo`, `docs/` commitado e site no ar (`ee471c6`).
 
 ## Próximo passo
 
-Comparar **duas opções** de tema (hyde-hyde atualizado × um tema mantido) num
-branch, com o Hugo mais recente, e escolher a que preserva o visual/URLs com
-menos atrito. A decisão destrava o resto.
+1. Revisar e commitar o baseline (tema vendorado + README + GA + `gist`).
+2. Atacar o **realce de sintaxe** (item 5).
+3. Montar a **vitrine de temas** (Blowfish, PaperMod + outros) para o Dalton ver.
+4. Quando for publicar: `hugo` (regenera `docs/`), conferir o diff/URLs e abrir o
+   PR levando o post do Anne Pro 2 junto (p-09; sem E2E).
 
 ## Links
 
 - Repo: `~/src/daltonmatos.com` (GitHub `daltonmatos/daltonmatos.com`)
-- Tema atual: https://github.com/htr3n/hyde-hyde (commit `640ff27`)
+- Tema: https://github.com/htr3n/hyde-hyde (vendorado no commit `25c8440`)
 - Hugo releases: https://github.com/gohugoio/hugo/releases
 
 ## Notas

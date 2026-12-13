@@ -6,7 +6,7 @@ cards: []
 repos: [daltonmatos.com]
 tags: [blog, hugo, bluetooth, annepro2, linux, bluez, hid]
 updated: 2026-12-12
-status: ativo
+status: concluido
 ---
 
 # Post: Anne Pro 2 "conectado" mas sem digitar no Linux
@@ -75,13 +75,16 @@ Uma história de depuração, não só uma receita:
   `.Site.GoogleAnalytics`/`.Site.DisqusShortname` desligados; e a expressão
   inválida do `highlight-js.html` (`(not X) and Y` → `or (not (isset ...)) ...`).
 - **Publicação adiada** (decisão do Dalton): só depois da modernização do blog
-  (`modernizar-blog-daltonmatos`). Não abrir PR/push agora.
+  (`modernizar-blog-daltonmatos`). A modernização foi mergeada na `master`
+  (`ae2dd71`), o post está lá e o `docs/` foi regenerado; falta o **commit do
+  docs + push** (aguardando OK).
 
-## Próximo passo
+## Publicado (2026-12-12)
 
-Retomar quando a modernização do blog estiver pronta: builder o `docs/` com a
-toolchain nova, conferir a URL do post e então push + PR (p-09; sem E2E
-aplicável), publicando junto com o site atualizado.
+- Site novo no ar em **https://daltonmatos.com/** (hugo-coder + Hugo 0.154,
+  dark, Monokai); Pages build OK (source `master`/`docs`).
+- Post: **https://daltonmatos.com/2026/12/anne-pro-2-no-linux-conectado-pareado-e-sem-digitar/**
+- Commit de publicação: `ee471c6 docs: publica o blog no hugo-coder`.
 
 ## Links
 

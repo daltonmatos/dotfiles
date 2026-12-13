@@ -477,6 +477,15 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   Validado capturando a **janela da polybar** direto (`import -window`), porque a
   tela estava bloqueada e o screenshot do root mostrava só o locker.
 
+- **BUG (2026-12-12, reportado pelo Dalton):** o status de pacotes a atualizar
+  **voltou a mostrar `17`** em vez de `0`. É o mesmo número dos 17 *phased* de
+  antes — investigar se o script voltou a contar `apt list --upgradable` (que
+  inclui os faseados), se pegou cache velho ou se esses 17 continuam retidos por
+  faseamento depois de um novo `apt upgrade`. Comparar
+  `apt-get -s upgrade | grep -c '^Inst'` × `apt list --upgradable` e revisar
+  `i3/polybar/config` (`module/apt-updates`) + `module-detail.sh updates`.
+  **Deixado para depois, a pedido do Dalton.**
+
 - **Containers e Bambu detalhada (2026-12-12)**: `module/containers`
   (condicional, `interval = 30`) mostra o logo do runtime (`dev-docker`/`dev-podman`)
   + contagem; clique lista nome (imagem). Sem docker nesta máquina — testado com
@@ -527,8 +536,8 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   O cartão do clique para na primeira falha (não multiplica 5 s por 3).
 
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), dotfiles commitado e **17 commits à frente do
-`origin/master`** (último: `cd4defa`) — o push está pendente de OK. Fechados:
+Regolith 3.5 rodando (sessão X11), dotfiles commitado e **push feito**
+(`origin/master` = `3145df6`). Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
 notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
 (`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
@@ -537,16 +546,19 @@ por env, atalho de layout (`super+m`), `super+v` liberado, system tray desligada
 atalhos de workspace livre (`super+comma`/`shift`/`alt`).
 
 ## Próximo passo
-1. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
+1. **BUG do `apt-updates`**: voltou a mostrar `17` (deveria ser `0`) — conferir se
+   está contando os *phased* de novo (ver a nota na 4ª rodada). **Depois**, a
+   pedido do Dalton.
+2. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-2. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
+3. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
    resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-3. **Bambu — staleness**: se a impressora cair no meio da impressão, o
+4. **Bambu — staleness**: se a impressora cair no meio da impressão, o
    `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
    texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
    (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
    documentado no runbook, §5.2.
-4. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
 
 ## Handoff
 
