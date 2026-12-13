@@ -363,7 +363,9 @@ Não refaça na mão o que já está no repositório:
   interfaces, mata os módulos de longa duração antes de subir a nova instância e
   tem `flock` para não rodar duas vezes (§9).
 - `i3/scripts/`: `xkb-cycle.sh`, `split-status.sh`, `battery-alert.sh`,
-  `module-detail.sh`, `lock.sh`, `status-gpg-key-expire.sh`.
+  `module-detail.sh`, `powermenu.sh`, `rofi-launcher.sh`, `status-gpg-key-expire.sh`.
+  (O `lock.sh` saiu em 2026-12-13: chamava `betterlockscreen`, que não existe aqui, e o
+  `Super+Esc` do Regolith já trava a tela.)
 - `desktop/`: override D-Bus do `org.freedesktop.Notifications`, tema do popup e
   `autostart/solaar.desktop` (anula o daemon do solaar).
 
