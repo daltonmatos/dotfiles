@@ -1,6 +1,7 @@
 #!/bin/sh
 # Atualizações pendentes do apt na barra, lidas do cache local (sem root).
-# Imprime vazio quando não há nada — é um módulo condicional: some da barra.
+# Imprime uma LINHA VAZIA quando não há nada — é um módulo condicional: some da
+# barra. (Linha vazia, não "nada": ver o comentário no fim do arquivo.)
 #
 # O cache só muda num `apt update` (ou no unattended-upgrades); é por isso que o
 # clique (module-detail.sh updates) mostra a idade do cache.
@@ -32,4 +33,9 @@ if [ -e "$REBOOT_FILE" ]; then
   fi
 elif [ "$pendentes" -gt 0 ]; then
   printf '%s %s\n' "$ICONE" "$pendentes"
+else
+  # nada pendente -> LINHA VAZIA, não "nada": o `custom/script` da polybar 3.7.2
+  # só troca o label quando lê uma linha (`script_runner::run`, gate `got_output`),
+  # então sair calado deixaria a última contagem presa na barra.
+  printf '\n'
 fi
