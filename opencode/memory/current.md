@@ -25,3 +25,9 @@
   - Próximo passo: decidir artifact × branch para o Pages, como o tema entra no CI (vendor × clone pinado × módulo) e a versão do Hugo; depois protótipo do workflow com `workflow_dispatch` e validação das URLs.
   - Fonte: `memory/personal/plans/projeto/blog-build-github-actions.md`.
   - Último commit/PR: — (sem commits ainda).
+
+- **serie-blog-manifest-tf** — série de posts sobre o manifest.tf · **ativo** (projeto).
+  - Passo atual: plano criado; arco de 8 posts proposto (problema → CRD/schema → HCL lendo/validando/agrupando → recursão por tipo → validação → versionamento sem recriar infra → testes → lições).
+  - Próximo passo: Dalton validar o arco e a taxonomia da série no Hugo (tag × `series` nativa); depois escrever o post 1.
+  - Fonte: `memory/personal/plans/projeto/serie-blog-manifest-tf.md`.
+  - Último commit/PR: — (sem commits ainda).
