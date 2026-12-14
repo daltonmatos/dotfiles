@@ -569,6 +569,11 @@ battery.name: BAT1
 battery.low-at: 15
 ping.tcp.host: connectivitycheck.gstatic.com
 ping.tcp.port: 443
+! padrões (regex ERE) dos dispositivos Bluetooth, casados no Alias do
+! `bluetoothctl devices`; sem a chave valem os defaults do bt-lib.sh
+bt.headset: TUNE|EDIFIER
+bt.mouse: MX
+bt.keyboard: AnnePro2
 ```
 
 Aplicar:
@@ -588,7 +593,10 @@ porque o include é relativo ao próprio arquivo (o bloco no topo desta seção)
 `xrescat <chave>` antes de confiar.)
 
 Sem o arquivo, nada acontece (o include é condicional) — o default do dotfiles
-vale. É o lugar certo para browser, bateria e limite de carga baixa.
+vale. É o lugar certo para browser, bateria, limite de carga baixa e os
+dispositivos Bluetooth (`bt.headset`/`bt.mouse`/`bt.keyboard`; os módulos leem
+por `xrescat` no `bt-lib.sh`, porque `${xrdb:…}` não expande no `exec` da
+polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 
 ### 8.2 O resto
 
@@ -597,9 +605,15 @@ vale. É o lugar certo para browser, bateria e limite de carga baixa.
   `/sys/class/net` quando as variáveis não vêm do ambiente. Para fixar:
   `export WIFI_INTERFACE=…` antes de subir a sessão.
 - **Monitor**: `PRIMARY_DISPLAY` (o script pega o `primary` do `xrandr`).
-- **Dispositivos Bluetooth**: os nomes no `exec` dos módulos (`TUNE|EDIFIER`,
-  `MX`, `AnnePro2`) são de uma máquina; ajuste em `i3/polybar/config` (ou aceite
-  o módulo vazio).
+- **Dispositivos Bluetooth**: os módulos passam só o **papel**
+  (`headset`/`mouse`/`keyboard`); o padrão (regex ERE) sai de
+  `BT_<PAPEL>` > `bt.<papel>` no `Xresources.d/machine` > default do
+  `i3/polybar/scripts/bt-lib.sh`. Casa no **Alias** do `bluetoothctl devices`
+  (não no MAC); sem device casando o módulo mostra o ícone cortado, e o
+  **clique** abre um cartão com o padrão tentado, a origem e os devices
+  conhecidos (ajuda a escolher o valor da máquina nova). No device conectado, o
+  mesmo cartão mostra nome/MAC, bateria + estado + fonte (BlueZ → UPower →
+  solaar; sem nome de aparelho fixo) e sinal, se houver.
 - **Layout de teclado**: no Control Center (`super+c` → Keyboard) e confira
   `gsettings get org.gnome.desktop.input-sources sources`. **Não** use
   `setxkbmap`: no flashback quem manda é o `gnome-settings-daemon`.
@@ -638,6 +652,7 @@ vale. É o lugar certo para browser, bateria e limite de carga baixa.
 | módulo com **só** o ícone não aparece | script termina sem `\n` (`printf`) | terminar a saída com newline |
 | espaço no fim de um valor do config "desaparece" | a polybar tira whitespace das bordas | pôr o espaço **entre** elementos do format, ou na saída do script |
 | `${colors.x}` no `exec` chega literal | referência só é expandida em format | ler a cor com `xrescat` dentro do script |
+| módulo de BT com ícone apagado | device fora do ar, `bluetooth.service` inativo ou Alias diferente do `bt.<papel>` | clique no módulo: o cartão mostra o padrão/origem e os devices conhecidos; ajuste `bt.<papel>` no `Xresources.d/machine` (§8.1) |
 | dois vizinhos com a mesma cor na listra | módulo vazio não desenha nada e consome a alternância | condicionais na ponta esquerda, sem cor |
 | ícone colorido no canto da barra | system tray (`nm-applet`, `solaar`) | comentar `tray-position` |
 | bloco de módulo muda de largura/cola no vizinho | o `format-*` novo não tem `format-*-padding` (o padding é por formato) | declarar `format-<estado>-padding` igual aos outros formatos |
@@ -648,7 +663,7 @@ vale. É o lugar certo para browser, bateria e limite de carga baixa.
 | duas polybar ao mesmo tempo | dois `i3-polybar-reload.sh` concorrentes | o script tem `flock` **antes** do `pkill`, então o segundo sai sem matar nada |
 | módulo de longa duração duplicado a cada restart | `pkill -9 polybar` **não** mata os filhos (o módulo fica órfão; a Bambu mantém o MQTT) | o `i3-polybar-reload.sh` dá `pkill -f` nos scripts longos antes de subir |
 | `exec_always` não roda em `i3-msg reload` (aqui) | comportamento desta sessão (testado com um `touch`) | usar `exec` para processos de longa duração |
-| módulo de BT vazio/intermitente | `solaar show` leva ~7 s e o `interval` mata o comando | `interval = 30` |
+| módulo de BT vazio/intermitente | se só o `solaar show` (~6–7 s, último recurso da bateria) responder, o `interval` mata o comando | BlueZ/UPower respondem antes; se cair no solaar, aumentar o `interval` (mouse já em 120) |
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8.2) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
 | brilho travado em 0 | tampa fechada / `intel_backlight` = 0 | testar com a tampa aberta (`brightnessctl` se preciso) |
