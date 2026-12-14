@@ -667,10 +667,88 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   `betterlockscreen`, que não está instalado, e o `Super+Esc` do Regolith já trava a tela
   (confirmado pelo Dalton).
 
+### 7ª rodada (2026-12-13: módulo do GitHub Status)
+
+- **Pedido:** status de incidente do GitHub na barra, ícone do GitHub com linha vermelha
+  embaixo, clique mostrando a URL do incidente.
+- **`i3/polybar/scripts/github-status.sh`** (novo): `interval = 60`, condicional. Lê
+  `githubstatus.com/api/v2/status.json` e compara `status.indicator` (`none`/`minor`/
+  `major`/`critical`). Saída:
+  - incidente (`indicator != none`) → octocat `fa-github` (**U+F09B**) com **linha
+    vermelha** (`polybar.alert`);
+  - incidente **resolvido nos últimos 5 min** → o mesmo octocat com **linha verde**
+    (`polybar.ok`, via `format-fail`), a pedido do Dalton: é janela de sinalização, não
+    estado;
+  - nada a mostrar → **linha vazia** (módulo escondido);
+  - API fora do ar / `jq` falhando → linha vazia e o **estado não é tocado** (erro de
+    rede não é incidente do GitHub — quem avisa disso é o `internet`).
+  Estado entre execuções em `$XDG_RUNTIME_DIR/github-status.state` (`<estado> <epoch>`):
+  o primeiro "não há mais" depois de `active` grava `resolved <epoch>`, e é esse carimbo
+  que conta a janela de 5 min (não a contagem de execuções).
+- **Glifo — e um bug meu de parsing:** eu li o `post` do RobotoMono Nerd Font errado. Na
+  versão 2 da tabela o `glyphNameIndex` guarda um **índice de nome** (0 = `.notdef`,
+  `>= 258` = posição na lista de strings **menos 258**); eu tratei como índice direto,
+  então tudo saiu deslocado em 258 nomes — o "octocat" que escolhi (`U+F28F`) era outra
+  coisa (o Dalton reconheceu a cara do FreeBSD na barra). Corrigido o parser, os nomes
+  batem com a expectativa (`fa-github` U+F09B, `dev-github_badge` U+E709,
+  `oct-mark_github` U+F408) e o glifo passou a ser **`fa-github` U+F09B** — o octocat
+  em círculo, que é o que se lê bem a 11px. **Lição:** desconfie do resultado e olhe o
+  render; e leia a spec do `post` antes, não depois.
+- **Link:** o payload do incidente **não** traz `url`; só `shortlink` (**`stspg.io`**, o
+  encurtador do Statuspage — não é encurtamento nosso). A URL canônica é montada com o
+  `id` do incidente: `https://www.githubstatus.com/incidents/<id>` (conferido 200 com um
+  incidente antigo).
+- **Clique:** `module-detail.sh github-status` (id 5012) — mostra a descrição do
+  indicador e **um bloco por incidente com só o título** + o link canônico
+  (`githubstatus.com/incidents/<id>`) como `<a href>` clicável. O status interno
+  (`investigating`) e o "desde <data>" saíram a pedido do Dalton: o cartão é atalho para
+  abrir o incidente, não o relatório dele.
+- **Cor dinâmica da underline (2ª tentativa, a que ficou):** a primeira ideia foi tag
+  no label (`%{+u}%{u#cor}ICONE%{-u}`), mas a underline do **texto** cobre só o avanço do
+  glifo — metade do bloco (o Dalton viu na barra: "a linha só vai até a metade"). A do
+  **módulo** cobre o bloco inteiro, como na bateria. Como `format-underline` é estático
+  por módulo, a solução é o **`format-fail`** do `custom/script`: o script sai **0** com
+  incidente (usa `format`, vermelho = `${colors.alert}`) e sai **1** quando o incidente
+  acabou de resolver (usa `format-fail`, verde = `${colors.ok}`), com
+  `format-fail-padding = 1` e `label-fail = %output%` para o bloco ficar idêntico.
+  **Consequência a lembrar: sair ≠ 0 aqui significa "resolvido", não erro.** Um módulo
+  só, sem `%{+u}` e sem cor vindo do `xrdb` (as cores voltaram a ser do config).
+  Medido: linha de **21 px** nos dois estados (antes eram 9 px), igual à largura do
+  bloco. O `notificar()` ganhou um 5º argumento opcional
+  de TTL (20 s aqui, contra 10 s do padrão) porque o cartão tem link para ler e clicar.
+  Sem incidente → "Tudo operacional: <descrição>"; API muda → aviso de "sem resposta".
+  **Confirmado na tela:** o `xfce4-notifyd` renderiza o link azul/sublinhado.
+  (`jq` por índice, um incidente por vez — evita depender de IFS/delimitador.)
+- **Barra:** `[module/github-status]` em `i3/polybar/config`, logo depois do `internet`
+  (os dois são alerta): `format = %{O-6}<label>`, `format-padding = 1`,
+  `format-underline = ${colors.alert}` e `click-left` para o detalhe; entrou em
+  `modules-right` entre `internet` e `gpg-key-status`.
+- **Pegadinha nova (importante):** a underline só aparece porque o `[bar/base]` tem
+  **`underline-size = 2`**. Na barra de probe (sem essa chave) o `format-underline` não
+  desenha **nada** — nem no `custom/text` de controle. Perdi um tempo achando que era o
+  glifo.
+- **Testes:** script com a API real → `\n`; `curl` falso com `indicator=minor` → octocat;
+  `none` → `\n`; `curl` com rc≠0 → `\n`; detalhe em `DETAIL_DRY=1` nos três casos (2
+  incidentes, sem incidente, API fora); notificação real capturada da janela; módulo
+  renderizado numa polybar de probe (`env-PATH`/`env-GH_FAKE` para injetar o falso) com
+  a underline visível; barra real recarregada e o módulo escondido (status `none`).
+- **Teste do estado (2026-12-13)** com `XDG_RUNTIME_DIR` e `curl` falsos: frio+`none` →
+  vazio/`none`; `active` → vermelho/`active`; resolveu agora → verde/`resolved`; 100 s
+  depois → verde; 301 s depois → vazio/`none`; API falhando com estado `active` → vazio e
+  **estado intacto**. As duas cores conferidas na polybar de probe (mesma espessura).
+- **Simulação na barra de verdade (2026-12-13, a pedido do Dalton):** o
+  `[module/github-status]` do config foi apontado (temporariamente) para wrappers em
+  `/tmp/opencode/sim/` que rodam os scripts **reais** contra uma API falsa (`curl` no
+  `PATH`) com um incidente **antigo de verdade** (`Disruption with GitHub Actions`,
+  2026-12-07, id `53t083fsgv4t`): o octocat apareceu com a underline vermelha na posição
+  real e o clique abriu o cartão com o link canônico. Depois o config voltou do backup e
+  a barra foi recarregada (nenhum caminho de simulação ficou). **Cuidado:** com o Dalton
+  usando a máquina, `xdotool mousemove` + `click` na barra **não** é confiável (o mouse
+  físico ganha) — para testar o handler, chame o script direto.
+
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), `origin/master` = `3145df6` e **4 mudanças pendentes de
-review** no working tree (2026-12-13: os 3 scripts de módulo com a linha vazia e o power
-menu reescrito em `i3/scripts/powermenu.sh`, com o diretório antigo removido). Fechados:
+Regolith 3.5 rodando (sessão X11), `origin/master` = `3145df6` (+ 4 commits locais de
+2026-12-13) e o **módulo do GitHub Status** no working tree, sem commit. Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
 notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
 (`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
@@ -679,19 +757,16 @@ por env, atalho de layout (`super+m`), `super+v` liberado, system tray desligada
 atalhos de workspace livre (`super+comma`/`shift`/`alt`).
 
 ## Próximo passo
-1. **Módulo do GitHub Status** (pedido de 2026-12-13, para depois): condicional, ícone do
-   GitHub com linha vermelha e clique abrindo a URL do incidente — a receita e a resposta
-   sobre link no balão estão na 5ª rodada.
-2. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
+1. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-3. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
+2. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
    resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-4. **Bambu — staleness**: se a impressora cair no meio da impressão, o
+3. **Bambu — staleness**: se a impressora cair no meio da impressão, o
    `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
    texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
    (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
    documentado no runbook, §5.2.
-5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+4. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
    O `apt-updates` está zerado (upgrade feito em 2026-12-13) e a contagem agora limpa.
 
 ## Handoff
