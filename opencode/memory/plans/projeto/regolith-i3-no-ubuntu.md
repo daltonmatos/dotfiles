@@ -785,13 +785,38 @@ sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verifi
   §10. Na sessão: `busctl … GetServerInformation` deve responder **`xfce4-notifyd`**
   (não `rofication`), `xrescat wm.program.browser` = `google-chrome-stable`,
   `pgrep -cx polybar` = 1 e `xfconf-query -c xfce4-notifyd -p /theme -s xfce4-notifyd`.
-- **Furo novo no runbook (a decidir)**: o §8.2 manda ajustar os **nomes de BT** no
-  `i3/polybar/config`, que é **versionado** — contraria a regra do próprio §8.1
-  (valor de máquina fora do repo). Os BT do config são de outra máquina
-  (`TUNE|EDIFIER`, `MX`, `AnnePro2`); na do trabalho o mouse é o `hidpp_battery_46`.
-  Caminho natural: fazer como as interfaces de rede (por `env`), ou aceitar os
-  módulos vazios. Pela convenção do plano, isto entra **aqui primeiro** e só depois
-  é refletido no runbook.
+- **Nomes de BT por máquina — decisão tomada, NÃO implementado (2026-12-14)**: o §8.2
+  manda ajustar os nomes no `i3/polybar/config`, que é **versionado** — contraria a
+  regra do próprio §8.1 (valor de máquina fora do repo). Os BT do config são de outra
+  máquina (`TUNE|EDIFIER`, `MX`, `AnnePro2`); na do trabalho o mouse é o
+  `hidpp_battery_46`.
+  **Decisão do Dalton:** os nomes vão para o **Xresources** (o `Xresources.d/machine`,
+  não versionado), com **env como override** — o "pro env também" que ele pediu. O
+  Xresources é o lar certo porque é o mesmo tipo de valor do `battery.name`
+  (`i3/polybar/config:3`, `=${xrdb:battery.name:BAT0}`), que já mora lá; env precisaria
+  de uma fonte nova para um valor que é **preferência**, não **detecção** — as três
+  únicas envs de hoje (`PRIMARY_DISPLAY`, `WIFI_INTERFACE`, `WIRED_INTERFACE`) saem do
+  `i3-polybar-reload.sh:29,41,42`, todas detectadas.
+  **A pegadinha (provada em 2026-12-14 numa barra de probe isolada)**: a polybar 3.7.1
+  **não expande `${env:…}` *nem* `${xrdb:…}` dentro do `exec`** — os dois chegam
+  literais no shell e quebram a linha (`sh: 1: Bad substitution`; o runbook só
+  registrava o caso do `xrdb`, que foi o que motivou o `xrescat` na paleta). Então o
+  valor **não pode vir da linha do `exec`**: quem lê é o **script**, no idioma que já
+  existe em `tcp-ping.sh:12`
+  (`${PING_TCP_HOST:-$(xrescat ping.tcp.host connectivitycheck.gstatic.com)}` — env
+  primeiro, Xresources como fallback).
+  **Desenho proposto:** (1) o `bt-device-status.sh` passa a receber o **papel**
+  (`headset`/`mouse`/`keyboard`) como 1º arg e resolve o nome por
+  `${BT_HEADSET:-$(xrescat bt.headset "TUNE|EDIFIER")}` (idem mouse/teclado) — o
+  default fica **no script**, como o `ping.tcp.host`, então a máquina de referência não
+  muda; o parser já tem um `device-name` **comentado** (`:85`) como gancho; (2) os 3
+  `exec` do `i3/polybar/config` (`:327`, `:335`, `:343`) passam a só o papel; (3) o
+  `Xresources.d/machine` da máquina que diferir recebe `bt.headset`/`bt.mouse`/
+  `bt.keyboard` — a do trabalho ganharia os dela, ou nada se aceitar os módulos vazios.
+  Relacionado: o `is_logitech_mouse()` (`:70`) casa `M720|MX` no **alias** do
+  dispositivo — é heurística de suporte ao solaar, não o nome configurável.
+  Pela convenção do plano, isto entra **aqui primeiro** e só depois é refletido no
+  runbook (§8.2 e a nota do §8.1). **Implementação pendente de OK.**
 
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), `origin/master` = `3145df6` (+ 4 commits locais de
