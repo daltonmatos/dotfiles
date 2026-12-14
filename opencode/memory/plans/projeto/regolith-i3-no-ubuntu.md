@@ -816,11 +816,137 @@ sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verifi
   Relacionado: o `is_logitech_mouse()` (`:70`) casa `M720|MX` no **alias** do
   dispositivo — é heurística de suporte ao solaar, não o nome configurável.
   Pela convenção do plano, isto entra **aqui primeiro** e só depois é refletido no
-  runbook (§8.2 e a nota do §8.1). **Implementação pendente de OK.**
+  runbook (§8.2 e a nota do §8.1). **Implementação feita em 2026-12-14 e validada localmente — ver abaixo (sem commit, aguardando review).**
+
+- **Validação do desenho (2026-12-14) — é um bom caminho, com ajustes:**
+  - **O padrão env→`xrescat` está certo** (o mesmo de `tcp-ping.sh:12`) e foi
+    testado: com `BT_HEADSET` setado o `xrescat` nem roda (`${VAR:-$(…)}` é
+    preguiçoso no bash) e, sem a chave, o `xrescat` devolve o default inteiro (o `|`
+    passa). **Com `DISPLAY` ausente o `xrescat` falha** (rc 255, stdout vazio), então
+    o script **precisa de guarda**: papel desconhecido ou nome resolvido vazio →
+    linha vazia (hoje `grep -E ""` casaria **todos** os devices) e `2>/dev/null` para
+    não sujar o log com `Can't open display`.
+  - **"Módulo vazio" não existe hoje:** o ramo `else` (`bt-device-status.sh:63`)
+    imprime `ICON_NOT_PAIRED` quando o nome não casa nenhum device (testado com nome
+    inexistente → `OFF`). Só `bluetooth.service` inativo é que não imprime nada — e aí
+    **sem `\n`**, o que deixa o label preso (o mesmo defeito dos módulos
+    condicionais da 5ª rodada). Na máquina do trabalho, se os 3 devices não estiverem
+    lá, os 3 módulos mostrariam o ícone de "desconectado". **Decisão do Dalton:**
+    aceitar o ícone apagado (sem sentinela para esconder módulo) e explicar no clique
+    — ver "Decisões" abaixo; corrigir o ramo do serviço inativo com `printf '\n'`.
+  - **O mouse da máquina do trabalho:** `hidpp_battery_46` é nome do UPower/solaar,
+    não necessariamente o Alias que o `bluetoothctl devices` mostra — e, se o mouse
+    estiver por receptor Logitech, ele **nem aparece no `bluetoothctl`**. Conferir
+    `bluetoothctl devices` na sessão X11 de lá antes de preencher `bt.mouse`; se não
+    estiver no BlueZ, o script não o vê de jeito nenhum. O `is_logitech_mouse()`
+    (`:70`) segue heurística fixa `M720|MX` no alias — os nomes por papel **não**
+    mudam a leitura de bateria; se o alias de lá não casar, o caminho do solaar não
+    roda (fica BlueZ/pactl). **(Depois decidido substituir a heurística por uma
+    cadeia genérica — ver "Decisões" abaixo.)**
+  - **Miudezas:** (a) o `grep -E` de hoje casa a **linha inteira** do
+    `bluetoothctl devices` (inclusive o MAC — um padrão que seja só hex, tipo `ED`,
+    casaria endereço; melhor casar só o alias); (b) padrão que casa 2 devices deixa
+    `device_paired` com 2 MACs e o `bluetoothctl info` responde `not available`
+    (testado) — `head -1` ou preferir o conectado; (c) manter o papel como 1º arg
+    via `case` (defaults nos ícones seguem 2º–4º); (d) atualizar o bloco de exemplo
+    do `Xresources` (`machine` com `bt.*`), §8.1/§8.2 e a linha de troubleshooting
+    de BT no runbook.
+  - **Testes mínimos da implementação:** os 3 defaults reproduzem a saída de hoje
+    nos devices atuais (`EDIFIER WH950NB`/`AnnePro2`/`MX Master 3S`); `BT_MOUSE=…`
+    vence o `xrescat`; `bt.mouse` no `xrdb` vence o default; papel desconhecido,
+    nome vazio e serviço inativo → linha vazia.
+
+- **Decisões do Dalton e desenho final (2026-12-14, implementado e validado no mesmo dia):**
+  - **Device não encontrado = ícone cortado** (`ICON_NOT_PAIRED`), sem sentinela para
+    esconder módulo; o **clique** é que explica o estado.
+  - **Clique nos 3 módulos**: `click-left` em cada módulo →
+    `module-detail.sh bt <papel>` (IDs 5013 headset / 5014 mouse / 5015 keyboard).
+    Cartões:
+    - **não encontrado**: o padrão que tentou casar, **a origem** (env
+      `BT_<PAPEL>`, chave `bt.<papel>` do `xrdb` ou default do script), aviso de
+      `bluetooth.service` inativo / falha do `xrescat` quando for o caso, e a lista
+      de **devices conhecidos** do `bluetoothctl devices` (ajuda a escolher o valor
+      do `bt.*` na máquina nova);
+    - **encontrado, desconectado**: nome/MAC, "pareado, não conectado", padrão + origem
+      e bateria só se houver leitura;
+    - **conectado**: nome/alias (se diferir), MAC, bateria + estado
+      (carregando/descarregando/cheia) e a **fonte** da leitura; ícone do cartão pelo
+      `Icon:` do `bluetoothctl info` (`audio-headset`/`input-mouse`/`input-keyboard`,
+      fallback `bluetooth`); incluir outros campos úteis se existirem (ex. `RSSI`).
+  - **Um script só, ícones por módulo**: o `bt-device-status.sh` continua recebendo
+    os ícones de cada módulo (2º–4º args); o **papel** (1º arg) só resolve o padrão.
+    `ICON_PAIRED`/`ICON_NOT_PAIRED` escolhem pelo `Connected:` do
+    `bluetoothctl info`, e o glifo de carregando (4º arg) vale para qualquer papel
+    que o passe (hoje só o mouse).
+  - **Bateria — cadeia genérica, sem nome de aparelho fixo** (substitui o
+    `is_logitech_mouse()` `M720|MX`): cada fonte é lida **para o MAC/alias casado**, e
+    a primeira que responder vence (a fonte vai no cartão):
+    1. **BlueZ** — `bluetoothctl info <MAC>` → `Battery Percentage` (ao vivo; deu
+       **100%** no AnnePro2 e **90%** no MX Master 3S aqui);
+    2. **UPower** — casa por `serial` = MAC (case-insensitive) ou `native-path`
+       `.../dev_XX_XX_...`; dá `percentage` + `state`. Aqui:
+       `battery_hidpp_battery_8` (model `MX Master 3S`, serial `d2:64:...`, 90%
+       discharging) e `keyboard_dev_80_F5_...` (AnnePro2, 100%). É o que cobre o
+       `hidpp_battery_46` da máquina do trabalho sem solaar; o `state` do UPower
+       passa a decidir o glifo de carregando (não só o solaar);
+    3. **solaar** — só último recurso e **por nome**: `solaar show "<alias>"` (aceita
+       substring; ~6 s aqui, então só roda se 1 e 2 não derem percentual), parse
+       `Battery:`/`BatteryStatus.*`;
+    4. **pactl** — **sair** o grep global `grep -i battery | head -1` (pega a
+       primeira bateria de qualquer sink e mente); se um headset precisar, só com
+       casamento pelo nome, depois de testar com ele conectado.
+  - **Implementação**: biblioteca compartilhada `bt-lib.sh` (resolução
+    papel→padrão+origem, casamento por alias, leitura da bateria) usada pelo
+    `bt-device-status.sh` e pelo `module-detail.sh`, para barra e cartão não
+    divergirem. `grep` só no **alias** (não na linha inteira/MAC); se casar mais de
+    um, preferir o `Connected: yes` (senão o primeiro). Guarda de papel/nome vazio →
+    linha vazia; `printf '\n'` no serviço inativo. Atualizar o exemplo do
+    `Xresources` (`machine` com `bt.*`), o §8.1/§8.2 e a linha de troubleshooting de
+    BT no runbook.
+
+- **Implementação e validação (2026-12-14):**
+  - **`i3/polybar/scripts/bt-lib.sh`** (novo, POSIX sh): `bt_resolve` (papel →
+    padrão + origem: `BT_*` > `xrescat bt.<papel>` > default; distingue chave
+    ausente rc=1 de falha do `xrescat` rc≠0, cai no default e guarda o aviso);
+    `bt_lookup` (casa **só no Alias** com `grep -Eq`, prefere conectado, senão o
+    primeiro; ignora linha sem `Alias`); `bt_battery` (BlueZ → UPower por
+    `serial`/`native-path` → solaar por nome, guardando pct/estado/fonte/
+    carregando) e `bt_known_names`.
+  - **`bt-device-status.sh`**: 1º arg = papel, ícones 2º–4º preservados; sem
+    `is_logitech_mouse()` e sem o `pactl` global; papel inválido, padrão vazio ou
+    `bluetooth.service` inativo → `printf '\n'`; device ausente/desconectado →
+    `ICON_NOT_PAIRED`; conectado → `ICON_PAIRED` + carregando + `%`.
+  - **`module-detail.sh bt <papel>`** (IDs 5013/5014/5015): cartões de não
+    encontrado (padrão, origem, aviso de xrescat, devices conhecidos),
+    desconectado (nome/MAC, padrão/origem, bateria se houver), conectado
+    (nome/alias, MAC, bateria + estado + fonte, RSSI se houver) e serviço
+    inativo/papel inválido; ícone pelo `Icon:` do `bluetoothctl info`.
+  - **Config/Xresources/runbook**: os 3 `exec` passam só o papel; `click-left` em
+    cada módulo; exemplo de `bt.headset/bt.mouse/bt.keyboard` no bloco do
+    `machine` do `Xresources`; §8.1/§8.2/troubleshooting atualizados.
+  - **Testes reais (sem mexer nos devices)**: headset `OFF` (desconectado),
+    mouse `ON 90%`, teclado `ON 100%` — mesmos valores de antes; os 3 cartões em
+    `DETAIL_DRY=1` (conectado com bateria/estado/fonte, desconectado com
+    padrão); barra recarregada (`pgrep -cx polybar` = 1).
+  - **Testes com fakes** (`bluetoothctl`/`upower`/`solaar`/`xrescat`/`systemctl`
+    no PATH): papel desconhecido e serviço inativo → linha vazia; padrão só hex
+    (`ED`) não casa MAC; sem match/desconectado → `OFF`; BlueZ 80% + UPower
+    `charging` → `ON CHG 80%`; BlueZ sem bateria + UPower 42% (por `serial`) e
+    43% (por `native-path`) → `ON 42%/43%`; só solaar 77% `CHARGING` → `ON CHG
+    77%`; env vence `xrescat`; `xrescat` rc=255 cai no default com aviso no
+    cartão; 2 matches prefere o conectado; cartões de não encontrado (lista os
+    conhecidos), desconectado, serviço inativo e papel desconhecido. **Nenhum
+    device foi desconectado/conectado.**
+  - **Falta**: revisar/commitar; na máquina do trabalho (depois do logout/X11)
+    rodar `bluetoothctl devices`, preencher `bt.*` no `Xresources.d/machine` e
+    conferir o clique real.
 
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), `origin/master` = `3145df6` (+ 4 commits locais de
-2026-12-13) e o **módulo do GitHub Status** no working tree, sem commit. Fechados:
+Regolith 3.5 rodando (sessão X11), `origin/master` = `b66cf80` (o módulo do GitHub
+Status foi comitado e enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do
+trabalho veio em `a5f8fdd`..`b66cf80`); a **implementação dos nomes de BT** (lib +
+script + clique + config/runbook) está no working tree, **sem commit**, validada
+localmente. Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
 notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
 (`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
@@ -832,16 +958,20 @@ Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-
 (8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
-1. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
+1. **Nomes de BT por máquina**: implementação feita e validada localmente (8ª
+   rodada) — revisar/commitar; na máquina do trabalho (após logout/X11) conferir
+   `bluetoothctl devices`, preencher `bt.*` no `Xresources.d/machine` e conferir o
+   clique real.
+2. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-2. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
+3. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
    resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-3. **Bambu — staleness**: se a impressora cair no meio da impressão, o
+4. **Bambu — staleness**: se a impressora cair no meio da impressão, o
    `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
    texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
    (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
    documentado no runbook, §5.2.
-4. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
    O `apt-updates` está zerado (upgrade feito em 2026-12-13) e a contagem agora limpa.
 
 ## Handoff
