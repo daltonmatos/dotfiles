@@ -424,6 +424,29 @@ Não refaça na mão o que já está no repositório:
   vão esquerdo fica maior que o direito e a linha parece descentralizada. Com
   `-8`: margens 1/1 e vãos 12/11. Se trocar o glifo (ou o tamanho da fonte),
   reajuste o offset olhando a linha.
+- **Status do GitHub**: `module/github-status` (custom/script, `interval = 60`,
+  condicional) lê `githubstatus.com/api/v2/status.json` e só aparece quando há
+  algo: octocat `fa-github` (U+F09B) com **underline vermelha** enquanto houver
+  incidente e **verde** pelos **5 min seguintes à resolução** (janela de
+  sinalização; o carimbo da resolução fica em
+  `$XDG_RUNTIME_DIR/github-status.state`). Sem resposta da API ele fica
+  **escondido** e o estado não é tocado (quem avisa de rede caída é o
+  `internet`; erro aqui não é incidente do GitHub).
+  **A cor das duas underline vem do código de saída:** `format-underline` é
+  estático por módulo, e tag no label não serve (a underline do **texto** cobre só
+  o avanço do glifo — metade do bloco). Então o módulo usa `format` (vermelho)
+  quando o script sai **0** e `format-fail` (verde) quando ele sai **1** — com
+  `format-fail-padding = 1` e `label-fail = %output%` para o bloco ficar igual.
+  Ou seja: **sair ≠ 0 aqui quer dizer "resolvido", não erro**.
+  O clique (`module-detail.sh github-status`) mostra o indicador e cada incidente
+  aberto **só pelo título**, com **link clicável** — o `xfce4-notifyd` anuncia
+  `body-hyperlinks` e renderiza `<a href>` azul/sublinhado. O link é a URL
+  **canônica** (`githubstatus.com/incidents/<id>`, montada com o `id` do
+  incidente): o payload só traz `shortlink` (`stspg.io`, o encurtador do
+  Statuspage), que não é usado.
+  *Pegadinha:* a underline só aparece porque o `[bar/base]` tem
+  **`underline-size = 2`**; sem essa chave o polybar não desenha a linha
+  (descoberto em 2026-12-13, testando o módulo numa barra de probe).
 - **Latência TCP (fixo)**: `module/ping` (custom/script, `interval = 10`,
   sempre visível) mostra `⇅ <n>ms` — `fa-arrows_alt` (U+F07D) e o
   `time_connect` do `curl` na **443** do alvo. Sem ICMP de propósito: em rede
@@ -500,7 +523,7 @@ Detalhes do protocolo que custam tempo:
 
 `i3/polybar/scripts/module-detail.sh <assunto>` manda uma notificação com o que
 não cabe na barra: `battery`, `wifi`, `cpu`, `memory`, `sound`, `mic`, `clock`,
-`updates`, `bambu`, `containers`, `internet`, `ping`.
+`updates`, `bambu`, `containers`, `internet`, `ping`, `github-status`.
 O `-r` é fixo por assunto, então clicar de novo substitui o cartão.
 
 Pegadinha: **no polybar 3.7.2 só `custom/script`, `custom/text` e (middle/right)
@@ -690,12 +713,14 @@ xdotool key super+m            # o módulo keymap deve trocar de us para de
 # super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
 
 # cliques na barra (detalhes): cpu, memória, bateria, relógio, wi-fi,
-# atualizações, impressora, containers e internet no esquerdo; áudio e mic no
-# direito
+# atualizações, impressora, containers, internet e status do GitHub no
+# esquerdo; áudio e mic no direito
 # (no esquerdo do sound/mic o clique muta)
 
-# atualizações: imprime "📦 <n>" (ou vazio, sem pendências)
+# atualizações: imprime "📦 <n>" (ou linha vazia, sem pendências)
 ~/.i3/polybar/scripts/apt-updates.sh
+# status do GitHub: octocat só com incidente; linha vazia quando tudo ok
+~/.i3/polybar/scripts/github-status.sh
 ```
 
 ## Apêndice: ideias registradas (não implementadas)

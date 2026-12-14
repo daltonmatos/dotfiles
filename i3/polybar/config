@@ -53,7 +53,7 @@ border-bottom-size = 2
 border-bottom-color = #000
 
 modules-left = i3 split-status xwindow
-modules-right = apt-updates containers internet gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network ping cpu memory battery battery-health sound mic keymap clock power
+modules-right = apt-updates containers internet github-status gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network ping cpu memory battery battery-health sound mic keymap clock power
 
 [module/i3]
 type = internal/i3
@@ -267,6 +267,21 @@ format = %{O-8}<label>
 format-padding = 1
 format-underline = ${colors.alert}
 click-left = ~/.i3/polybar/scripts/module-detail.sh internet
+
+[module/github-status]
+type = custom/script
+exec = ~/.i3/polybar/scripts/github-status.sh
+interval = 60
+; o script sai != 0 quando o incidente acabou de resolver: aí o módulo usa o
+; `format-fail` (mesma largura de bloco, underline verde). Saída 0 = vermelho.
+format = %{O-6}<label>
+format-padding = 1
+format-underline = ${colors.alert}
+format-fail = %{O-6}<label-fail>
+format-fail-padding = 1
+format-fail-underline = ${colors.ok}
+label-fail = %output%
+click-left = ~/.i3/polybar/scripts/module-detail.sh github-status
 
 [module/ping]
 type = custom/script

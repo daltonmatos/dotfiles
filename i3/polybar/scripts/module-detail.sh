@@ -3,20 +3,20 @@
 # (top de processos, IP/SSID, saúde da bateria, dispositivo de áudio) vira uma
 # notificação pelo xfce4-notifyd.
 #
-# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping>
+# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status>
 #
 # O `-r` é fixo por assunto: clicar de novo no mesmo bloco **substitui** o
 # cartão em vez de empilhar uma notificação por clique (o mesmo truque do
 # battery-alert.sh).
 
 notificar() {
-  # id, icone, titulo, corpo
+  # id, icone, titulo, corpo, [ttl_ms]
   # DETAIL_DRY=1 imprime em vez de notificar (usado no teste dos blocos)
   if [ -n "${DETAIL_DRY:-}" ]; then
     printf '== %s (%s)\n%s\n\n' "$3" "$2" "$4"
     return
   fi
-  notify-send -r "$1" -a Polybar -i "$2" -u normal -t 10000 "$3" "$4"
+  notify-send -r "$1" -a Polybar -i "$2" -u normal -t "${5:-10000}" "$3" "$4"
 }
 
 # campo <texto> <chave>: imprime o valor de uma linha "chave: valor"
@@ -453,6 +453,47 @@ Semana $semana · dia $dia de $total
 $hora ($fuso)"
 }
 
+# Status do GitHub: o indicador do momento e os incidentes abertos, cada um com o
+# link clicável (o xfce4-notifyd renderiza `<a href>` — conferido em 2026-12-13).
+# TTL maior que o padrão porque o cartão tem link para ler e clicar.
+detalhe_github_status() {
+  export LC_ALL=C
+  base=https://www.githubstatus.com/api/v2
+  estado=$(curl -fsS --max-time 3 "$base/status.json" 2>/dev/null)
+  descricao=$(printf '%s' "$estado" | jq -r '.status.description // empty' 2>/dev/null)
+  incidentes=$(curl -fsS --max-time 3 "$base/incidents/unresolved.json" 2>/dev/null)
+  n=$(printf '%s' "$incidentes" | jq -r '.incidents | length' 2>/dev/null)
+
+  if [ -z "$descricao" ]; then
+    notificar 5012 dialog-information "GitHub Status" "sem resposta da API do status
+(githubstatus.com/api/v2)"
+    return
+  fi
+
+  if [ "${n:-0}" -eq 0 ]; then
+    notificar 5012 dialog-information "GitHub Status" "Tudo operacional: $descricao"
+    return
+  fi
+
+  # um bloco por incidente; `jq` por índice evita depender de IFS/delimitador.
+  # Só o **título** (o status interno tipo "investigating" e o horário ficam de
+  # fora: o cartão é um atalho para abrir o incidente, não o relatório dele).
+  # Link: o payload só traz `shortlink` (stspg.io, o encurtador do Statuspage);
+  # a URL canônica é montada com o `id` do incidente, no domínio do GitHub.
+  corpo="$descricao"
+  i=0
+  while [ "$i" -lt "$n" ]; do
+    nome=$(printf '%s' "$incidentes" | jq -r ".incidents[$i].name")
+    link="https://www.githubstatus.com/incidents/$(printf '%s' "$incidentes" |
+      jq -r ".incidents[$i].id")"
+    corpo="$corpo
+• $nome
+  <a href=\"$link\">$link</a>"
+    i=$((i + 1))
+  done
+  notificar 5012 dialog-information "GitHub Status" "$corpo" 20000
+}
+
 case "$1" in
   battery) detalhe_battery ;;
   wifi) detalhe_wifi ;;
@@ -466,8 +507,9 @@ case "$1" in
   containers) detalhe_containers ;;
   internet) detalhe_internet ;;
   ping) detalhe_ping ;;
+  github-status) detalhe_github_status ;;
   *)
-    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping>" >&2
+    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status>" >&2
     exit 1
     ;;
 esac
