@@ -4,8 +4,8 @@ description: Menu genérico estilo rofi (campo de texto, filtro incremental e su
 type: idea
 cards: []
 repos: [dotfiles]
-tags: [rofi, polybar, i3, desktop, configuracao]
-updated: 2026-12-12
+tags: [rofi, polybar, i3, desktop, configuracao, picom]
+updated: 2026-12-14
 ---
 
 # Menu de configuração genérico (estilo rofi)
@@ -17,6 +17,52 @@ texto, filtro incremental e submenus (escolhe → entra no próximo nível → v
 — para **mudar configurações** do desktop sem editar arquivo e recarregar na
 mão. A mesma casca serviria para paleta/tema, layout, monitores, atalhos, perfil
 de energia, módulos da barra etc.
+
+## Como o rofi entrega isso (levantado em 2026-12-14)
+
+- **As três peças visuais são nativas do tema `.rasi`** (rofi **1.7.5**, o desta
+  máquina — conferido no `-help`):
+  - **transparência**: `window { transparency: "real"; }` — o `"real"` **já** está
+    no `i3/rofi/dialogs/listpick.rasi`; o que falta é o **alpha na cor**
+    (`background-color: #272727CC`), porque hoje o `@bg: #272727FF` é opaco.
+    `"screenshot"` é o fallback quando **não** há compositor;
+  - **cantos redondos**: `border-radius` (hoje `0px` em tudo — é escolha, não
+    limitação);
+  - **só o campo, centralizado**: `listview { enabled: false; }` + o
+    `location: center` que já existe.
+- **Depende do compositor (picom):** a transparência **real** e a **sombra** ao
+  redor da janela de cantos redondos são do picom — o `shadow-exclude` do
+  `picom/picom.conf` **não** exclui o rofi, e `shadow-ignore-shaped = false` +
+  `detect-rounded-corners = true` fazem a sombra acompanhar o canto. **Atenção:**
+  a 9ª rodada do plano `memory/personal/plans/projeto/regolith-i3-no-ubuntu.md`
+  mostra que o `picom.conf` do dotfiles **não** é lido pelo Regolith 3.5 (vale o
+  `/etc`) — resolver isso antes de contar com o efeito.
+- **Aninhamento não é nativo** — é script que se re-invoca (um nível por
+  chamada do rofi):
+  1. `-modi "menu:script"` + `-show menu`: o script emite as opções do nível; a
+     seleção re-invoca o rofi com o nível seguinte;
+  2. `rofi -dmenu` recursivo (um `case` por nível, o script se re-invoca com o
+     nível seguinte) — é o padrão dos "applets" da coleção adi1090x;
+  3. `-combi-modi` junta fontes numa lista **plana** (não aninha).
+
+  "Voltar" é só re-invocar o nível anterior. O **único** aninhamento nativo é
+  `rofi -show filebrowser` / `-show recursivebrowser` (navegação por diretórios,
+  entrando e voltando) — serve de referência de UX.
+- **Referência de tema:** a coleção [adi1090x/rofi](https://github.com/adi1090x/rofi)
+  (8,9k estrelas) tem *Launchers*, *Applets* e *Powermenus* com exatamente esse
+  visual — campo centralizado, cantos redondos, transparência e menus aninhados.
+  Usar como **referência de `.rasi`**, **não** como pacote: o `setup.sh` dela
+  sobrescreve `~/.config/rofi`, que aqui é do dotfiles
+  (`install.conf.yaml:29-30`). O powermenu antigo do Dalton vinha de lá e foi
+  removido em 2026-12-13 (paleta fora da do desktop).
+- **Alternativas "rofi-like":** as mais bonitas hoje são **Wayland-only** e
+  **não** rodam no i3/X11 — `fuzzel`, `wofi`, `walker`, `anyrun`, `sherlock`,
+  `tofi`, `yofi`, `nwg-launchers`. Em X11+Wayland: `ulauncher`, `albert`,
+  `onagre`; só X11: `kupfer`. Conclusão: **no X11, rofi é o caminho** (e existe o
+  fork `rofi-wayland` se um dia a sessão virar Wayland). *Lista do conhecimento do
+  agente — o `websearch` estava fora (403) na sessão de 2026-12-14.*
+- **A semente já está no repo:** o `i3/scripts/powermenu.sh` é um menu de **um
+  nível** com o tema do dotfiles (`listpick.rasi`) — é a base natural da casca.
 
 ## Por que pode valer
 
@@ -32,3 +78,10 @@ de energia, módulos da barra etc.
 
 Quando aparecer a terceira configuração que dá vontade de mudar "na hora"
 (paleta, layout, brilho…), ou quando o powermenu precisar de mais um nível.
+
+> **A implementação NÃO foi feita** (2026-12-14): o que existe é o levantamento
+> acima. Quando quiser, pedir a casca — seriam **dois arquivos novos**, **sem
+> tocar** nos launchers atuais (`super+space`/`super+r`/`super+e`/`super+p`):
+> **(1)** um tema com raio + alpha (ex.: `dialogs/menu.rasi`, partindo do
+> `listpick.rasi`) e **(2)** um script de menu com 2 níveis de exemplo (ex.:
+> `i3/scripts/rofi-menu.sh`), no molde do `powermenu.sh`.
