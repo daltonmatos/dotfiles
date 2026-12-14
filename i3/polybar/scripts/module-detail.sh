@@ -3,11 +3,14 @@
 # (top de processos, IP/SSID, saúde da bateria, dispositivo de áudio) vira uma
 # notificação pelo xfce4-notifyd.
 #
-# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status>
+# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status|bt> [papel]
 #
 # O `-r` é fixo por assunto: clicar de novo no mesmo bloco **substitui** o
 # cartão em vez de empilhar uma notificação por clique (o mesmo truque do
 # battery-alert.sh).
+
+DETAIL_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$DETAIL_DIR/bt-lib.sh"
 
 notificar() {
   # id, icone, titulo, corpo, [ttl_ms]
@@ -494,6 +497,122 @@ detalhe_github_status() {
   notificar 5012 dialog-information "GitHub Status" "$corpo" 20000
 }
 
+# Bluetooth: o cartão explica o estado do módulo — por que o ícone está
+# apagado (padrão tentado + origem + devices conhecidos) ou os detalhes do
+# device conectado (nome, MAC, bateria/estado/fonte, sinal).
+detalhe_bt() {
+  _det_papel=${1:-}
+  case "$_det_papel" in
+    headset) _det_id=5013 ;;
+    mouse) _det_id=5014 ;;
+    keyboard) _det_id=5015 ;;
+    *)
+      notificar 5013 bluetooth "Bluetooth" "papel desconhecido: '$_det_papel' (use headset/mouse/keyboard)"
+      return
+      ;;
+  esac
+
+  if ! bt_resolve "$_det_papel"; then
+    notificar "$_det_id" bluetooth "Bluetooth · $_det_papel" "$BT_PATTERN_ERRO"
+    return
+  fi
+  _det_padrao=$BT_PATTERN
+  _det_origem=$BT_PATTERN_SOURCE
+  _det_erro=$BT_PATTERN_ERRO
+
+  if [ "$(systemctl is-active bluetooth.service 2>/dev/null)" != active ]; then
+    _det_corpo="serviço bluetooth.service inativo
+Padrão: \"$_det_padrao\" ($_det_origem)"
+    [ -n "$_det_erro" ] && _det_corpo="$_det_corpo
+Aviso: $_det_erro"
+    notificar "$_det_id" bluetooth "Bluetooth · $_det_papel" "$_det_corpo"
+    return
+  fi
+
+  if ! bt_lookup "$_det_padrao"; then
+    _det_corpo="Nenhum device casou com o padrão:
+  \"$_det_padrao\"
+Origem: $_det_origem"
+    [ -n "$_det_erro" ] && _det_corpo="$_det_corpo
+Aviso: $_det_erro"
+    _det_conhecidos=$(bt_known_names)
+    if [ -n "$_det_conhecidos" ]; then
+      _det_corpo="$_det_corpo
+Devices conhecidos:
+$(printf '%s\n' "$_det_conhecidos" | sed 's/^/  • /')"
+    else
+      _det_corpo="$_det_corpo
+(nenhum device pareado no bluetoothctl devices)"
+    fi
+    notificar "$_det_id" bluetooth "Bluetooth · $_det_papel" "$_det_corpo"
+    return
+  fi
+
+  _det_mac=$BT_MAC
+  _det_alias=$BT_ALIAS
+  _det_n=${BT_MATCH_COUNT:-1}
+
+  _det_conectado=no
+  _det_estado="desconectado (pareado, não conectado)"
+  if bt_is_connected "$_det_mac"; then
+    _det_conectado=yes
+    _det_estado="conectado"
+  fi
+
+  bt_battery "$_det_mac" "$_det_alias" "$_det_conectado" || true
+
+  _det_info=$(bluetoothctl info "$_det_mac" 2>/dev/null)
+  _det_icone=$(printf '%s\n' "$_det_info" |
+    sed -n 's/^[[:space:]]*Icon:[[:space:]]*//p' | head -1)
+  _det_icone=${_det_icone:-bluetooth}
+
+  _det_corpo="Nome: $_det_alias
+MAC: $_det_mac
+Conexão: $_det_estado"
+
+  _det_nome=$(printf '%s\n' "$_det_info" |
+    sed -n 's/^[[:space:]]*Name:[[:space:]]*//p' | head -1)
+  if [ -n "$_det_nome" ] && [ "$_det_nome" != "$_det_alias" ]; then
+    _det_corpo="$_det_corpo
+Nome original: $_det_nome"
+  fi
+
+  if [ -n "$BT_BATT_PCT" ]; then
+    _det_linha="Bateria: ${BT_BATT_PCT}%"
+    [ -n "$BT_BATT_STATE" ] && _det_linha="$_det_linha · $BT_BATT_STATE"
+    [ -n "$BT_BATT_SOURCE" ] && _det_linha="$_det_linha ($BT_BATT_SOURCE)"
+    _det_corpo="$_det_corpo
+$_det_linha"
+  elif [ "$_det_conectado" = yes ]; then
+    _det_corpo="$_det_corpo
+Bateria: sem leitura"
+  fi
+
+  _det_rssi=$(printf '%s\n' "$_det_info" |
+    sed -n 's/^[[:space:]]*RSSI:[[:space:]]*//p' | head -1)
+  [ -n "$_det_rssi" ] && _det_corpo="$_det_corpo
+Sinal: $_det_rssi"
+
+  if [ "$_det_conectado" = no ]; then
+    _det_corpo="$_det_corpo
+Padrão: \"$_det_padrao\" ($_det_origem)"
+  fi
+  if [ "$_det_n" -gt 1 ]; then
+    _det_corpo="$_det_corpo
+Casou $_det_n devices; usando $_det_alias"
+  fi
+  [ -n "$_det_erro" ] && _det_corpo="$_det_corpo
+Aviso: $_det_erro"
+
+  if [ "$_det_conectado" = yes ]; then
+    _det_titulo="$BT_ALIAS"
+    [ -n "$BT_BATT_PCT" ] && _det_titulo="$_det_titulo · ${BT_BATT_PCT}%"
+  else
+    _det_titulo="$BT_ALIAS · desconectado"
+  fi
+  notificar "$_det_id" "$_det_icone" "$_det_titulo" "$_det_corpo"
+}
+
 case "$1" in
   battery) detalhe_battery ;;
   wifi) detalhe_wifi ;;
@@ -508,8 +627,9 @@ case "$1" in
   internet) detalhe_internet ;;
   ping) detalhe_ping ;;
   github-status) detalhe_github_status ;;
+  bt) detalhe_bt "$2" ;;
   *)
-    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status>" >&2
+    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status|bt>" >&2
     exit 1
     ;;
 esac

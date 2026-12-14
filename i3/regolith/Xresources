@@ -72,6 +72,9 @@ wm.binding.take_next_free: comma
 !   wm.program.browser: google-chrome-stable
 !   battery.name: BAT1
 !   battery.low-at: 15
+!   bt.headset: TUNE|EDIFIER     (regex ERE no Alias do bluetoothctl devices)
+!   bt.mouse: MX
+!   bt.keyboard: AnnePro2
 ! ---------------------------------------------------------------------------
 #if __has_include("Xresources.d/machine")
 #include "Xresources.d/machine"
