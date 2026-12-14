@@ -950,16 +950,77 @@ sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verifi
     cartão; 2 matches prefere o conectado; cartões de não encontrado (lista os
     conhecidos), desconectado, serviço inativo e papel desconhecido. **Nenhum
     device foi desconectado/conectado.**
-  - **Falta**: revisar/commitar; na máquina do trabalho (depois do logout/X11)
-    rodar `bluetoothctl devices`, preencher `bt.*` no `Xresources.d/machine` e
-    conferir o clique real.
+  - **Falta**: só o **clique real** na sessão X11. (Comitado e empurrado em
+    `67226ae`..`12e73c7`; a conferência dos devices na máquina do trabalho foi
+    **feita** — os três casam com os defaults, nada a preencher em `bt.*`.)
+
+### 9ª rodada (2026-12-14: o picom e a config que não é lida)
+
+Conversa sobre o compositor e o rofi. **Descoberta a confirmar** — lida no código,
+**não** validada numa sessão Regolith (a máquina está em Wayland; ver p-13). O
+Dalton vai conferir.
+
+- **O que é o picom:** compositor para X11 (o fork vivo do `compton`):
+  redireciona cada janela para um buffer fora da tela, monta a imagem final e só
+  então a desenha — todo o resto é efeito que **só existe por causa disso**. No
+  `picom/picom.conf`: composição (`backend = "glx"`), opacidade
+  (`inactive-opacity`/`active-opacity`/`frame-opacity`, `detect-client-opacity`,
+  `wintypes.*.opacity`), dim da janela inativa (`inactive-dim` +
+  `inactive-dim-fixed`), sombras (`shadow*` + `shadow-exclude`), fade (`fading`,
+  `fade-*`, `fade-exclude`), blur (`blur-background`, comentado), **saber quem
+  está em foco** (`mark-wmwin-focused`, `mark-ovredir-focused`,
+  `use-ewmh-active-win`, `detect-transient`, `detect-client-leader`) — sem isso
+  não existe "janela inativa" —, VSync (`vsync`, `xrender-sync-fence`) e
+  performance (`unredir-if-possible`, `use-damage`, `glx-no-rebind-pixmap`).
+- **"Bordas arredondadas" não são do picom.** Ele só **detecta** cantos
+  arredondados (`detect-rounded-corners`) e trata a janela como retangular na hora
+  de desenhar a **sombra** (`shadow-ignore-shaped`). Quem arredonda é o **tema**
+  (no rofi, o `border-radius` do `i3/rofi/dialogs/listpick.rasi`). O
+  `corner-radius` nativo só veio no picom **12**; aqui é o **11.2.4**.
+- **A descoberta: o `picom.conf` do dotfiles não está na cadeia do Regolith 3.5.**
+  O `picom_config()` de `/usr/share/regolith-compositor/init` resolve assim: 1º
+  `$HOME/.config/regolith3/picom/config` (se existir); senão
+  `xrescat regolith.compositor.picom.config /etc/regolith/picom/config` — e o
+  init **sempre** chama `picom --config "$config"`. Conferido nesta máquina:
+  `~/.config/regolith3/picom/config` **não existe**, a chave
+  `regolith.compositor.picom.config` **não está setada em nenhum arquivo** (nem
+  `i3/regolith/Xresources`, nem `Xresources.d/machine`, nem `/etc/regolith/`) e o
+  `xrescat …` devolve **`/etc/regolith/picom/config`**. O
+  `~/.config/picom/picom.conf` (o link do dotbot, `install.conf.yaml:11-12`) só
+  seria lido se o picom fosse chamado **sem** `--config`.
+  → **Valem os valores do `/etc`, não os do dotfiles.**
+- **Diferenças que isso implica** (dotfiles × `/etc` efetivo):
+
+  | chave | dotfiles | `/etc` (efetivo) |
+  | --- | --- | --- |
+  | `inactive-opacity` | 0.9 | 1 |
+  | `active-opacity` | 0.95 | 1 |
+  | `frame-opacity` | 0.95 | 1 |
+  | `inactive-dim` | 0.3 | 0.03 |
+  | `fade-delta` | 4 | 3 |
+  | sombra entre monitores | `xinerama-shadow-crop` | `crop-shadow-to-monitor` |
+  | `dock` | shadow + `opacity 0.85` | só shadow |
+
+  O `/etc` é **mais novo**: já usa `crop-shadow-to-monitor` e traz o ajuste dos
+  especificadores `@:c`/`@:32a` para o picom 11. O do dotfiles ainda tem
+  `xinerama-shadow-crop`, que o picom 11 avisa ser deprecado — confirmado com
+  `picom --config picom/picom.conf --diagnostics` (o config **parseia**, com o
+  warning; `Accelerated: 1`).
+- **Se a decisão for usar os valores do dotfiles**, o caminho é um destes:
+  **(a)** linkar o config em `~/.config/regolith3/picom/config` (1º da cadeia; o
+  `regolith3/` é justamente o dir de override do Regolith); **(b)** setar
+  `regolith.compositor.picom.config` no `Xresources.d/machine`; **(c)** **adotar o
+  `/etc`** e remover o `picom/` do dotfiles (hoje config morta).
+- **Rofi (gancho):** o `listpick.rasi` usa `transparency: "real"`, que **só
+  funciona com compositor** — é o picom que dá a transparência real do rofi.
+- **A confirmar depois (o Dalton vai conferir):** tudo acima. Na sessão X11,
+  `pgrep -a picom` mostra o `--config` realmente usado.
 
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), `origin/master` = `b66cf80` (o módulo do GitHub
-Status foi comitado e enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do
-trabalho veio em `a5f8fdd`..`b66cf80`); a **implementação dos nomes de BT** (lib +
-script + clique + config/runbook) está no working tree, **sem commit**, validada
-localmente. Fechados:
+Regolith 3.5 rodando (sessão X11), `origin/master` = `12e73c7` (o módulo do GitHub
+Status foi comitado e enviado em `e1e634b`/`7c5094e`; a 8ª rodada da máquina do
+trabalho e a **implementação dos nomes de BT** — lib + script + clique +
+config/runbook — foram comitadas e empurradas em `67226ae`..`12e73c7`). Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
 notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
 (`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
@@ -971,20 +1032,25 @@ Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-
 (8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
-1. **Nomes de BT por máquina**: implementação feita e validada localmente (8ª
-   rodada) — revisar/commitar; na máquina do trabalho (após logout/X11) conferir
-   `bluetoothctl devices`, preencher `bt.*` no `Xresources.d/machine` e conferir o
-   clique real.
-2. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
+1. **Nomes de BT por máquina**: **fechado** — implementado, comitado e empurrado
+   (`67226ae`..`12e73c7`); na máquina do trabalho a conferência dos devices foi
+   **feita** (os três casam com os defaults → **nada** a preencher em `bt.*`).
+   Falta só o **clique real** na sessão X11.
+2. **Picom**: confirmar as descobertas da 9ª rodada — o `picom.conf` do dotfiles
+   **não** é lido pelo Regolith 3.5 (vale o `/etc`) — e decidir entre (a) link em
+   `~/.config/regolith3/picom/config`, (b) a chave
+   `regolith.compositor.picom.config` no `Xresources.d/machine` ou (c) adotar o
+   `/etc`. Confirmar na sessão com `pgrep -a picom`.
+3. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-3. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
+4. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
    resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-4. **Bambu — staleness**: se a impressora cair no meio da impressão, o
+5. **Bambu — staleness**: se a impressora cair no meio da impressão, o
    `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
    texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
    (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
    documentado no runbook, §5.2.
-5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+6. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
    O `apt-updates` está zerado (upgrade feito em 2026-12-13) e a contagem agora limpa.
 
 ## Handoff
