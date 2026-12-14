@@ -1,11 +1,11 @@
 ---
 name: regolith-i3-no-ubuntu
-description: Regolith (i3) rodando no Ubuntu 26.04 (X11): instalação em 2026-12-09 e os ajustes do desktop, da polybar e do teclado.
+description: Regolith (i3) no Ubuntu 26.04 (X11) e o handoff para a máquina do trabalho (24.04, 3.5 instalado em 2026-12-14): ajustes do desktop, da polybar e do teclado.
 type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-13
+updated: 2026-12-14
 status: ativo
 ---
 
@@ -746,6 +746,53 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   usando a máquina, `xdotool mousemove` + `click` na barra **não** é confiável (o mouse
   físico ganha) — para testar o handler, chame o script direto.
 
+### 8ª rodada (2026-12-14: instalação do 3.5 fechada na máquina do trabalho)
+
+Máquina do trabalho (Ubuntu **24.04.5 noble**, Intel Arrow Lake-U,
+sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verificada.
+
+- **Upgrade 3.4 → 3.5 (2026-12-14)**: componente trocado no repo (`noble v3.4` →
+  `v3.5`) + `apt update`, e o `full-upgrade` rodou com **`--no-remove`** — o gatilho
+  do §3.2 ("pare e pergunte se sair algo fora do Regolith") virou **trava**, não
+  recomendação. Resultado **idêntico à simulação**: 168 upgrades, 16 novos,
+  **0 remoções**, 1 faseado (`tmux`, sem `apt-mark hold`). `REGOLITH_VERSION=3.5`,
+  `regolith-desktop 4.11.0`, `session-flashback 1.3.1`, `wm-config 4.13.1`,
+  `i3-wm` segue **4.23** (vem do Ubuntu). Sem erro e sem conffile conflitante.
+- **Passos 3–5**: `regolith-i3-i3xrocks` removido (1 pacote, 22,5 kB — e o upgrade
+  o havia subido para 4.13.1, confirmando que a remoção tem de vir **depois**);
+  `regolith-look-dracula 0.11.0` + `xfce4-notifyd 0.9.4` + `flameshot 12.1.0` +
+  `iw 6.7` instalados (**9 novos, 0 remoções**); `dotbot` criou os 3 links novos
+  (`~/.local/share/dbus-1/services/org.freedesktop.Notifications.service`,
+  `~/.themes/xfce4-notifyd` e `~/.config/autostart/solaar.desktop`).
+- **`Xresources.d/machine` daquela máquina**: criado com
+  `wm.program.browser: google-chrome-stable` (não há chromium lá — o caso que o
+  §3.5 previu). É o **mesmo arquivo** pelos dois caminhos (`~/.config/regolith3` é
+  symlink para o dotfiles) e o `git check-ignore` confirma que segue fora do repo.
+- **Verificações fora da sessão**: com o wrapper do 3.5
+  (`/usr/lib/regolith/regolith-xres-cpp`, que **só existe a partir do 3.5** — no 3.4
+  a sessão carrega com `xrdb -I … -merge`), o `wm.program.browser` sai `chromium` e
+  depois `google-chrome-stable` (o último vence); o `wm.program.notifications` sai
+  certo; o include **relativo** resolve **através do symlink** (testado em sandbox,
+  espelhando o caminho real); e o alvo do override de D-Bus existe. O wrapper do 3.5
+  só faz `exec cpp -fno-extended-identifiers`, **sem** `-undef` — logo o
+  `#undef linux` é mesmo necessário.
+- **Falcon (CrowdStrike) com a unit em `failed`**: o `needrestart` do upgrade tentou
+  reiniciar o `falcon-sensor` e falhou com **`219/CGROUP`** — o processo antigo (do
+  boot) segura o cgroup, então a nova instância não sobe. **O sensor está rodando**
+  (`falcond` PID 1171 desde 02/dez); limpa num reboot, que também aplica o
+  `systemd`/X/gnome-shell que o upgrade subiu. Nada foi tocado no agente (corporativo).
+- **Pendente naquela máquina**: logout → sessão **Regolith / X11** e o checklist do
+  §10. Na sessão: `busctl … GetServerInformation` deve responder **`xfce4-notifyd`**
+  (não `rofication`), `xrescat wm.program.browser` = `google-chrome-stable`,
+  `pgrep -cx polybar` = 1 e `xfconf-query -c xfce4-notifyd -p /theme -s xfce4-notifyd`.
+- **Furo novo no runbook (a decidir)**: o §8.2 manda ajustar os **nomes de BT** no
+  `i3/polybar/config`, que é **versionado** — contraria a regra do próprio §8.1
+  (valor de máquina fora do repo). Os BT do config são de outra máquina
+  (`TUNE|EDIFIER`, `MX`, `AnnePro2`); na do trabalho o mouse é o `hidpp_battery_46`.
+  Caminho natural: fazer como as interfaces de rede (por `env`), ou aceitar os
+  módulos vazios. Pela convenção do plano, isto entra **aqui primeiro** e só depois
+  é refletido no runbook.
+
 ## Passo atual
 Regolith 3.5 rodando (sessão X11), `origin/master` = `3145df6` (+ 4 commits locais de
 2026-12-13) e o **módulo do GitHub Status** no working tree, sem commit. Fechados:
@@ -755,6 +802,9 @@ notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, brow
 por env, atalho de layout (`super+m`), `super+v` liberado, system tray desligada
 (solaar sem autostart), o sinal de carregando no mouse, o módulo da Bambu e os
 atalhos de workspace livre (`super+comma`/`shift`/`alt`).
+
+Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-14
+(8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
 1. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
