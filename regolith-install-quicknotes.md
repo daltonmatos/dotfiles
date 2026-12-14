@@ -579,6 +579,11 @@ i3-msg reload
 ~/.i3/scripts/i3-polybar-reload.sh
 ```
 
+O `regolith-xres-cpp` **só existe a partir do 3.5** (vem no `regolith-session-common`
+1.3.1); no 3.4 a sessão carrega com `xrdb -I "$HOME/.config/regolith3/Xresources.d"
+-merge …`, sem wrapper — conferido nas duas versões. O `machine` funciona nas duas
+porque o include é relativo ao próprio arquivo (o bloco no topo desta seção).
+
 (Se o `xrdb` reclamar de macro — ver o `#undef linux` em §5 — confira o valor com
 `xrescat <chave>` antes de confiar.)
 
