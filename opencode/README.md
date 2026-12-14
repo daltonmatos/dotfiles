@@ -28,7 +28,7 @@ externo (PR/Jira/Slack). Na dúvida, perguntar.
 - `p-04-producao-infra.md` — infra real só com OK; mostrar a request em escrita.
 - `p-05-git-worktrees.md` — trabalhar em worktrees + link da memória; `-buildvcs=false`.
 - `p-06-verificacao.md` — API/CLI do Temporal; `curl --max-time`; nunca `until`.
-- `p-07-respostas.md` — pt-BR, fatos com `arquivo:linha`, dizer worktree/branch.
+- `p-07-respostas.md` — pt-BR, fatos com `arquivo:linha`, dizer worktree/branch; item com link vira texto clicável (`[texto](url)`, nunca URL crua; no Slack `<url|texto>`); ao responder alguém, citar pela menção/handle (`@handle` no GitHub, `<@U…>` no Slack), nunca o nome solto; resposta a review cita o hash (`Feito. <hash>` quando é só o pedido; `ref: <hash>` no fim quando há explicação).
 - `p-08-jira-subtarefas.md` — subtarefas no Jira (criar enxuto, herdar do pai, sessão do MCP expira).
 - `p-09-fluxo-commits-e2e-pr.md` — ordem de entrega: commits → E2E locais → PR (o PR nasce com os resultados dos E2E).
 - `p-10-instalacoes.md` — instalações (global/local) **só com OK**: dizer o que falta, por quê, o comando exato e o impacto; preferir o que já existe.
