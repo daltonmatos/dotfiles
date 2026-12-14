@@ -785,11 +785,18 @@ sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verifi
   §10. Na sessão: `busctl … GetServerInformation` deve responder **`xfce4-notifyd`**
   (não `rofication`), `xrescat wm.program.browser` = `google-chrome-stable`,
   `pgrep -cx polybar` = 1 e `xfconf-query -c xfce4-notifyd -p /theme -s xfce4-notifyd`.
-- **Nomes de BT por máquina — decisão tomada, NÃO implementado (2026-12-14)**: o §8.2
-  manda ajustar os nomes no `i3/polybar/config`, que é **versionado** — contraria a
-  regra do próprio §8.1 (valor de máquina fora do repo). Os BT do config são de outra
-  máquina (`TUNE|EDIFIER`, `MX`, `AnnePro2`); na do trabalho o mouse é o
-  `hidpp_battery_46`.
+- **Nomes de BT por máquina — decisão tomada (2026-12-14; implementado no mesmo dia,
+  ver "Decisões" abaixo)**: o §8.2 manda ajustar os nomes no `i3/polybar/config`, que
+  é **versionado** — contraria a regra do próprio §8.1 (valor de máquina fora do repo).
+  **Correção de premissa (2026-12-14, depois da conferência):** eu tinha escrito que
+  "os BT do config são de outra máquina" — **errado**. A máquina do trabalho tem os
+  **mesmos três aparelhos** (`bluetoothctl devices`: `EDIFIER WH950NB`, `AnnePro2`,
+  `MX Master 3S`) e os padrões versionados (`TUNE|EDIFIER`, `MX`, `AnnePro2`) **sempre
+  casaram com eles**. O `hidpp_battery_*` que me confundiu é a entrada HID++/UPower do
+  **mesmo** MX Master 3S (o `serial` dela é o MAC do Bluetooth), não de outro aparelho.
+  A mudança por máquina continua certa como **generalização** — e a cadeia de bateria
+  dispensa o solaar —, mas **não** estava consertando defeito nenhum nesta máquina.
+  A conferência está no bullet "A máquina do trabalho — conferida", abaixo.
   **Decisão do Dalton:** os nomes vão para o **Xresources** (o `Xresources.d/machine`,
   não versionado), com **env como override** — o "pro env também" que ele pediu. O
   Xresources é o lar certo porque é o mesmo tipo de valor do `battery.name`
@@ -834,15 +841,19 @@ sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verifi
     lá, os 3 módulos mostrariam o ícone de "desconectado". **Decisão do Dalton:**
     aceitar o ícone apagado (sem sentinela para esconder módulo) e explicar no clique
     — ver "Decisões" abaixo; corrigir o ramo do serviço inativo com `printf '\n'`.
-  - **O mouse da máquina do trabalho:** `hidpp_battery_46` é nome do UPower/solaar,
-    não necessariamente o Alias que o `bluetoothctl devices` mostra — e, se o mouse
-    estiver por receptor Logitech, ele **nem aparece no `bluetoothctl`**. Conferir
-    `bluetoothctl devices` na sessão X11 de lá antes de preencher `bt.mouse`; se não
-    estiver no BlueZ, o script não o vê de jeito nenhum. O `is_logitech_mouse()`
-    (`:70`) segue heurística fixa `M720|MX` no alias — os nomes por papel **não**
-    mudam a leitura de bateria; se o alias de lá não casar, o caminho do solaar não
-    roda (fica BlueZ/pactl). **(Depois decidido substituir a heurística por uma
-    cadeia genérica — ver "Decisões" abaixo.)**
+  - **A máquina do trabalho — conferida (2026-12-14):** o `bluetoothctl devices` de lá
+    dá `EDIFIER WH950NB` / `AnnePro2` / `MX Master 3S`, e os **três casam com os
+    defaults** (`TUNE|EDIFIER`/`MX`/`AnnePro2`) → **nada a preencher** em `bt.*`. O
+    mouse **está** no BlueZ (MAC `D2:64:...`), não é receptor: o
+    `hidpp_battery_*` é a entrada HID++/UPower do **mesmo** aparelho (o `serial` dela é
+    o MAC do BT), e é isso que faz o casamento do UPower por `serial` funcionar. Rodando
+    o script novo lá: `headset` → ícone cortado (pareado, **não** conectado), `mouse` →
+    `90%` e `keyboard` → `100%`; o cartão do clique (`DETAIL_DRY=1`) diz
+    `MX Master 3S · 90% (input-mouse)` / `Bateria: 90% · descarregando (BlueZ)`. O ramo
+    do serviço inativo imprime `\n` (conferido com `systemctl` falso). O
+    `is_logitech_mouse()` (`:70`) era heurística fixa `M720|MX` no alias — os nomes por
+    papel **não** mudam a leitura de bateria. **(Depois decidido substituir a heurística
+    por uma cadeia genérica — ver "Decisões" abaixo.)**
   - **Miudezas:** (a) o `grep -E` de hoje casa a **linha inteira** do
     `bluetoothctl devices` (inclusive o MAC — um padrão que seja só hex, tipo `ED`,
     casaria endereço; melhor casar só o alias); (b) padrão que casa 2 devices deixa
@@ -886,8 +897,10 @@ sessão GNOME/Wayland): a ordem 1–5 do §3.2 do runbook foi executada e verifi
     2. **UPower** — casa por `serial` = MAC (case-insensitive) ou `native-path`
        `.../dev_XX_XX_...`; dá `percentage` + `state`. Aqui:
        `battery_hidpp_battery_8` (model `MX Master 3S`, serial `d2:64:...`, 90%
-       discharging) e `keyboard_dev_80_F5_...` (AnnePro2, 100%). É o que cobre o
-       `hidpp_battery_46` da máquina do trabalho sem solaar; o `state` do UPower
+       discharging) e `keyboard_dev_80_F5_...` (AnnePro2, 100%). É o que cobre a
+       entrada `hidpp_battery_*` (o **mesmo** mouse, casada pelo `serial` = MAC do BT)
+       sem solaar — conferido também na máquina do trabalho
+       (`battery_hidpp_battery_53`, `serial d2:64:...`); o `state` do UPower
        passa a decidir o glifo de carregando (não só o solaar);
     3. **solaar** — só último recurso e **por nome**: `solaar show "<alias>"` (aceita
        substring; ~6 s aqui, então só roda se 1 e 2 não derem percentual), parse
