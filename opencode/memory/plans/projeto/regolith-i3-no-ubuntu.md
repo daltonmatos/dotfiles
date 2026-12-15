@@ -1643,6 +1643,14 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   ciclo do **lado do cliente/tenant**, não da máquina — o cartão reflete isso ("o cliente segue
   anunciando atualização disponível") e o botão fica **permanente**. O campo `Config Updated` do
   `show-config` é exatamente o `configUpdateTimestamp` do `/opt/netskope/stagent/nsconfig.json`.
+- **O teste do cartão, sem tocar no cliente real**:
+  `plans/projeto/regolith-i3-no-ubuntu/testa-cartao-netskope.sh` — monta um `stAgentCli` e um
+  `notify-send` de mentira (com estado) e cobre os **4 caminhos** em segundos: sem mudança, mudou,
+  releitura não veio e sem clique. Existe porque o caminho "a config **mudou**" **não dá pra
+  provocar** no cliente de verdade (quem decide é o gateway) e o `update-config` real mexe no cliente
+  corporativo. Ele **regenera** a cópia do `module-detail.sh` a cada execução (troca só a linha do
+  binário), então não tem cópia velha pra desatualizar — e o teste foi provado pegando uma regressão
+  de propósito (mensagem trocada → `FALHA` e exit 1).
 - **⚠️ O cliente da Netskope tem DOIS serviços** e **se dessincroniza**: o daemon (`stagentd`,
   serviço de **sistema**) e o agente do usuário (`stagentapp`, unit de **usuário**) são processos
   separados — reiniciar **só o daemon** deixa o CLI com `Failed to connect to Netskope Client
