@@ -1607,6 +1607,61 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   digitação). O **Restart** e o **Shutdown** foram alinhados no mesmo caminho
   (`gnome-session-quit --reboot`/`--power-off`), no lugar do `systemctl` — shutdown limpo da sessão.
 
+### 20ª rodada (2026-12-15, sessão 2: o módulo do Netskope, o ícone do wired e os looks)
+
+- **Módulo do Netskope na polybar** (`[module/netskope]`, no fim do `modules-right`, **antes do
+  `power`** — lugar fixo, que não anda com os módulos dinâmicos): o **escudo** diz o estado —
+  **cheio** (`md-shield`, U+F0498) = túnel **ativo**; **vazado** (`md-shield_outline`, U+F0499) =
+  cliente existe, túnel fora; **nada** = a Netskope **não existe** na máquina (o script **sai
+  calado** — imprime uma linha vazia — para a **mesma config** rodar em máquinas com e sem
+  Netskope). **Sem underline.** `click-left` → o detalhe (Status + enviado/recebido);
+  `click-right` → **reinicia o cliente** (os **dois** serviços — ver a nota).
+- **`netskope-mitm-status.sh` reescrito**: detecta o binário, faz **uma** leitura do `show-pa` e
+  imprime o escudo (ou a linha vazia). *(Antes: `while true` + `sleep 0.5` + duas leituras, e
+  **sem** a detecção.)* O `module-detail.sh` ganhou o caso `netskope`.
+- **O cartão do clique esquerdo** (`module-detail.sh netskope`): além do `show-pa` (Status +
+  tráfego), lê o **`show-config`** e mostra protocolo, gateway, **IP · POP**, gateway do Private
+  Access, organização, perfil, steering e a data da config. O cartão é **sempre acionável**: o botão
+  **"Atualizar config"** fica **fixo** (o aviso do cliente é permanente — ver o bullet abaixo — então
+  não vale condicioná-lo, e o cartão **não** mostra mais a linha do aviso). O `notify-send -A`
+  acrescenta o botão e implica `--wait`; o `-t 20000` é a janela do botão (o cartão some sozinho como
+  os outros). Ao clicar, roda o `update-config` e
+  **relê** a config para dizer se mudou — `config atualizada: … (antes: …)` ou `sem mudança — Config
+  Updated segue …`. *(A saída crua do CLI — "Update configuration in progress.... /
+  startConfigUpdate->bNeedUpdate=1" — não diz se aplicou; foi o que o primeiro teste mostrou.)*
+  **Três armadilhas do CLI** (custaram o debug): (1) o `show-config` é **assíncrono** — uma chamada
+  boa dispara um dump e a seguinte responde só "in progress" → precisa de **retentativa** (helper
+  `ler_config`); (2) ele indenta com **TAB** e o `campo()` do `module-detail.sh` só aceitava espaço
+  → `[[:space:]]`; (3) o CLI **serializa** as chamadas — em paralelo o par leva **10 s** contra
+  **4,9 s** em sequência (o `show-pa` sozinho é sempre **2,0 s**). O `netskope-mitm-status.sh` ganhou
+  `timeout 6` no `show-pa` (cliente pendurado → escudo vazado, em vez de travar a barra).
+- **⚠️ O aviso "configuration update available" não limpa** (15/12): clicar em **Atualizar config**
+  **dispara o sync de verdade** (o log do agente mostra `FORCE_UPDATE_CONFIG` →
+  `ConfigSync Synchronize Configuration started`), mas a config **não muda** — o
+  `configUpdateTimestamp` do `nsconfig.json` fica igual e o log do CLI diz `validateConfig value no
+  change: 1`; o aviso **volta** no sync seguinte (`IS_CONFIG_UPDATE_AVAILABLE` a cada ~1 min). É um
+  ciclo do **lado do cliente/tenant**, não da máquina — o cartão reflete isso ("o cliente segue
+  anunciando atualização disponível") e o botão fica **permanente**. O campo `Config Updated` do
+  `show-config` é exatamente o `configUpdateTimestamp` do `/opt/netskope/stagent/nsconfig.json`.
+- **⚠️ O cliente da Netskope tem DOIS serviços** e **se dessincroniza**: o daemon (`stagentd`,
+  serviço de **sistema**) e o agente do usuário (`stagentapp`, unit de **usuário**) são processos
+  separados — reiniciar **só o daemon** deixa o CLI com `Failed to connect to Netskope Client
+  service` (mesmo com os dois `active`). **O "reboot do cliente" reinicia os dois.** *(O detalhe
+  operacional está no `work/conhecimento/netskope-cliente.md` — é assunto corporativo.)*
+- **Ícone do `wired-network`**: o globo (fa-globe) → o **conector RJ45** (`md-ethernet`, U+F0200),
+  para não confundir com o `internet` (que usa a nuvem).
+- **Looks**: os **9 que faltavam** instalados — agora **12** (`ayu`, `ayu-dark`, `ayu-mirage`,
+  `blackhole`, `default`, `dracula`, `gruvbox`, `i3-default`, `lascaille`, `nevil`, `nord`,
+  `solarized-dark`); cada um traz o tema GTK + ícones + **Nerd Font v3.5.1**. O look ativo virou
+  **`ayu-dark`** (o seletor é o **`super+alt+l`**, que escreve a escolha no `Xresources`).
+- **Handoff:** o **TeamViewer** e o **cliente Netskope** são assuntos de **máquina corporativa** e
+  ficam no bucket **`work/`** (`conhecimento/teamviewer-corporativo-headless.md` e
+  `conhecimento/netskope-cliente.md`) — **não** no plano público.
+- **O reboot de fechamento (15/12 13:40) validou o conjunto**: a sessão X11 nasceu **no boot** e em
+  **3.5** (Xorg 13:41:06, i3 13:41:08), o **`falcon-sensor` subiu `active`** (vinha `failed` desde o
+  upgrade — o `ExecStartPre` falhava), o **cliente da Netskope conectou** (`Status: Connected (User
+  Tunnel)` — o par daemon+agente nasceu junto) e o **escudo ficou cheio** na barra.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1644,11 +1699,16 @@ commitado** (2026-12-15): a causa raiz do laço da sessão, o loop do `pinentry`
 e a **limpeza do `Xresources` legado** (namespace `i3-wm.*`) — com o **wallpaper (desktop +
 lockscreen)** no `Xresources` do usuário e o **`super+shift+b`** no menu bluetooth do rofi. A
 **underline do workspace agora segue o look** (`wm.client.focused.color.border`). **O rollback para o
-`noble/3.5` foi feito** (18ª rodada: `REGOLITH_VERSION=3.5`, 59 pacotes subidos, 0 remoções) —
-**falta o reboot** para testar a sessão X11 no 3.5 (§10) e, depois, **instalar os 9 looks**. E, na
-**outra máquina**, `git pull` + `fc-cache -f ~/.fonts` (reabrindo os apps).
-`origin/master` = `12e73c7`; o **master local está 6 commits à frente** (os fixes de 2026-12-15,
-`2b15f03`..`9c8ca44`, ainda **não empurrados**). Antes: o módulo do GitHub Status foi comitado e
+`noble/3.5` foi feito** (18ª rodada: `REGOLITH_VERSION=3.5`, 59 pacotes subidos, 0 remoções).
+Nesta sessão entraram o **módulo do Netskope** (o escudo cheio/vazado/calado), o **ícone do wired**
+(RJ45) e os **12 looks** (o ativo é o **ayu-dark**). O **reboot foi feito** (15/12 13:40) e
+**validou** o conjunto: a sessão nasceu em 3.5, o `falcon-sensor` subiu `active`, o cliente da
+Netskope conectou (`Connected (User Tunnel)`) e o escudo ficou **cheio**. **Pendente:** só os
+**commits** (o módulo do Netskope + os 2 scripts). E, na **outra máquina**, `git pull` +
+`fc-cache -f ~/.fonts`.
+`origin/master` = `12e73c7`; o **master local está 16 commits à frente** (os fixes de 2026-12-15
+`2b15f03`..`9c8ca44`, o rollback, o powermenu, o wired e o look ayu-dark — **nada empurrado**;
+e, ainda sem commit, o módulo do Netskope). Antes: o módulo do GitHub Status foi comitado e
 enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do trabalho + a **implementação dos nomes
 de BT** (lib + script + clique + config/runbook) foram empurradas em `67226ae`..`12e73c7`. Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
@@ -1662,9 +1722,11 @@ Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-
 (8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
-1. **Reboot + teste da sessão X11 no 3.5** (o rollback já foi — 18ª rodada): conferir o checklist do
-   §10 e o `falcon-sensor` (deve subir `active`). Depois: **instalar os 9 looks**. (A sessão X11 e o
-   dotfiles já estão fechados — 13ª–18ª rodadas.)
+1. **Commitar o módulo do Netskope** (o `i3/polybar/config`, o `netskope-mitm-status.sh` e o
+   `module-detail.sh`). O **reboot já foi** (15/12 13:40) e validou tudo: a sessão X11 nasceu no
+   **3.5**, o `falcon-sensor` subiu **`active`**, o cliente da Netskope conectou
+   (`Status: Connected (User Tunnel)`) e o escudo ficou **cheio**. Os **12 looks** já estão
+   instalados (o ativo é o ayu-dark).
 2. **Picom**: a pergunta mudou — o que vale é o `picom.conf` **do look**
    (`/usr/share/regolith-look/dracula/picom.conf`), não o do dotfiles. Decidir se
    o dotfiles **assume** o picom (link em `~/.config/regolith3/picom/config`, 1º
