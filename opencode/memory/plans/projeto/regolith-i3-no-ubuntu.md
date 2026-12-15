@@ -5,7 +5,7 @@ type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-14
+updated: 2026-12-15
 status: ativo
 ---
 
@@ -988,7 +988,9 @@ Dalton vai conferir.
   `xrescat …` devolve **`/etc/regolith/picom/config`**. O
   `~/.config/picom/picom.conf` (o link do dotbot, `install.conf.yaml:11-12`) só
   seria lido se o picom fosse chamado **sem** `--config`.
-  → **Valem os valores do `/etc`, não os do dotfiles.**
+  → **Valem os valores do `/etc`, não os do dotfiles.** **(Corrigido na sessão —
+  ver 10ª rodada: nem o dotfiles, nem o `/etc`; vale o `picom.conf` do *look*,
+  `/usr/share/regolith-look/dracula/picom.conf`.)**
 - **Diferenças que isso implica** (dotfiles × `/etc` efetivo):
 
   | chave | dotfiles | `/etc` (efetivo) |
@@ -1016,11 +1018,563 @@ Dalton vai conferir.
 - **A confirmar depois (o Dalton vai conferir):** tudo acima. Na sessão X11,
   `pgrep -a picom` mostra o `--config` realmente usado.
 
+### 10ª rodada (2026-12-14: o laço da sessão X11 na máquina do trabalho)
+
+Primeira entrada na sessão Regolith/X11 na **máquina do trabalho** (24.04). A
+sessão **não fica de pé**: entra em laço.
+
+- **Sintoma:** a polybar some inteira e reaparece; o i3 reinicia a cada ~6s.
+- **Causa (medida):** `regolith-x11.service` em laço de ~6,4s — **88 reinícios**
+  contados (`NRestarts`). O ciclo, no journal: `Started regolith-x11.service` →
+  ~0,9s depois `State 'stop-sigterm' timed out. Killing.` → `Main process exited,
+  code=killed, status=9/KILL` → `Failed with result 'timeout'` → `Scheduled
+  restart job, restart counter is at N`. Cada volta **derruba o cgroup da sessão**
+  (i3, polybar, picom, `i3-swap-focus`, `nm-applet`, `xfce4-notifyd`…) e sobe tudo
+  de novo. **A polybar é vítima, não causa.**
+- **Descartado, com evidência:** o **dotfiles** (nada nele para/reinicia a sessão
+  — `grep systemctl` só acha `reboot`/`poweroff` no `powermenu.sh`); o
+  `regolith-x11.target` e o `gnome-session-initialized.target` (grep exato no
+  journal do ciclo: **0 ocorrências**); o `Xresources`/cpp (falhava, mas a saída
+  saía **completa** e o script seguia até "launching i3"); e o `systemctl`
+  (monitor do D-Bus da sessão por 11s: só `SetEnvironment` do i3, **nenhum
+  `StopUnit`**).
+- **Não determinado (aberto):** **quem** pede o teardown. Não existe a linha
+  "Stopping regolith-x11.service", não há `StopUnit` no bus, as dependências não
+  ciclam e a unit tem `RefuseManualStop=on` (stop manual é recusado).
+- **Agravante conhecido:** os módulos de longa duração da polybar (`tail = true`:
+  `battery-health`, `bambu-status`, `split-status`) seguram o shutdown por vários
+  segundos — e o `TimeoutStopSec` da unit é **5s**. É por isso que **todo** ciclo
+  termina em SIGKILL em vez de sair limpo (o próprio `i3-polybar-reload.sh`
+  documenta esse hold de 5s).
+- **Contexto que importa:** a máquina **não reinicia desde 2026-12-02**, e o
+  upgrade de 14/dez trocou **`systemd` (255.4-1ubuntu8.18 → .19),
+  `xserver-xorg-core` (2:21.1.12-1ubuntu1.6 → .9), `mutter`/`libmutter-14-0` e
+  `libsystemd0`**. O PID 1 e o kernel em execução são de antes do upgrade; os
+  pacotes, de depois.
+- **Decisão:** **reboot** — passo mais barato que limpa estado ruim de sessão e,
+  de quebra, resolve a unit `failed` do `falcon-sensor` (`219/CGROUP`). O journal
+  deste boot fica em `journalctl -b -1`.
+- **Se o laço voltar depois do reboot:** não é estado sujo — é a maquinaria de
+  sessão do **3.5 no noble** (`regolith-session-flashback` 1.3.1 com
+  **gnome-session 46**; a própria unit cita 48/49). **Plano B:** voltar o
+  componente do repo para **`noble v3.4`**.
+- **Correção da 9ª rodada — o picom de verdade:** `pgrep -a picom` na sessão dá
+  `picom --config /usr/share/regolith-look/dracula/picom.conf`. Ou seja: **nem o
+  `~/.config/picom/picom.conf` do dotfiles, nem o `/etc`** — vale o picom.conf do
+  **look**, porque é o look que seta `regolith.compositor.picom.config`. As duas
+  hipóteses da 9ª rodada estavam erradas.
+- **Defeito achado no dotfiles (independente do laço):** o `Xresources` usava `#`
+  como comentário em 5 linhas (`:8`, `:9`, `:13`, `:15`, `:17`); comentário de
+  Xresources é `!`. O cpp do 3.5 (`regolith-xres-cpp`) lê `#` como diretiva e
+  falhava (`rc=1`) 5× por start de sessão — inofensivo (as linhas eram
+  descartadas como comentário, que era a intenção), mas errado e ruidoso.
+  **Corrigido para `!` nesta sessão** (working tree): o cpp passou a sair `rc=0`
+  sem erro.
+- **Resultado do reboot (mesmo dia):** o laço **voltou idêntico** — 60 restarts e
+  então `Failed with result 'start-limit-hit'` → `OnFailure` →
+  `regolith-x11-failed.service` → **`gnome-session-failed.service`** (a tela
+  "GNOME Session Failed") → `gnome-session-shutdown.target` → **a sessão cai** (é
+  por isso que se volta ao GDM). O laço **não é infinito**: para no
+  `StartLimitBurst=3`/`StartLimitIntervalSec=15s`.
+- **O `Xresources` está exonerado:** com a correção do `!`, os erros de cpp foram a
+  **0** neste boot — e o laço continuou igual.
+- **GNOME/X11 é estável nesta máquina:** sessão `ubuntu:GNOME` em x11, `gnome-shell`
+  com PID fixo, **zero** ocorrências de `stop-sigterm`/`Scheduled restart`/
+  `regolith-x11` desde o login. Ou seja: **o X11 e o gnome-session daqui estão
+  sãos** — o problema é a maquinaria de sessão do **Regolith 3.5 no noble**.
+- **Agente corporativo exonerado:** o `dcuserservice.service` (ManageEngine UEMS)
+  reinicia na sessão **GNOME também** (`Failed with result 'signal'`, 2×) e o GNOME
+  segue estável → não é ele.
+- **Hipótese forte da causa (a confirmar):** o
+  `/usr/share/gnome-session/sessions/regolith-x11.session` declara
+  `RequiredComponents=…;gnome-flashback;regolith-x11;` — e `regolith-x11` resolve
+  para a unit `regolith-x11.service`, que tem **`Restart=always` +
+  `RestartMode=direct`**. No GNOME, componente obrigatório que sai **encerra a
+  sessão**; com `Restart=always`, o serviço ressuscita e a sessão é encerrada de
+  novo → **laço**. Casa com os fatos: o stop **sem** linha "Stopping
+  regolith-x11.service" (quem derruba é o gnome-session, pelo alvo), o
+  `dcuserservice` reiniciando **uma vez só** (no primeiro encerramento) e a sessão
+  **subir bem** antes de morrer (`gnome-session-initialized.target` + "Entering
+  running state"). Agrava: as units do 3.5 foram escritas para **gnome-session
+  48/49** e o noble tem **46** (`46.0-1ubuntu4`).
+- **Testes combinados (2026-12-14):** (a) sessão **`i3` puro** (`Exec=i3`, usa o
+  `/etc/i3/config` — sem gnome-session nem Regolith) e **`i3-with-shmlog`** (aí o
+  `i3-dump-log` funciona), para isolar "o X11+i3 funcionam aqui?"; (b) **drop-in
+  `Restart=no`** em `~/.config/systemd/user/regolith-x11.service.d/restart.conf` —
+  se a sessão ficar de pé com isso, o tropeço inicial era pontual e o
+  `Restart=always` era o motor do laço.
+- **Drop-in aplicado (2026-12-14):**
+  `~/.config/systemd/user/regolith-x11.service.d/restart.conf` com
+  `[Service] Restart=no` — conferido em `systemctl --user show
+  regolith-x11.service -p Restart` (era `always`) e em `systemctl --user cat`.
+  Reverter: `rm -rf ~/.config/systemd/user/regolith-x11.service.d/ && systemctl
+  --user daemon-reload`. O `RestartMode=direct` e o
+  `OnFailure=regolith-x11-failed.service` continuam como estão.
+- **Mecanismo do stop — achado em 2026-12-14, com o journal de UM ciclo:** o
+  `gnome-session-monitor.service` roda `/usr/libexec/gnome-session-ctl --monitor`,
+  que **cria `$XDG_RUNTIME_DIR/gnome-session-leader-fifo`** e, nas palavras das
+  próprias strings do binário, *"Start gnome-session-shutdown.target when receiving
+  EOF or a single byte on stdin"*. Esse alvo **conflita** com o da sessão
+  (`Conflicts=gnome-session-shutdown.target` no `gnome-session-x11@.target`) → é
+  **ele** que derruba a sessão, e é por isso que **não existe** a linha "Stopping
+  regolith-x11.service". Na tentativa das 20:10: o FIFO teve escritor por ~2,3s (o
+  "session leader") e depois deu EOF → shutdown. Ou seja: **o líder da sessão está
+  saindo ~2,3s depois de a sessão ficar pronta** (a sessão chega a
+  `gnome-session-x11-services-ready.target` + "Entering running state" antes).
+- **Com `Restart=no` o laço morre** (0 restarts): a sessão cai **uma vez** e volta
+  ao GDM. Isso **refuta** a parte "tropeço pontual" da hipótese: o shutdown é real
+  e recorrente — o `Restart=always` só o transformava em laço.
+- **`--builtin` NÃO é saída:** o gnome-session 46 não tem a opção (o `--help` lista
+  só `--systemd-service`, `--autostart`, `--session`, `--debug`, `--failsafe`) — o
+  caminho não-systemd que o próprio Regolith usa em jammy/bookworm não existe aqui.
+
+### 11ª rodada (2026-12-14: plano B — downgrade para o `noble v3.4`)
+
+Depois de a 10ª rodada provar que o X11, o i3 e o gnome-session estão sãos e que o
+problema é a camada de sessão do 3.5, fomos para o plano B.
+
+- **O repo tem o v3.4 para noble** — o `Release` do suite `noble` lista
+  `Components: main v3.2 v3.3 v3.4 v3.5`.
+- **Fonte trocada** em `/etc/apt/sources.list.d/regolith.list` (`noble v3.5` →
+  `noble v3.4`), com backup em `regolith.list.v35.bak`.
+- **Downgrade determinístico**: 56 pares `pacote=versão` tirados do `Packages` do
+  v3.4 (nada de resolver escolhendo por conta), com `--allow-downgrades`. A
+  **simulação** deu: `0 upgraded, 3 newly installed, 53 downgraded, 1 to remove and
+  31 not upgraded`.
+- **A única remoção** (`unclutter-xfixes`, do Ubuntu) é legítima e checada: o
+  `regolith-unclutter-xfixes` do v3.5 faz `Depends: unclutter-xfixes (>= 1.5)`,
+  enquanto o do v3.4 faz `Replaces/Provides/Conflicts: unclutter-xfixes` — o pacote
+  antigo **embute** o seu próprio. Os 3 "newly installed" são temas de ícone do
+  Ubuntu que a build antiga puxa (`gnome-icon-theme`, `faba-icon-theme`,
+  `moka-icon-theme`).
+- **Versões antes → depois**: `regolith-session-flashback` 1.3.1 →
+  **1.2.0-1ubuntu1**; `regolith-session-common` 1.3.1 → **1.2.0-1ubuntu1**;
+  `regolith-desktop` 4.11.0 → 4.10.0; `regolith-compositor-picom-glx` 1.4.1-1 →
+  1.4.0-1; `i3xrocks` (+11 módulos) 6.0.1 → 5.5.3; `ilia` 0.20.1 → 0.18.1;
+  `regolith-look-dracula` 0.11.0 → 0.9.3. Instalado sem erro, e **nenhum conffile do
+  Regolith estava modificado** localmente (`dpkg -V` limpo).
+- **O v3.4 tem a MESMA arquitetura de sessão**: a unit `regolith-x11.service` segue
+  `Type=notify` + `Restart=always` + `PartOf/BindsTo=regolith-x11.target`, e o
+  `regolith-x11.session` segue com
+  `RequiredComponents=…;gnome-flashback;regolith-x11;`. As diferenças que o 3.5
+  acrescentou são o **`RestartMode=direct`** e o **`regolith-x11-failed.service`**
+  (o v3.4 usa `OnFailure=gnome-session-failed.target` direto). → **o teste na
+  sessão é que decide.**
+- **Restos do 3.5 que sujariam o experimento** (arquivos de config do i3 cujos
+  donos só existem no 3.5 — e a config do v3.4 inclui esses diretórios com `*`, logo
+  executaria helpers do 3.5): `i3/config.d/40_workspace-memory`
+  (`regolith-i3-workspace-memory`), `i3/config.d/61_touchpad_gestures`
+  (`regolith-i3-touchpad-gestures`), `i3/config.d/80_wallpaper_folder`
+  (`regolith-i3-wallpaper-folder`) e `common/config.d/65_quick_toggles`
+  (`regolith-wm-quick-toggles`). Os **5 pacotes órfãos** (`+regolith-wallpaper-cycle`)
+  foram **removidos cirurgicamente** (`apt-get remove --purge` dos 5; simulado: só
+  `Purg`, **sem cascata**). O dotfiles **não** referencia nenhum deles (checado).
+- **NUNCA rodar `apt autoremove` nesta máquina**: a simulação mostrou que ele levaria
+  `i3xrocks` + módulos, `dracula-icon-theme`, `slop`/`libslopy`, `libglew2.2`,
+  `libluajit-5.1-2`, `libfwupd2`, `bridge-utils` e `ubuntu-fan`.
+- **Rollback** (volta ao 3.5): primeiro
+  `sudo cp /etc/apt/sources.list.d/regolith.list.v35.bak /etc/apt/sources.list.d/regolith.list`
+  e depois `sudo apt-get update && sudo apt-get install $(dpkg -l | awk '/regolith/{print $2}')`
+  — com a fonte em v3.5 o candidato fica maior que o instalado, então é um upgrade
+  normal.
+- **Estado ao fim da rodada**: fonte = `noble v3.4`, drop-in `Restart=no` no lugar, e
+  o teste da sessão Regolith/X11 é o próximo passo.
+- **Resultado do teste (2026-12-14): o v3.4 FALHA IGUAL.** 0 restarts (o drop-in
+  `Restart=no` segura o laço) e uma queda só: `Started` 20:31:44 → stop ~20:31:45.7 →
+  SIGKILL 20:31:50 → `Failed with result 'timeout'` → sessão encerrada. Ou seja: **a
+  versão do Regolith não é a variável** — a hipótese "3.5-on-noble quebrado" está
+  **refutada**, e o plano B se esgotou.
+- **Mecanismo refinado (v3.4):** o **líder** da sessão (o `gnome-session-binary
+  --session=regolith-x11` lançado pelo GDM) **vai embora ~1,2s depois de "Entering
+  running state"**; o FIFO do líder dá EOF; o `gnome-session-ctl --monitor` dispara o
+  `gnome-session-shutdown.target`; e o `gnome-session.target` fica **inactive** às
+  `20:31:45.712` — o mesmo instante em que o stop do serviço começa. Numa sessão **sã**
+  (GNOME) o `lsof` confirma o desenho: **escritor do FIFO =
+  `gnome-session-binary --session=ubuntu`** (o líder) e **leitor =
+  `gnome-session-ctl --monitor`**. Ou seja: o líder **sobrevive** no GNOME e **sai** no
+  Regolith.
+- **Workaround testado (2026-12-14):** `systemctl --user mask
+  gnome-session-monitor.service` (symlink em `~/.config/systemd/user/` → `/dev/null`;
+  `is-enabled` = `masked`). Vale a partir do **próximo** start de sessão — o manager da
+  sessão atual segue com a instância antiga (`Watching session leader`). A ideia: se é
+  o monitor que transforma a saída do líder em desmonte, a sessão sobrevive, porque o
+  i3/polybar são geridos pelo systemd e **não dependem do líder**. Reverter:
+  `systemctl --user unmask gnome-session-monitor.service`. O drop-in `Restart=no`
+  **fica** como segunda rede.
+- **Pendências desta linha de investigação:** (b) voltar para `noble v3.5` (o 3.4 não
+  comprou nada; o 3.5 é o da máquina de referência) e (c) reportar no upstream — o
+  repro é forte e **independente da versão** (3.4 e 3.5 caem igual em
+  noble/gnome-session 46, com GNOME e i3 puro sãos).
+- **O teste do mask foi INVALIDADO por um resto (2026-12-14):** o monitor da sessão
+  GNOME anterior (**PID 85473**) **continuou vivo** depois de a sessão GNOME acabar — e
+  o **FIFO é por usuário** (`$XDG_RUNTIME_DIR/gnome-session-leader-fifo`, compartilhado
+  entre sessões; o arquivo sobrevive, e o mtime dele mudou para 20:38 na tentativa). O
+  journal entregou: `gnome-session-monitor.service: Got notification message from PID
+  85473, but reception is disabled.` → **mascarar a unit não mata a instância já em
+  execução**, e é ela que segue lendo o FIFO e disparando o `gnome-session-shutdown.target`
+  na sessão nova. **Reteste limpo:** nenhum monitor vivo (conferido com `lsof`: ninguém
+  segurava o FIFO), o FIFO velho removido e a unit mascarada.
+- **Descartado:** o `--disable-acceleration-check` **existe** no `gnome-session-binary`
+  (as `strings` mostram "Disable hardware acceleration check" e o nome da opção) — não
+  é opção inválida.
+- **Reteste limpo do mask: TAMBÉM CAIU (2026-12-14, 20:41:58).** Sem monitor vivo,
+  FIFO velho removido e a unit mascarada, a sessão morreu igual — 0 restarts (o drop-in
+  segura) e queda ~2s depois de subir. **Diferença importante:** desta vez **não** houve
+  `Reached target gnome-session-shutdown.target` antes da queda; o que aparece é
+  `20:42:00.261 gnome-session.target - GNOME Session is inactive.` — **sem nenhuma linha
+  "Stopping"**. Ou seja: o **monitor está exonerado** (e o FIFO também, como gatilho
+  único) — o encerramento vem do nível do **gnome-session** (o gerente/líder da sessão),
+  e não de um `systemctl` nem de um alvo de shutdown explícito.
+- **Exonerados até aqui (todos com evidência):** a versão do Regolith (3.4 = 3.5), o
+  `Xresources`/cpp, o agente corporativo (ManageEngine), o `--disable-acceleration-check`,
+  o monitor/FIFO do líder, e o próprio X11/i3/gnome-session (GNOME/X11 e i3 puro são
+  estáveis nesta máquina).
+- **O que sobra:** o **líder/gerente da sessão** (`gnome-session-binary`) encerrando a
+  sessão ~2s depois de ela ficar pronta, só na sessão Regolith. Próximo instrumento
+  possível: rodar a sessão com **`--debug`** — o `regolith-session-x11-launch` repassa
+  `"$@"` ao `gnome-session`, então um entry de sessão próprio em
+  `/usr/local/share/xsessions/` (com `Exec=/usr/bin/regolith-session-x11-launch --debug`)
+  faria o gnome-session dizer **por que** encerra (a saída cai no journal).
+- **Instrumento de debug instalado (2026-12-14)** para o próximo teste: o entry de
+  sessão `/usr/local/share/xsessions/regolith-x11-debug.desktop` chama o wrapper
+  `/usr/local/bin/regolith-x11-debug`, que roda a sessão com `--debug` e manda a saída
+  para `~/regolith-debug/regolith-session-debug.log` (log estável, fora do `/tmp` —
+  p-14). As **fontes ficam versionadas com o plano**:
+  `plans/projeto/regolith-i3-no-ubuntu/regolith-x11-debug.desktop` e
+  `plans/projeto/regolith-i3-no-ubuntu/regolith-x11-debug.sh`. (`/usr/local/bin` não
+  existia nesta máquina; foi criado.)
+- **Rascunho da issue upstream guardado, NÃO postado (a pedido):**
+  `plans/projeto/regolith-i3-no-ubuntu/issue-upstream-x11-session.md` — repo alvo
+  `regolith-linux/regolith-desktop` (conferido: nenhuma das 27 abertas cobre), com a
+  nota de sanitização (sem hostname, MAC, nomes de terceiros ou empresa).
+- **O `--debug` não entregou a razão (2026-12-14, 20:49 e 20:53):** a saída do
+  `gnome-session-binary` (o líder) tem **7 linhas** e para — `Enabling debugging`,
+  `hardware acceleration check is disabled` e 4× `GLib-GIO-DEBUG: Using
+  cross-namespace EXTERNAL authentication`. **Nenhum erro, nenhum componente saindo.**
+  E como o wrapper ficou esperando o filho e a linha do `rc=` **nunca apareceu**, o
+  líder **não saiu: ele trava/para de logar**. Isso **refuta** a hipótese "o líder sai
+  e o DM encerra a sessão" — o wrapper manteve o processo da sessão vivo e a sessão
+  caiu igual.
+- **Pista concreta que sobrou (o FIFO):** abrir um FIFO para **escrita** bloqueia até
+  haver um **leitor**, e o leitor é o `gnome-session-ctl --monitor`. No journal, o
+  `gnome-session-monitor.service` **sobe na sessão GNOME** (20:32:16) e **não aparece
+  subindo** nas tentativas do Regolith depois disso — e o FIFO
+  (`/run/user/1001/gnome-session-leader-fifo`, por usuário) existe com **ninguém
+  segurando**. Hipótese: o líder fica **bloqueado no `open(FIFO, O_WRONLY)`**.
+  **Confundimento a lembrar:** o mask aplicado às 20:36 garante que o leitor **nunca**
+  sobe, então as tentativas 20:41/20:49/20:53 não servem para julgar isso; as tentativas
+  **sem** mask (20:10, 20:31) caíam igual, com o monitor presente.
+- **Placar final da investigação:** a sessão Regolith/X11 cai ~2s depois de ficar pronta
+  em **todas** as configurações tentadas (3.4 e 3.5; monitor mascarado e não; sem resto
+  de pacote; FIFO removido; com `--debug`), sempre com o `gnome-session.target` ficando
+  **inactive sem stop job**. O que resta exige instrumentação mais funda (`strace` no
+  líder) ou a visão de quem mantém o gnome-session.
+- **CAUSA RAIZ ACHADA (2026-12-14, 20:58, com `strace` no líder):** o líder **trava no
+  `open()` do FIFO**:
+
+  ```
+  20:58:32.975973 mknodat(AT_FDCWD, "/run/user/1001/gnome-session-leader-fifo", S_IFIFO|0666) = -1 EEXIST (File exists)
+  20:58:32.976086 openat(AT_FDCWD, "/run/user/1001/gnome-session-leader-fifo", O_WRONLY|O_CLOEXEC) = ? ERESTARTSYS
+  20:58:42.610953 --- SIGHUP {si_signo=SIGHUP, si_code=SI_KERNEL} ---
+  20:58:42.614466 +++ killed by SIGHUP +++
+  ```
+
+  Abrir um FIFO para **escrita** bloqueia até haver um **leitor** — e o leitor
+  (`gnome-session-ctl --monitor`, via `gnome-session-monitor.service`) **não sobe na
+  sessão Regolith**: nenhuma linha "Starting gnome-session-monitor" naquela sessão,
+  **mesmo com a unit desmascarada**. O líder fica **10s bloqueado** e morre por
+  **SIGHUP** → a sessão cai. (O FIFO é **por usuário** e o **líder** é quem o cria —
+  o `mknodat` deu `EEXIST` porque o arquivo da sessão anterior persistiu.)
+  - **Deadlock provável (hipótese):** o gerente da sessão só sobe o monitor **depois**
+    de o líder se declarar pronto, e o líder não chega lá porque está bloqueado no
+    FIFO. Na sessão **GNOME** funciona — provavelmente porque um monitor de uma sessão
+    anterior segue vivo e segura o FIFO para leitura (é a explicação que casa com o
+    `gnome-session-monitor` da GNOME **nunca** ter parado no journal depois de 20:32).
+  - **Workaround candidato:** garantir um **leitor permanente** no FIFO. Como um
+    serviço *de usuário* morre com a sessão (e perde a corrida), o candidato é um
+    serviço **de sistema** que abra o FIFO para leitura e o mantenha aberto.
+- **CAUSA RAIZ FINAL (2026-12-14, ~21:15): o problema NÃO é o Regolith — é o dotfiles.**
+  Com os parciais do i3 do dotfiles **escondidos** (o symlink `~/.config/regolith3/i3`
+  movido para `i3.disabled`, e um diretório vazio no lugar), a sessão **Regolith/X11
+  FICOU DE PÉ**: `XDG_SESSION_DESKTOP=regolith-x11`, `i3 -c /etc/regolith/i3/config`
+  estável, `regolith-x11.service` com **`NRestarts=0`** e **zero laços**. Ou seja: **a
+  config de fábrica do Regolith funciona no noble** — o que quebrava era a config do i3
+  do dotfiles (um dos 5 parciais: `80_keybindings`, `81_notifications`,
+  `85_battery_alert`, `99_polybar`, `99_window`).
+  - **O mecanismo:** quem encerra é o **GDM** — o `sighup-watch` (bpftrace) pegou
+    `gdm-session-worker` mandando **SIGHUP para PID negativo** (o grupo de processos da
+    sessão). E o `Xorg.0.log` mostrava o **re-probe de EDID/RandR** como última coisa
+    antes de o X morrer — e quem chama `xrandr` é o `i3-polybar-reload.sh` do dotfiles
+    (`export PRIMARY_DISPLAY=$(xrandr -q | grep conn | grep primary ...)`), que **só**
+    roda na sessão Regolith. **Suspeito nº 1: `99_polybar.conf`.**
+  - **Instrumentos (transitórios; fontes versionadas com o plano):** `sighup-watch`
+    (bpftrace — nomeia quem manda SIGHUP; foi o que pegou o `gdm-session-worker`) e
+    `session-monitor` (D-Bus login1/systemd1). Fontes em
+    `plans/projeto/regolith-i3-no-ubuntu/{sighup-watch.sh,session-monitor.sh}`.
+  - **A issue upstream (c) está CANCELADA** — não é bug do Regolith; bom que ficou
+    guardada. O rascunho fica como registro histórico em
+    `plans/projeto/regolith-i3-no-ubuntu/issue-upstream-x11-session.md`.
+  - **Próximo passo:** bisectar os 5 parciais **na própria sessão viva** (reabilitar um
+    de cada vez e rodar `i3-msg reload`), e então corrigir o arquivo culpado.
+- **A CAUSA É A POLYBAR SUBINDO NO LOGIN (2026-12-14, ~21:37) — bissecção fechada:**
+  - `99_polybar.conf` habilitado + login limpo → **cai**;
+  - o `i3-polybar-reload.sh` rodado **na mão** (sessão já assentada) → **sobe a barra e
+    NÃO cai**;
+  - parcial com **só** `exec_always --no-startup-id xrandr -q` → **não cai** (o X
+    sobrevive ao re-probe; a assinatura de EDID aparece no `Xorg.0.log` e o log
+    continua depois dela);
+  - parcial com **só** `exec_always --no-startup-id polybar --reload … main` → **cai**.
+  → **Subir a polybar ~1s depois do login derruba o servidor X**, e o GDM então encerra
+  a sessão (`gdm-session-worker` → SIGHUP no grupo). Os outros 4 parciais são **inertes**
+  (só `bindsym`/regras, 0 execs).
+- **Correção aplicada no dotfiles (working tree, SEM commit — p-01):** guarda no topo do
+  `i3/scripts/i3-polybar-reload.sh` — espera até 30 s o servidor X ter **10 s de vida**
+  antes de mexer na barra (`_x_uptime()` = `ps -o etimes= -p "$(pgrep -x Xorg | head -1)"`).
+  É **workaround**: o fundo é um bug do X/driver (a polybar subindo nessa janela); o
+  `xrandr`/`PRIMARY_DISPLAY` **continua necessário** (o monitor primário desta máquina é
+  o `HDMI-1`, não o `eDP-1` do default do polybar config).
+- **Instrumentos a desmontar quando fechar:** `sudo systemctl stop sighup-watch
+  session-monitor`; o entry de debug (`/usr/local/share/xsessions/regolith-x11-debug.desktop`
+  + `/usr/local/bin/regolith-x11-debug`) e a fonte dos dois ficam em
+  `plans/projeto/regolith-i3-no-ubuntu/`.
+
+### 12ª rodada (2026-12-14, ~21:40: a guarda de 10 s não bastou; o X não morre)
+
+Medido na máquina do trabalho (boot 0), com todos os 5 parciais do dotfiles de volta:
+
+- **A guarda de 10 s entrou e não resolveu** — o login caiu igual. **Mas a guarda não é
+  confiável:** ela mede `pgrep -x Xorg | head -1`, e esse `Xorg` pode ser de outro escopo
+  (ex.: o do greeter) — aí o uptime volta grande e ela **não espera nada**. Trocada pelo
+  **uptime do i3** (`pgrep -x i3`, 1 por sessão, inequívoco) com limiar generoso (60 s) e
+  **log de diagnóstico** em `~/regolith-debug/polybar-reload.log`.
+- **O servidor X NÃO morre.** Na queda das 21:40, a sessão viveu de `21:40:03` a ~`21:40:14`;
+  o X **seguiu logando** (re-probes de EDID às `21:40:06` e `21:40:14`) e só terminou às
+  `21:40:23` (`Server terminated successfully (0)`) — **depois** do SIGKILL do systemd. Quem
+  encerra é o **GDM, por fora**: `gdm-session-worker` → SIGHUP no grupo, **sem rastro no
+  journal** entre `21:40:07` e `21:40:19` e **sem `StopUnit` no bus** — confirma a 10ª rodada.
+- **Descartado com evidência nesta rodada:**
+  - a falha `org.gnome.SettingsDaemon.XSettings.service` — **idêntica** na sessão que
+    **sobreviveu** (a do teste do `xrandr`);
+  - a linha `gnome-session.target - GNOME Session is inactive` — também aparece na que
+    sobreviveu (é o teardown da sessão **anterior**, não a morte desta) → red herring;
+  - hang de GPU: journal do kernel limpo (0 `i915`/DRM HANG/reset);
+  - a config do i3: `i3 -C` acusa só 12 `Duplicate keybinding` benignos (o
+    `80_keybindings.conf` re-bindando `$mod+space`/`$mod+r` do Regolith);
+  - os scripts dos módulos da polybar: nenhum mexe em sessão/display (`grep` por
+    `systemctl`/`loginctl`/`pkill`/`gnome-session` só acha `is-active bluetooth.service`
+    e o `powermenu.sh`).
+- **Não é regressão do reboot de hoje:** o boot **-1** (02/dez → 14/dez) **já tinha o laço** —
+  **158** `Regolith is launching i3` e `restart counter` em **157**, tudo na última hora antes
+  do reboot. Lá a polybar aparece só como **vítima** (`Killing process … (polybar)` a cada
+  ciclo) — o que a 10ª rodada registrou; a 11ª mostrou que ela é o **gatilho**.
+- **Pista anotada:** o picom loga `win_bind_pixmap ERROR: Failed to get named pixmap for
+  window 0x…(polybar…)` no boot -1 — a interação polybar × compositor existe, mas é
+  **sintoma** do churn de janelas do laço, não causa medida.
+- **Estado:** guarda nova **no working tree, SEM commit (p-01)**, esperando o teste de login.
+
+### 13ª rodada (2026-12-14, ~22:06: CAUSA RAIZ — o `STOPPING=1` do `systemctl`)
+
+- **A guarda de 60 s entrou e não resolveu** — e isso **derruba a hipótese de tempo**. O log do
+  script: `guarda vencida: i3_uptime=61` e `subindo a polybar` às `22:03:32`; o teardown começa no
+  **mesmo segundo** (`stop-sigterm` vencendo em `22:03:37`). Com 10 s ou com 61 s, cai igual.
+- **Causa raiz, provada SEM login:** a `regolith-x11.service`
+  (`/usr/lib/systemd/user/regolith-x11.service`) é **`Type=notify` com `NotifyAccess=all`** —
+  **qualquer** processo do cgroup da sessão pode falar com o systemd pelo `NOTIFY_SOCKET`. Quem
+  manda a mensagem fatal **não é a polybar**: são os **`systemctl`** que os módulos dela chamam
+  (`bt-device-status.sh:37` → `systemctl is-active bluetooth.service`). O `systemctl` é um cliente
+  curto do systemd e anuncia o próprio ciclo de vida no socket — **`STOPPING=1`** + `EXIT_STATUS=%i`
+  (o literal está no binário dele; medido: 4 chamadas → 6× `STOPPING=1`, 5× `EXIT_STATUS=0` e
+  1× `BARRIER=1`). Com `NotifyAccess=all`, o systemd aceita isso de qualquer processo do cgroup e
+  conclui que a **sessão** está parando → **encerra a sessão inteira** (i3, picom, a barra).
+  **Por que só no login:** o **i3 tira o `NOTIFY_SOCKET` do próprio ambiente** (a string está no
+  binário dele) **depois** de rodar os `exec`/`exec_always` iniciais — então só o que sobe na janela
+  de startup do i3 herda a variável (e o `99_polybar.conf` é um `exec_always`). Depois disso, nada
+  que o i3 suba a tem: é por isso que a polybar rodada à mão no terminal nunca derrubou nada e que
+  o `picom` de um `i3-msg restart` não tem a variável.
+  Reprodução mínima, com 3 controles:
+
+  | serviço | resultado |
+  | --- | --- |
+  | `Type=notify` + `NotifyAccess=all`, **sem** polybar | `active (running)` |
+  | polybar **sem** notify (`Type=exec`) | `active (running)` |
+  | `Type=notify` + `NotifyAccess=all` + **polybar** | `Got notification message from PID … (STOPPING=1)` → `stop-sigterm` → `stop-sigkill` → `Failed with result 'timeout'` — **igual à sessão** |
+
+- **Por que a polybar à mão no terminal não derrubava:** o atalho de terminal é
+  `systemd-run --user --scope $wm.program.terminal` → a polybar ficava num **scope próprio, fora do
+  cgroup da sessão** → **sem `NOTIFY_SOCKET`** → nada a anunciar. É também por isso que "1 s ou 61 s
+  dá no mesmo": **não é hora, é cgroup**.
+- **Descartados nesta rodada:** o `pkexec` do `update-notifier` (aparece no mesmo minuto, mas é o
+  update-notifier e também ocorre **depois** das quedas), `bluetoothctl` e `pactl` (linkam
+  `libsystemd`, mas não mandam `STOPPING=1`), o `--reload` (sem ele também cai), o hang de GPU, a
+  config do i3 e o `XSettings` (idêntico na sessão que sobreviveu).
+- **Correção (working tree, SEM commit — p-01):** `unset NOTIFY_SOCKET` no topo do
+  `i3/scripts/i3-polybar-reload.sh` — a polybar e os módulos dela deixam de alcançar o systemd da
+  sessão. **Verificado de ponta a ponta, sem login:** o **script real** num serviço
+  `Type=notify`+`NotifyAccess=all` (com `DISPLAY`) → `active (running)` **com a polybar de pé**; a
+  polybar crua, sem o `unset`, morre igual. A guarda de 60 s **saiu** (era workaround da hipótese
+  errada); o log de diagnóstico fica até a verificação numa sessão de verdade.
+- **Alternativas consideradas e NÃO aplicadas:** drop-in com `NotifyAccess=main` (faria o systemd
+  ignorar notify de não-main) — mexe no contrato da unit do distro; e
+  `UnsetEnvironment=NOTIFY_SOCKET` na unit **quebraria** o `Type=notify` (o `regolith-session-x11`
+  não conseguiria mandar `READY=1`).
+- **VERIFICADO E FECHADO (2026-12-14, ~22:24–22:28):** o login no Regolith/X11 **ficou de pé**, com a
+  barra subindo **1 s depois** do i3 (`22:24:06` i3 → `22:24:07` polybar, `NOTIFY_SOCKET=<vazio>`,
+  `NRestarts=0`, janela da barra desenhada), e o **reload** (`i3-msg restart`) também passou: a sessão
+  **não** reiniciou (mesmo i3/X, `ExecMainStartTimestamp` igual), a barra sumiu e voltou em 2 s, e o
+  `sighup-watch` não pegou SIGHUP novo. O laço morreu: **60 lançamentos da sessão às 19h → 1** depois
+  da correção.
+- **Aparato desmontado:** log de diagnóstico tirado do script, drop-in `Restart=no` revertido
+  (`Restart=always` de volta) e os instrumentos removidos (`sighup-watch`, `session-monitor`,
+  `regolith-x11-debug` e o entry de debug do GDM). As **fontes** seguem versionadas nesta pasta, e os
+  logs de runtime ficam em `~/regolith-debug/` (inclui o `polybar-reload.log` da verificação).
+- **Falta:** **voltar o Regolith ao 3.5** (o `noble v3.4` era plano B de uma hipótese errada — a
+  versão nunca foi o problema) e refletir o `unset NOTIFY_SOCKET` no runbook, já que é armadilha de
+  setup.
+
+### 14ª rodada (2026-12-14, ~22:47: o `pinentry` em loop e uma 2ª morte da sessão)
+
+Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith/X11:
+
+- **Sintoma:** abrir o `nvim` (que dispara a YubiKey) → o `pinentry` aparece, a senha é digitada e
+  **o prompt volta em loop** (a cada ~2 s). A sessão morreu **duas vezes** no meio disso
+  (`22:46:43` e `22:47:27`) e o Dalton voltou para o i3 puro.
+- **O loop (hipótese forte):** o módulo `gpg-key-status` da polybar (`status-gpg-key-expire.sh`,
+  `interval = 5`) roda `gpg -k <email>` **a cada 5 s**; no log os prompts se repetem em ciclos de
+  ~2 s (`p0`,`p1`,`p0`,`p1`…) — bate com o intervalo. Leitura: cada rodada abre/fecha a sessão com o
+  cartão e **cancela o callback de PIN** da operação interativa (`PIN callback returned error: IPC
+  call has been cancelled`), então o `nvim` re-tenta → novo prompt → loop. **Teste de 1 min:**
+  comentar o módulo (ou subir o `interval`) e repetir o fluxo do `nvim`.
+- **A morte da sessão:** assinatura **diferente** das anteriores — aqui houve **shutdown limpo** do
+  gnome-session (`Stopping regolith-x11.service` → `gnome-session-shutdown.target` → dbus reiniciado
+  → `Stopped`), com `Result=success` e `NRestarts=0`. O `gnome-flashback.service` parou **junto**
+  (é o componente que o gnome-session encerra), não antes — ou seja, não foi ele que morreu sozinho.
+  **Falta nomear o emissor do notify** (se for o mesmo mecanismo): com
+  `systemctl --user log-level debug` o systemd loga `Got notification message from PID …`; ou um
+  uprobe em `sd_notify` da `libsystemd`.
+- **Módulo `gpg-key-status` ajustado (working tree, sem commit):** o script
+  (`i3/scripts/status-gpg-key-expire.sh`) agora **cacheia** o valor em
+  `~/.cache/i3-gpg-key-expire/` com **TTL de 12 h** e só consulta o `gpg` quando o cache vence
+  — sempre com **`--batch`** (listagem nunca pede PIN). O valor sai de `--with-colons` (não
+  depende do idioma, ao contrário do `grep 'exp…'` no texto localizado) e é o **menor
+  vencimento futuro** entre primária e subchaves, ignorando revogadas/expiradas (a 1ª tentativa
+  devolveu `-2337d`, de um subkey que expirou em 2020 e que a listagem normal esconde). O
+  `interval` do módulo na polybar caiu de **5 s → 300 s**, e o shebang quebrado
+  (`#/usr/bin/env zsh`) foi corrigido. Medido: 1ª rodada cria o cache (`2027-07-01`), 2ª rodada
+  **não executa o `gpg`**, e os 3 formatos de label saem certos.
+- **Mas o módulo NÃO é a causa do loop (medido):** o `gpg -k` — mesmo sem `--batch` — **não
+  toca o cartão** (o `scdaemon`/`gpg-agent` não registram nada no journal). Os prompts de PIN do
+  log são de **SSH** (`ssh sign request failed … <Pinentry>` + `scdaemon: app_auth failed`),
+  então o loop vem de uma **operação de SSH sendo re-tentada** — o próximo passo é o lado do SSH
+  (quem conecta no socket do `gpg-agent`/`SSH_AUTH_SOCK` e re-tenta).
+- **A causa do "abrir o nvim triga a YubiKey" (medida, sem precisar de loop):** o `~/.gitconfig` tem
+  `[url "ssh://git@github.com/"] insteadOf = https://github.com/` — **todo GitHub HTTPS vira SSH**
+  (provado com `GIT_TRACE=1`: o `git ls-remote` executa `ssh git@github.com`), e o agente SSH é o
+  `gpg-agent`, cuja **única chave é a do cartão** (`ssh-add -l` → `cardno:6250168`). O LazyVim vinha
+  com `checker.enabled = true`, que faz `git fetch` nos plugins **no startup** → cada fetch é um SSH
+  → o cartão → PIN. Com o PIN cacheado por só **60 s** (`gpg-agent.conf`: `default-cache-ttl 60`),
+  quase toda abertura pede PIN; e fetches concorrentes cancelam o prompt um do outro → **loop**.
+  O `commit.gpgsign = true` (com `signingKey = 05570C19E57F6BB4!` — o `!` = chave no cartão) também
+  manda o cartão em **todo commit**.
+- **Correção do checker (working tree, sem commit):** `checker.enabled = false` no
+  `nvim/lazyvim/lua/config/lazy.lua` (com o porquê em comentário); atualizar plugins na mão com
+  `:Lazy update`. Alternativa considerada: `enabled = true, concurrency = 1` (o lazy tem a opção) —
+  manteria as checagens serializadas, mas o cartão continuaria sendo tocado ao abrir o nvim.
+- **Estado:** a sessão atual é a **Regolith/X11** (com o fix do `unset NOTIFY_SOCKET`); o módulo de
+  GPG foi ajustado (cache + `--batch`) e o checker do lazy desligado — falta o teste do `nvim`.
+
+### 15ª rodada (2026-12-14, ~23:40: fechamento da noite)
+
+- **O que fechou:** o loop do `pinentry` **não era** o módulo de GPG da barra (o `gpg -k` não toca o
+  cartão — medido) e **não era** o `nvim` sozinho: era o **`checker` do LazyVim** (fetch dos 56
+  plugins no startup) somado ao `insteadOf` do `gitconfig` (todo GitHub HTTPS → SSH) e à chave
+  **no cartão**. Um prompt cancelado **à mão** não gera loop (medido: 4 prompts / 6 cancelamentos
+  e a sessão seguiu); o loop tinha **28 prompts / 58 cancelamentos** em um minuto.
+- **Ajustes no dotfiles (working tree, sem commit):** `checker.enabled = false`
+  (`nvim/lazyvim/lua/config/lazy.lua`) e o `insteadOf` **comentado** (`git/gitconfig`, com o
+  porquê e o "descomentar para voltar"). O remote do dotfiles é SSH, então não é afetado; push por
+  HTTPS passa a pedir credencial (não há `credential.helper`).
+- **Runbook atualizado** (§9 "Armadilhas conhecidas"): linha do laço de ~6 s + a nota do
+  `NOTIFY_SOCKET` (por que só no startup engana) na tabela de sessão, e a subseção nova
+  **"Cartão (YubiKey) / GPG"** (o `nvim` acendendo o YubiKey, o loop modal + emergência, o TTL de
+  60 s, os três agentes SSH e o diagnóstico).
+- **Ideia registrada:** `ideias/ssh-agents-do-chaveiro.md` — desligar os agentes SSH do chaveiro
+  (`gcr-ssh-agent` e o autostart `gnome-keyring-ssh`), deixando só o `gpg-agent` dono do SSH.
+- **Pendências:** **rollback do Regolith ao 3.5** (amanhã — o `noble v3.4` era plano B de uma
+  hipótese errada) e os **commits** (6 arquivos de código + memória) depois do review do Dalton
+  (p-01). Nada foi commitado nesta rodada.
+
+### 16ª rodada (2026-12-15: a barra perdia 14 glifos — a fonte era v2)
+
+- **Sintoma:** faltavam ícones na barra — split h/v/stacked, teclado/mouse/fone de BT, CPU e
+  som mudo.
+- **Causa:** a fonte versionada no dotfiles (`fonts/nerdfonts-firacode-regular.otf`) era da
+  **geração v2** do Nerd Fonts (só a faixa PUA do BMP), e o config usa glifos da **v3**
+  (Octicons, Material Design Icons, Codicons). A polybar logava `Dropping unmatched character`
+  para **14 glifos** — incluindo **2 módulos que ainda não tinham aparecido** (apt-updates e
+  bambu). O terminal usa a mesma fonte (`gnome.terminal.font`), então também perdia.
+- **Por que não fallback:** a ideia inicial era acrescentar o `Symbols Nerd Font` (v3) como
+  fallback (a polybar itera as fontes e usa a 1ª que desenha o glifo). O Dalton preferiu **fonte
+  única**, para ficar igual em **todas** as máquinas que o dotfiles alimenta.
+- **O que a troca exigiu:** a v3 **removeu a faixa antiga do Material Design Icons**
+  (U+F500–U+FD46) e mudou para o plano 15; 4 codepoints do dotfiles caíam lá. Todos são **código
+  morto** (o `netskope-mitm-status.sh` não é referenciado em lugar nenhum; os defaults do
+  `bt-device-status.sh` nunca são usados — o config sempre passa `$2`/`$3`; 2 estão num
+  comentário), mas foram remapeados para os equivalentes v3: `F7CA→󰋋F02CB` (`md-headphones`),
+  `FCCC→󰟎F07CE` (`md-headphones_off`), `F997→󰒘F0498` (`md-shield`), `FBA3→󰚥F06A5`
+  (`md-power_plug`).
+- **Feito (commit `2b15f03`):** `fonts/nerdfonts-firamono-regular.otf` (v3.5.1) — **mesmo nome de
+  família** (`FiraMono Nerd Font`), então **nenhum config muda** (barra, rofi, terminal,
+  powermenu); arquivo renomeado (o antigo dizia "firacode", mas a fonte sempre foi Fira Mono).
+- **Verificação:** inventário dos glifos usados — os **52** estão cobertos (**0 `Dropping`**); a
+  barra recarregada mostra os ícones; `split-status`/`bt-device-status.sh` rodados na mão devolvem
+  os glifos certos.
+- **⚠️ Atualizar na OUTRA máquina:** `git pull` + **`fc-cache -f ~/.fonts`**. A fonte é versionada
+  em `fonts/` e linkada em `~/.fonts`; sem o `fc-cache`, o fontconfig fica com o cache antigo e os
+  ícones continuam faltando.
+
+## Armadilhas do debug da sessão X11 (14/12)
+
+O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
+detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "como reproduzir"):
+
+1. **A unit da sessão é `Type=notify` + `NotifyAccess=all`** → **qualquer** processo do cgroup da
+   sessão que mande `STOPPING=1` pelo `NOTIFY_SOCKET` faz o systemd **encerrar a sessão inteira**
+   (com `Restart=always`, vira laço de ~6 s).
+2. **O `systemctl` manda `STOPPING=1` + `EXIT_STATUS=%i` em TODA invocação** (é um cliente curto do
+   systemd). Um `systemctl is-active …` dentro de um script que o i3 sobe no startup derruba a
+   sessão — foi o `bt-device-status.sh` chamando `systemctl is-active bluetooth.service`.
+3. **O i3 limpa o `NOTIFY_SOCKET` do próprio ambiente DEPOIS dos `exec`/`exec_always` iniciais.**
+   Só quem sobe na **janela de startup** herda a variável. Rodar o mesmo comando à mão, minutos
+   depois, **não** derruba nada — é o que faz o diagnóstico parecer mentira.
+4. **Não é tempo, é cgroup.** A polybar rodada à mão no terminal fica num **scope próprio**
+   (`systemd-run --scope`, o atalho do `wm.program.terminal`), **fora** do cgroup da sessão → sem
+   `NOTIFY_SOCKET`. As guardas de 10 s e 60 s eram **pista falsa**.
+5. **`NotifyAccess=main`** foi testado e **rejeitado** (o systemd falha a unit com
+   `Result=protocol`); `UnsetEnvironment=NOTIFY_SOCKET` na unit **quebraria** o `Type=notify`.
+6. **O loop do `pinentry` não era o módulo de GPG da barra** (o `gpg -k` **não toca o cartão** —
+   medido). Era o **`checker` do LazyVim** (fetch dos 56 plugins no startup) + o **`insteadOf`** do
+   git (todo GitHub HTTPS → SSH) + a única chave SSH **no cartão** → dezenas de PINs concorrentes,
+   um cancelando o outro (`IPC call has been cancelled`).
+7. **Contraste que separa bug de uso:** um prompt cancelado **à mão** não gera loop (4 prompts / 6
+   cancelamentos e a sessão segue); o loop tinha **28 / 58 em um minuto**.
+8. **Há três agentes SSH** na sessão (`gpg-agent`, gnome-keyring e `gcr-ssh-agent`) → o
+   `SSH_AUTH_SOCK` varia conforme de onde o processo nasceu (ideia registrada:
+   `ideias/ssh-agents-do-chaveiro.md`).
+9. **Probe que acende o cartão:** `ssh-add -l` e `gpg-connect-agent 'KEYINFO --list'` **pedem PIN**
+   com a cache fria — evitar em diagnóstico.
+
 ## Passo atual
-Regolith 3.5 rodando (sessão X11), `origin/master` = `12e73c7` (o módulo do GitHub
-Status foi comitado e enviado em `e1e634b`/`7c5094e`; a 8ª rodada da máquina do
-trabalho e a **implementação dos nomes de BT** — lib + script + clique +
-config/runbook — foram comitadas e empurradas em `67226ae`..`12e73c7`). Fechados:
+**A sessão Regolith/X11 está funcionando** (máquina do trabalho) e as três frentes de debug estão
+fechadas e **commitadas** (2026-12-15): a causa raiz do laço da sessão (o `unset NOTIFY_SOCKET` no
+`i3-polybar-reload.sh`, commit `fc93657`), o loop do `pinentry` (o `checker` do LazyVim + o
+`insteadOf` do git, commits `b2f793a`/`32c136a`) e a **fonte v2 → v3** (commit `2b15f03`, que
+devolveu os 14 glifos que a barra perdia). O working tree está limpo (fora a memória). **Falta:** o
+**rollback do Regolith para o 3.5** (o `noble v3.4` era plano B de uma hipótese errada) e, na
+**outra máquina**, `git pull` + `fc-cache -f ~/.fonts`.
+`origin/master` = `12e73c7`; o **master local está 6 commits à frente** (os fixes de 2026-12-15,
+`2b15f03`..`9c8ca44`, ainda **não empurrados**). Antes: o módulo do GitHub Status foi comitado e
+enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do trabalho + a **implementação dos nomes
+de BT** (lib + script + clique + config/runbook) foram empurradas em `67226ae`..`12e73c7`. Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
 notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
 (`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
@@ -1032,25 +1586,28 @@ Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-
 (8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
-1. **Nomes de BT por máquina**: **fechado** — implementado, comitado e empurrado
-   (`67226ae`..`12e73c7`); na máquina do trabalho a conferência dos devices foi
-   **feita** (os três casam com os defaults → **nada** a preencher em `bt.*`).
-   Falta só o **clique real** na sessão X11.
-2. **Picom**: confirmar as descobertas da 9ª rodada — o `picom.conf` do dotfiles
-   **não** é lido pelo Regolith 3.5 (vale o `/etc`) — e decidir entre (a) link em
-   `~/.config/regolith3/picom/config`, (b) a chave
-   `regolith.compositor.picom.config` no `Xresources.d/machine` ou (c) adotar o
-   `/etc`. Confirmar na sessão com `pgrep -a picom`.
-3. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
+1. **Sessão X11 do Regolith (máquina do trabalho)**: **fechado** (13ª–16ª rodadas) — a sessão roda
+   com a barra, o loop do `pinentry` está resolvido e a **fonte foi para a v3** (os 14 glifos
+   voltaram); os commits de 2026-12-15 saíram (`2b15f03`..`9c8ca44`, **falta empurrar**). Resta só
+   **voltar o Regolith ao 3.5** (rollback na 11ª rodada — o `noble v3.4` era plano B de uma
+   hipótese errada) e, na **outra máquina**, `git pull` + `fc-cache -f ~/.fonts`.
+2. **Picom**: a pergunta mudou — o que vale é o `picom.conf` **do look**
+   (`/usr/share/regolith-look/dracula/picom.conf`), não o do dotfiles. Decidir se
+   o dotfiles **assume** o picom (link em `~/.config/regolith3/picom/config`, 1º
+   da cadeia) ou se o `picom/` do dotfiles sai (hoje é config morta).
+3. **Nomes de BT por máquina**: fechado (implementado, comitado e empurrado em
+   `67226ae`..`12e73c7`; conferência dos devices feita — os três casam com os
+   defaults). Falta só o **clique real** na sessão X11.
+4. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
    com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-4. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
+5. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
    resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-5. **Bambu — staleness**: se a impressora cair no meio da impressão, o
+6. **Bambu — staleness**: se a impressora cair no meio da impressão, o
    `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
    texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
    (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
    documentado no runbook, §5.2.
-6. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
+7. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
    O `apt-updates` está zerado (upgrade feito em 2026-12-13) e a contagem agora limpa.
 
 ## Handoff
