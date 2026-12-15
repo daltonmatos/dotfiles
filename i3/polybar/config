@@ -222,7 +222,7 @@ label-low = %percentage:2%%
 format-low-background = ${colors.background-alt}
 format-low-underline = ${colors.alert}
 
-#label-full =   %percentage%% ﮣ
+#label-full =   %percentage%% 󰚥
 format-full = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:} %{A}
 #format-full =   
 #label-discharging = ""
@@ -231,7 +231,7 @@ label-discharging = %percentage:2%%
 format-discharging = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:}<animation-discharging>  <label-discharging>%{A}
 
 #label-charging = %percentage:2%
-#format-charging = <animation-charging>  <label-charging>% ﮣ
+#format-charging = <animation-charging>  <label-charging>% 󰚥
 label-charging = ""
 format-charging = %{A1:~/.i3/polybar/scripts/module-detail.sh battery:}<animation-charging> <label-charging>%{A}
 format-background = ${colors.background-alt}

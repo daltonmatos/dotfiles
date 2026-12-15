@@ -13,8 +13,8 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/bt-lib.sh"
 
 ROLE=${1:-}
-ICON_PAIRED=${2:-}
-ICON_NOT_PAIRED=${3:-ﳌ}
+ICON_PAIRED=${2:-󰋋}
+ICON_NOT_PAIRED=${3:-󰟎}
 # 4o argumento (opcional): glifo de "carregando". O UPower `state: charging`
 # (ou o solaar, como último recurso) informa isso.
 ICON_CHARGING=${4:-}

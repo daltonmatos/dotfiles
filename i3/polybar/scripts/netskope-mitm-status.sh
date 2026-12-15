@@ -11,7 +11,7 @@ while true; do
   IS_CONNECTED=$(${NETSKOPE_BIN_PATH} show-pa | grep Status: | awk '{print $2}')
 
   if [ ${BYTES_SENT} -gt 0 ] || [ "${IS_CONNECTED}" = "Connected" ]; then
-      echo "%{+u}%{u#00FF00} 聯 ${LABEL} %{u-}%{-u}"
+      echo "%{+u}%{u#00FF00} 󰒘 ${LABEL} %{u-}%{-u}"
     else
       echo ""
     fi
