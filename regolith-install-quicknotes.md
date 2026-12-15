@@ -180,6 +180,20 @@ pacotes **novos** (dependências: `i3xrocks-*`, `regolith-i3-next-workspace`,
 alerta é remoção de pacote **fora** da cadeia do Regolith. Depois do upgrade:
 `cat /etc/regolith/version` → `REGOLITH_VERSION=3.5`.
 
+**Na máquina do trabalho (2026-12-15) foi:** **59 upgraded + 6 novos, 0 remoções** — os 6 novos são
+`regolith-i3-touchpad-gestures`, `regolith-wallpaper-cycle`, `regolith-i3-wallpaper-folder`,
+`regolith-i3-workspace-memory`, `regolith-wm-quick-toggles` e `unclutter-xfixes`; os `regolith-*`
+foram para `4.13.1`. O `full-upgrade` levou **também** os pendentes das outras fontes (`kubectl`,
+`google-cloud-cli`, `teamviewer-host`, `libgphoto2-*`). Três coisas que morderam:
+
+- um **404 transitório** do `security.ubuntu.com` (mirror dessincronizado) **aborta tudo** com
+  exit 100 antes de instalar — é só repetir (o mesmo arquivo voltou 200);
+- use `-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` para **não travar**
+  em prompt de config (o shell não-interativo fica pendurado);
+- o `needrestart` reinicia serviços no fim e **tentou reiniciar o `falcon-sensor`** (CrowdStrike):
+  o `ExecStartPre` falhou com `219/CGROUP` e o unit ficou `failed` (os processos antigos seguiam
+  vivos) — **o reboot resolve**.
+
 Ordem que funciona (cada passo depende do anterior):
 
 1. trocar o componente e `apt update` (acima);

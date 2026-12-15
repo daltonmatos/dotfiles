@@ -1574,6 +1574,26 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   versões.
 - **Pendências:** o **rollback para o `noble/3.5`** (o próximo passo) e, depois, instalar os looks.
 
+### 18ª rodada (2026-12-15, sessão 2: o rollback para o `noble/3.5`)
+
+- **Feito:** o repo voltou ao **`noble v3.5`** (o `regolith.list.v35.bak` restaurado) → `apt update`
+  → `apt full-upgrade` (com `--force-confdef/--force-confold` para não travar em prompt de config).
+  Resultado: **59 upgraded, 6 newly installed, 0 to remove** — `/etc/regolith/version` agora é
+  **`REGOLITH_VERSION=3.5`** (os `regolith-*` em `4.13.1`; `regolith-desktop` `4.11.0`).
+- **A 1ª tentativa falhou** (exit 100): 3 `libgphoto2-*` deram **404** no `security.ubuntu.com`
+  (mirror dessincronizado) — o retry passou (o mesmo arquivo voltou 200); os 355 MB já baixados
+  ficaram em cache.
+- **O `full-upgrade` leva junto os pendentes das outras fontes** (o runbook §3.2 já avisa): subiram
+  também `kubectl`, `google-cloud-cli`, `teamviewer-host` e `libgphoto2-*`.
+- **`regolith-i3-i3xrocks` NÃO voltou** (a barra do Regolith segue fora — sem i3bar dobrado). A
+  sessão e a polybar ficaram de pé durante o upgrade.
+- **Efeito colateral:** o `needrestart` tentou reiniciar o **`falcon-sensor`** (CrowdStrike) e o
+  `ExecStartPre` (`falconctl -g --cid`) falhou com `219/CGROUP` → o unit ficou `failed`, mas os
+  processos originais seguiam vivos (o sensor **nunca reiniciou de fato**). O `falconctl -g --cid`
+  funciona agora → o **reboot** deve subir o unit limpo.
+- **Pendências:** o **reboot** (aplica os restarts deferidos de `dbus`/`gdm`/`logind`, sobe o
+  falcon-sensor e **testa a sessão X11 no 3.5** — §10) e, depois, **instalar os 9 looks**.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1610,9 +1630,9 @@ detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "
 commitado** (2026-12-15): a causa raiz do laço da sessão, o loop do `pinentry`, a **fonte v2 → v3**
 e a **limpeza do `Xresources` legado** (namespace `i3-wm.*`) — com o **wallpaper (desktop +
 lockscreen)** no `Xresources` do usuário e o **`super+shift+b`** no menu bluetooth do rofi. A
-**underline do workspace agora segue o look** (`wm.client.focused.color.border`). **Próximo:** o
-**rollback do Regolith para o `noble/3.5`** (o `noble v3.4` era plano B de uma hipótese errada; o
-`regolith.list.v35.bak` tem a lista certa) e, depois, **instalar os looks** (9 disponíveis). E, na
+**underline do workspace agora segue o look** (`wm.client.focused.color.border`). **O rollback para o
+`noble/3.5` foi feito** (18ª rodada: `REGOLITH_VERSION=3.5`, 59 pacotes subidos, 0 remoções) —
+**falta o reboot** para testar a sessão X11 no 3.5 (§10) e, depois, **instalar os 9 looks**. E, na
 **outra máquina**, `git pull` + `fc-cache -f ~/.fonts` (reabrindo os apps).
 `origin/master` = `12e73c7`; o **master local está 6 commits à frente** (os fixes de 2026-12-15,
 `2b15f03`..`9c8ca44`, ainda **não empurrados**). Antes: o módulo do GitHub Status foi comitado e
@@ -1629,10 +1649,9 @@ Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-
 (8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
-1. **Rollback do Regolith para o `noble/3.5`** (o `noble v3.4` era plano B de uma hipótese errada):
-   restaurar o `regolith.list.v35.bak`, `apt update` e reinstalar os pacotes `regolith*` — **nunca**
-   `apt autoremove` aqui. Depois: **instalar os looks** que faltam e conferir o §10. (A sessão X11 e
-   o dotfiles já estão fechados — 13ª–17ª rodadas.)
+1. **Reboot + teste da sessão X11 no 3.5** (o rollback já foi — 18ª rodada): conferir o checklist do
+   §10 e o `falcon-sensor` (deve subir `active`). Depois: **instalar os 9 looks**. (A sessão X11 e o
+   dotfiles já estão fechados — 13ª–18ª rodadas.)
 2. **Picom**: a pergunta mudou — o que vale é o `picom.conf` **do look**
    (`/usr/share/regolith-look/dracula/picom.conf`), não o do dotfiles. Decidir se
    o dotfiles **assume** o picom (link em `~/.config/regolith3/picom/config`, 1º
