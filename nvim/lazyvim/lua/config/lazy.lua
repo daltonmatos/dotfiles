@@ -43,7 +43,14 @@ require("lazy").setup({
   },
   install = { colorscheme = { "tokyonight", "habamax" } },
   checker = {
-    enabled = true, -- check for plugin updates periodically
+    -- Desligado (2026-12-14): com `enabled = true` o lazy faz `git fetch` nos
+    -- plugins **no startup**, e o `~/.gitconfig` reescreve todo
+    -- `https://github.com/` para SSH (`url.ssh://git@github.com/.insteadOf`). Como
+    -- o agente SSH é o `gpg-agent` e a única chave é a **do cartão** (YubiKey),
+    -- abrir o `nvim` disparava o cartão e pedia o PIN — e vários fetches
+    -- concorrentes cancelavam o prompt um do outro, virando um loop modal.
+    -- Atualizar na mão quando quiser: `:Lazy update`.
+    enabled = false,
     notify = false, -- notify on update
   }, -- automatically check for plugin updates
   performance = {
