@@ -352,7 +352,10 @@ format-background = ${colors.background-alt}
 [module/gpg-key-status]
 type = custom/script
 exec = ~/.i3/scripts/status-gpg-key-expire.sh "daltonmatos@gmail.com"
-interval = 5
+# 300 s (era 5): o script lê de um cache (TTL 12 h) — o valor só muda quando o dia
+# vira. Um `gpg` a cada 5 s era desperdício. Ver a 14ª rodada do plano
+# `regolith-i3-no-ubuntu`.
+interval = 300
 format-padding = 1
 
 
