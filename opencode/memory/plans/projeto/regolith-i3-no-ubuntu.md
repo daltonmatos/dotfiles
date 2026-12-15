@@ -231,6 +231,18 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   pontas e o campo da esquerda vazio "herdava" o valor do vizinho (`\t435\t` virava
   `e=435`), o que fazia o módulo piscar/apagar; o script separa com `|`.
 
+  O módulo **entrou no ar** nesta máquina em 2026-12-15: `mosquitto-clients` instalado
+  (2.0.18) e `~/.config/bambu/printer.env` + `bbl-ca.pem` criados (o CA vale até **2032**).
+  Aí apareceu a pegadinha (e), e ela é do **cartão**, não do módulo: a impressora
+  **recusa ou não responde** a conexões novas de vez em quando (~1 em 10, medido com 10
+  conexões curtas seguidas — o módulo já segura uma permanente) e o `mosquitto_sub` sai
+  **calado**; como o cartão abre **uma** conexão só, ele dizia "offline" com a impressora
+  no ar (1 em 3 no teste). Fix (`dd9d0e2`): **3 tentativas**, cada uma com `timeout 6` —
+  e o `timeout` é o que impede o pior caso de virar minutos (sem ele, uma impressora
+  desligada prendeu o `mosquitto_sub` no TCP e o cartão levou **405 s** para dizer
+  offline; com ele, 19 s). Validado: 10/10 cartões ok com a impressora no ar, offline
+  honesto em 19 s e o harness do Netskope (mesmo arquivo) segue verde.
+
 - **Próximo workspace livre em `super+comma` (2026-12-12)**: o Regolith tem três ações
   em `i3/config.d/40_next-workspace`, e a assimetria das chaves importa:
   `wm.binding.next_free` e `move_next_free` carregam **a combinação inteira**
