@@ -53,7 +53,7 @@ border-bottom-size = 2
 border-bottom-color = #000
 
 modules-left = i3 split-status xwindow
-modules-right = apt-updates containers internet github-status gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network ping cpu memory battery battery-health sound mic keymap clock power
+modules-right = apt-updates containers internet github-status gpg-key-status next-spacex-launch bambu-status wired-network anne-pro-ii-status logitech-m720-status jbl-tunebt-500 wireless-network ping cpu memory battery battery-health sound mic keymap clock netskope power
 
 [module/i3]
 type = internal/i3
@@ -282,6 +282,14 @@ format-fail-padding = 1
 format-fail-underline = ${colors.ok}
 label-fail = %output%
 click-left = ~/.i3/polybar/scripts/module-detail.sh github-status
+
+[module/netskope]
+type = custom/script
+exec = ~/.i3/polybar/scripts/netskope-mitm-status.sh
+interval = 15
+format-padding = 1
+click-left = ~/.i3/polybar/scripts/module-detail.sh netskope
+click-right = notify-send -a Polybar -i network-vpn -t 3000 "Netskope" "reiniciando o cliente…" ; sudo systemctl restart stagentd ; sleep 2 ; systemctl --user restart stagentapp
 
 [module/ping]
 type = custom/script

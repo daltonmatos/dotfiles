@@ -3,7 +3,7 @@
 # (top de processos, IP/SSID, saúde da bateria, dispositivo de áudio) vira uma
 # notificação pelo xfce4-notifyd.
 #
-# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status|bt> [papel]
+# Uso: module-detail.sh <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status|netskope|bt> [papel]
 #
 # O `-r` é fixo por assunto: clicar de novo no mesmo bloco **substitui** o
 # cartão em vez de empilhar uma notificação por clique (o mesmo truque do
@@ -23,8 +23,24 @@ notificar() {
 }
 
 # campo <texto> <chave>: imprime o valor de uma linha "chave: valor"
+# ([[:space:]] e não só espaço: o `show-config` do stAgentCli indenta com TAB)
 campo() {
-  printf '%s\n' "$1" | sed -n "s/^ *$2: *//p" | head -1
+  printf '%s\n' "$1" | sed -n "s/^[[:space:]]*$2:[[:space:]]*//p" | head -1
+}
+
+# ler_config <bin>: o `show-config` do stAgentCli é **assíncrono** — uma chamada
+# boa dispara um dump e a seguinte o encontra em andamento, respondendo só
+# "in progress". Insiste até vir a config (ou desistir).
+ler_config() {
+  _cfg=
+  for _ in 1 2 3; do
+    _cfg=$(timeout 6 "$1" show-config 2>/dev/null | tr -d '\000')
+    case "$_cfg" in
+      *'Tunnel Protocol'*) break ;;
+    esac
+    sleep 1
+  done
+  printf '%s\n' "$_cfg"
 }
 
 # gb <bytes>: valor em GiB com uma casa
@@ -613,6 +629,108 @@ Aviso: $_det_erro"
   notificar "$_det_id" "$_det_icone" "$_det_titulo" "$_det_corpo"
 }
 
+# Netskope: o estado do túnel, o tráfego e a configuração do cliente — o
+# `show-config` traz o gateway (e o POP), a organização, o perfil, o protocolo
+# e o steering. O módulo da barra só mostra o escudo; aqui aparece o porquê.
+# Sai com um aviso onde a Netskope não existe (o módulo da barra, nesse caso,
+# fica calado — ver netskope-mitm-status.sh).
+detalhe_netskope() {
+  bin=/opt/netskope/stagent/stAgentCli
+  if [ ! -x "$bin" ]; then
+    notificar 5016 network-vpn "Netskope" "cliente não instalado nesta máquina"
+    return
+  fi
+
+  # As duas leituras são **sequenciais** de propósito: o CLI serializa as
+  # chamadas no serviço — em paralelo elas contendem e o par demora o dobro
+  # (~10 s contra ~5 s). O `timeout` é rede de segurança do clique.
+  #
+  # O CLI devolve bytes NUL no meio da saída — o `tr` limpa antes do parsing.
+  pa=$(timeout 6 "$bin" show-pa 2>/dev/null | tr -d '\000')
+  #
+  cfg=$(ler_config "$bin")
+
+  status=$(campo "$pa" Status)
+  enviado=$(printf '%s\n' "$pa" | grep -oE 'Sent: [0-9]+' | grep -oE '[0-9]+' | head -1)
+  recebido=$(printf '%s\n' "$pa" | grep -oE 'Received: [0-9]+' | grep -oE '[0-9]+' | head -1)
+  protocolo=$(campo "$cfg" 'Tunnel Protocol')
+  gateway=$(campo "$cfg" Gateway)
+  # a linha do gateway vem como "163.116.228.35, POP: BR-GIG1"
+  gw_ip=$(campo "$cfg" 'Gateway IP')
+  ip=${gw_ip%%,*}
+  case "$gw_ip" in
+    *POP:*) pop=${gw_ip##*POP: } ;;
+    *) pop= ;;
+  esac
+  org=$(campo "$cfg" Organization)
+  perfil=$(campo "$cfg" 'Client Configuration')
+  steering=$(campo "$cfg" 'Traffic Steering Type')
+  gw_pa=$(campo "$cfg" 'Private Access Gateway IP')
+  atualizado=$(campo "$cfg" 'Config Updated')
+
+  corpo="Private Access: ${status:-(sem resposta do stAgentCli)}
+Enviado: $(gb "${enviado:-0}")  ·  Recebido: $(gb "${recebido:-0}")"
+
+  # só entra no cartão o que o cliente respondeu
+  linha() {
+    [ -n "$2" ] || return 0
+    corpo="$corpo
+$1: $2"
+  }
+  linha Protocolo "$protocolo"
+  linha Gateway "$gateway"
+  linha IP "${ip}${pop:+  ·  POP: $pop}"
+  linha "Gateway PA" "$gw_pa"
+  linha Organização "$org"
+  linha Perfil "$perfil"
+  linha Steering "$steering"
+  linha Config "$atualizado"
+
+  titulo=${status%% (*}
+  titulo="Netskope${titulo:+ · $titulo}"
+
+  # O cartão é **sempre acionável**: o botão "Atualizar config" fica **fixo**
+  # (o cliente anuncia a atualização pendente de forma permanente — ver o
+  # conhecimento do `work/`), então não vale condicioná-lo ao aviso. O `-A`
+  # acrescenta o botão e implica `--wait` — o `notify-send` fica esperando a
+  # escolha e devolve o nome da ação no stdout. O `-t 20000` é a janela do
+  # botão: o cartão se comporta como os outros e some sozinho.
+  if [ -n "${DETAIL_DRY:-}" ]; then
+    printf '== %s (network-vpn)  [ação: update="Atualizar config"]\n%s\n\n' "$titulo" "$corpo"
+    return
+  fi
+  escolha=$(notify-send -r 5016 -a Polybar -i network-vpn -u normal -t 20000 \
+    -A update="Atualizar config" "$titulo" "$corpo")
+  [ "$escolha" = update ] || return 0
+
+  # O botão: puxa a config do gateway e **relê** a config para dizer se mudou —
+  # a saída crua do CLI ("Update configuration in progress.... /
+  # startConfigUpdate->bNeedUpdate=1") não diz se aplicou. O `update-config`
+  # bloqueia até o sync terminar; o `sleep` é folga para a config ser gravada.
+  saida=$(timeout 30 "$bin" update-config 2>/dev/null | tr -d '\000' \
+    | sed '/^start process/d;/^[[:space:]]*$/d' | head -4)
+  sleep 3
+  novo=$(ler_config "$bin")
+  novo_ts=$(campo "$novo" 'Config Updated')
+  if [ -z "$novo_ts" ]; then
+    # a releitura não veio: mostra o que o CLI disse, sem inventar
+    notificar 5016 network-vpn "Netskope · atualizar config" \
+      "${saida:-sem resposta do stAgentCli}"
+    return 0
+  fi
+  if [ "$novo_ts" != "$atualizado" ]; then
+    notificar 5016 network-vpn "Netskope · config atualizada" \
+      "Config Updated: $novo_ts
+(antes: $atualizado)"
+    return 0
+  fi
+  corpo="sem mudança — Config Updated segue $novo_ts"
+  printf '%s\n' "$novo" | grep -qi 'configuration update' \
+    && corpo="$corpo
+o cliente segue anunciando atualização disponível"
+  notificar 5016 network-vpn "Netskope · config (sem mudança)" "$corpo"
+}
+
 case "$1" in
   battery) detalhe_battery ;;
   wifi) detalhe_wifi ;;
@@ -627,9 +745,10 @@ case "$1" in
   internet) detalhe_internet ;;
   ping) detalhe_ping ;;
   github-status) detalhe_github_status ;;
+  netskope) detalhe_netskope ;;
   bt) detalhe_bt "$2" ;;
   *)
-    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status|bt>" >&2
+    echo "uso: $0 <battery|wifi|cpu|memory|sound|mic|clock|updates|bambu|containers|internet|ping|github-status|netskope|bt>" >&2
     exit 1
     ;;
 esac
