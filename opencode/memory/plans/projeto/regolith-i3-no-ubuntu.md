@@ -1714,9 +1714,10 @@ Nesta sessão entraram o **módulo do Netskope** (o escudo cheio/vazado/calado),
 Netskope conectou (`Connected (User Tunnel)`) e o escudo ficou **cheio**. **Pendente:** só os
 **commits** (o módulo do Netskope + os 2 scripts). E, na **outra máquina**, `git pull` +
 `fc-cache -f ~/.fonts`.
-`origin/master` = `12e73c7`; o **master local está 16 commits à frente** (os fixes de 2026-12-15
-`2b15f03`..`9c8ca44`, o rollback, o powermenu, o wired e o look ayu-dark — **nada empurrado**;
-e, ainda sem commit, o módulo do Netskope). Antes: o módulo do GitHub Status foi comitado e
+`origin/master` = `29cf1b7` (**tudo empurrado** — e o remote do dotfiles virou **SSH**, porque em
+HTTPS não havia credencial nesta máquina): os fixes de 2026-12-15 `2b15f03`..`9c8ca44`, o rollback, o
+powermenu, o wired, o look ayu-dark, o **módulo do Netskope** (`ec7dae7`), a 20ª rodada (`a42df4e`) e
+o harness do cartão (`29cf1b7`). Antes: o módulo do GitHub Status foi comitado e
 enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do trabalho + a **implementação dos nomes
 de BT** (lib + script + clique + config/runbook) foram empurradas em `67226ae`..`12e73c7`. Fechados:
 terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
