@@ -45,15 +45,23 @@ escolha=$(printf '%s\n%s\n%s\n' "$logout" "$restart" "$shutdown" |
     -theme-str 'inputbar { children: [ prompt ]; } prompt { expand: true; }') || exit 0
 [ -n "$escolha" ] || exit 0
 
+# Logout: `gnome-session-quit --logout` (o mesmo que o `super+shift+e` do Regolith
+# usa, e que funciona). **NÃO** usar `i3-msg exit`: ele mata o i3, que é o
+# processo principal da `regolith-x11.service` — e com o `Restart=always` da
+# unit o systemd **reinicia a sessão** em vez de sair (era o bug do "o logout
+# só recarrega tudo", relatado em 2026-12-15). `--no-prompt` porque o menu já é
+# a escolha explícita (o menu não tem campo de digitação). O Restart e o Shutdown
+# usam o mesmo caminho (`gnome-session-quit --reboot`/`--power-off`), com shutdown
+# limpo da sessão.
 case "$escolha" in
 *Logout)
-  cmd="i3-msg exit"
+  cmd="gnome-session-quit --logout --no-prompt"
   ;;
 *Restart)
-  cmd="systemctl reboot"
+  cmd="gnome-session-quit --reboot --no-prompt"
   ;;
 *Shutdown)
-  cmd="systemctl poweroff"
+  cmd="gnome-session-quit --power-off --no-prompt"
   ;;
 *)
   exit 0
