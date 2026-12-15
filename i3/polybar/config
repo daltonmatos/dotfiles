@@ -61,7 +61,7 @@ type = internal/i3
 label-focused = %index%
 label-focused-foreground = #ffffff
 label-focused-background = ${colors.highlight}
-label-focused-underline = ${xrdb:i3-wm.client.focused.color.border:#fba922}
+label-focused-underline = ${xrdb:wm.client.focused.color.border:#fba922}
 label-focused-padding = 1
 
 label-unfocused = %index%
