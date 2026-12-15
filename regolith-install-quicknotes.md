@@ -204,6 +204,20 @@ sudo apt install regolith-desktop regolith-session-flashback regolith-look-dracu
 - `regolith-session-flashback` = sessão **X11** (o i3).
 - `regolith-session-sway` = Wayland — **não** instale para este setup.
 - O look pode ser trocado mesmo depois (o dotfiles aponta o `dracula`).
+- **Trocar de look:** **`super+alt+l`** abre o seletor (`regolith-look-selector`, no ilia) — o
+  atalho é do Regolith (`20_ilia`, `wm.binding.look_selector: l`); o dotfiles **não** mexe nele.
+- **Só 3 looks vêm por padrão** (`default`, `dracula`, `lascaille`); o repo tem **12**. Cada look é
+  um pacote e puxa o **tema GTK + ícones + uma Nerd Font** (ex.: `gruvbox` → `gruvbox-gtk` +
+  `moka-icon-theme` + `fonts-nerd-font-cousine`). Para instalar o resto:
+
+  ```sh
+  sudo apt install regolith-look-{ayu,ayu-dark,ayu-mirage,blackhole,gruvbox,i3-default,nevil,nord,solarized-dark}
+  ```
+
+- **Wallpaper (desktop e tela de bloqueio):** o do dotfiles (o `nature-sunrise`) vence o look
+  **porque** está no `~/.config/regolith3/Xresources` — o arquivo do usuário é re-mergeado
+  **depois** do look (`regolith-session-common.sh`). Vale para os dois: `regolith.wallpaper.*`
+  **e** `regolith.lockscreen.wallpaper.*` — **sem** as chaves de lockscreen, ela segue o tema.
 
 ### 3.4 Remover a barra do Regolith
 
@@ -685,6 +699,14 @@ como teclado/mouse/volume-mudo, Codicons) são **descartados em silêncio** (apa
 `Dropping unmatched character` no log). O `fc-cache -f ~/.fonts` é **obrigatório** depois de trocar
 a fonte: sem ele, o fontconfig continua com o cache antigo e os ícones seguem faltando.
 
+**E depois do `fc-cache`, reinicie os apps gráficos.** O `fc-cache` **reescreve** os arquivos de
+cache do fontconfig, e os apps já abertos têm esse cache **mapeado em memória** — quando ele é
+reescrito por baixo, o app passa a ler lixo e **desenha espaço em branco ou caixinha**. Aconteceu em
+2026-12-15 com o `xfce4-terminal` (tela em branco) e com o seletor de fontes do GTK (só caixinhas,
+nem os nomes das fontes desenhavam). O susto é grande, mas **não é a fonte**: o arquivo estava
+íntegro, o Pango desenhava perfeito e um terminal **novo** já desenhava certo. Basta **fechar e
+reabrir** os apps (ou relogar).
+
 ### Cartão (YubiKey) / GPG
 
 | sintoma | causa | correção |
@@ -705,7 +727,9 @@ a fonte: sem ele, o fontconfig continua com o cache antigo e os ícones seguem f
 
 **Teclas que o Regolith já ocupa (e que enganam):** os binds usam variáveis
 (`$wm.binding.up` = `k`), então um `grep '$mod+k'` no config **não acha nada**.
-Já estão tomadas: `super+h/j/k/l` = foco, `super+b` = Bluetooth,
+Já estão tomadas: `super+h/j/k/l` = foco, `super+alt+l` = seletor de look,
+`super+b` = Bluetooth (Control Center;
+`super+shift+b` = o menu bluetooth do rofi, `rofi-bluetooth.sh`),
 `super+Shift/k/j/h/l` = move a janela, `super+ctrl+m` = manda pro scratchpad e
 `super+ctrl+a` = mostra/esconde o scratchpad. As teclas "antigas" de scratchpad
 (`super+shift+minus` e `super+shift+Return`) hoje são **outra coisa** — gaps −12 e
@@ -718,6 +742,11 @@ No `Xresources` o `split vertical` (`super+v`) vem **desligado**
 toggle`. **Não** usar `NoSymbol` — ele desliga o bind, mas o i3 loga
 `Could not translate string to key symbol` a cada reload. `F35` é keysym válido
 e não existe no teclado: o bind nunca dispara e o log fica limpo.
+
+A mesma receita libera o `super+shift+b` (era o REBOOT do Regolith, que foi para
+o menu bluetooth do rofi): `wm.binding.reboot: F34` — o reboot segue no powermenu
+(`super+p`). **Uma tecla-morta por bind desligado**: reusar a mesma (`F35` nos
+dois) faz o i3 acusar `Duplicate keybinding` no reload.
 
 Para ver o mapa real de teclas (com as variáveis resolvidas), monte um config
 "efetivo" trocando `set_from_resource $var res default` por `set $var <valor>` e

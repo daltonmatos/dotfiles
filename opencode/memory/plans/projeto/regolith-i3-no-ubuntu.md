@@ -1511,7 +1511,8 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   **geração v2** do Nerd Fonts (só a faixa PUA do BMP), e o config usa glifos da **v3**
   (Octicons, Material Design Icons, Codicons). A polybar logava `Dropping unmatched character`
   para **14 glifos** — incluindo **2 módulos que ainda não tinham aparecido** (apt-updates e
-  bambu). O terminal usa a mesma fonte (`gnome.terminal.font`), então também perdia.
+  bambu). O terminal também usa a mesma fonte (`term/terminalrc`: `FontName=FiraMono Nerd Font 12`),
+  então também perdia.
 - **Por que não fallback:** a ideia inicial era acrescentar o `Symbols Nerd Font` (v3) como
   fallback (a polybar itera as fontes e usa a 1ª que desenha o glifo). O Dalton preferiu **fonte
   única**, para ficar igual em **todas** as máquinas que o dotfiles alimenta.
@@ -1528,9 +1529,50 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
 - **Verificação:** inventário dos glifos usados — os **52** estão cobertos (**0 `Dropping`**); a
   barra recarregada mostra os ícones; `split-status`/`bt-device-status.sh` rodados na mão devolvem
   os glifos certos.
-- **⚠️ Atualizar na OUTRA máquina:** `git pull` + **`fc-cache -f ~/.fonts`**. A fonte é versionada
-  em `fonts/` e linkada em `~/.fonts`; sem o `fc-cache`, o fontconfig fica com o cache antigo e os
-  ícones continuam faltando.
+- **O susto do `fc-cache` (e a lição):** logo depois da troca, o `xfce4-terminal` ficou com a **tela
+  em branco** e o seletor de fontes do GTK só mostrava **caixinhas**. Não era a fonte: o arquivo
+  estava íntegro (md5), o **Pango** desenhava perfeito, um terminal **novo** desenhava perfeito e o
+  Pango listava **1 família** para "fira". Causa: o **`fc-cache` reescreve os arquivos de cache do
+  fontconfig**, e os apps que já estavam abertos têm esse cache **mapeado em memória** — reescrito
+  por baixo, o app lê lixo e desenha em branco/caixinha. Conserto: **reiniciar os apps** (o
+  `xfce4-terminal` voltou sozinho, sem mexer em config). Lição registrada no runbook §9.
+- **Confirmação útil:** o `super+Return` abre o **`xfce4-terminal`** (`wm.program.terminal:
+  xfce4-terminal` no `Xresources`; o binding é `$mod+Return exec --no-startup-id systemd-run --user
+  --scope $wm.program.terminal`). O "outro" terminal que apareceu na sessão era um `gnome-terminal`
+  aberto por engano no diagnóstico (`x-terminal-emulator` → `gnome-terminal.wrapper`, o *default* do
+  Regolith).
+- **⚠️ Atualizar na OUTRA máquina:** `git pull` + **`fc-cache -f ~/.fonts`** e **reabrir os apps
+  gráficos**. A fonte é versionada em `fonts/` e linkada em `~/.fonts`; sem o `fc-cache`, o
+  fontconfig fica com o cache antigo e os ícones continuam faltando.
+
+### 17ª rodada (2026-12-15, sessão 2: o namespace legado, bluetooth, wallpaper e os looks)
+
+- **A underline do workspace não seguia o tema** porque a linha 64 do polybar lia
+  `${xrdb:i3-wm.client.focused.color.border:#fba922}` — namespace **`i3-wm.*`**, que o Regolith
+  3.x não usa (ele usa `wm.*`). Caía no fallback laranja. Corrigido para
+  `wm.client.focused.color.border` → roxo do dracula (`#bd93f9`), e agora **acompanha o look**
+  (verificado por pixel: 54 de `#bd93f9`, 0 de `#fba922`).
+- **O `~/.Xresources` era legado inteiro** (namespace `i3-wm.*`; nada o lia — o Regolith usa
+  `wm.*` e o dotfiles não tem um `i3/config` plano). Das 11 chaves, 9 eram duplicatas antigas do
+  `i3/regolith/Xresources` (ou substituídas pelos `bindsym` do `80_keybindings.conf`) e 2 estavam
+  **perdidas**: `i3-wm.program.bluetooth` (o `super+b` abria o Control Center, não o
+  `rofi-bluetooth.sh`) e `gnome.terminal.audible-bell`. **Removido** (arquivo + link +
+  `install.conf.yaml`).
+- **Bluetooth:** `super+b` fica no Control Center; **`super+shift+b`** passa a abrir o menu do rofi
+  (`rofi-bluetooth.sh`). O REBOOT que estava nessa tecla foi para `wm.binding.reboot: F34`
+  (tecla-morta; o reboot segue no powermenu). ⚠️ **Uma tecla-morta por bind desligado** — reusei o
+  `F35` (do `split_v`) e o i3 acusou `Duplicate keybinding`; corrigido para `F34`.
+- **Wallpaper:** o `regolith.wallpaper.*` foi para o `Xresources` do usuário (vence o look, que é
+  mergeado antes) e ganhou as chaves de **lockscreen** (`regolith.lockscreen.wallpaper.*`) — sem
+  elas a tela de bloqueio seguia o tema. Aplicado no xrdb + gsettings (desktop e screensaver).
+- **Seletor de look:** **`super+alt+l`** (`20_ilia`), o dotfiles não mexeu. Roda
+  `regolith-look-selector` (script: `regolith-look list | ilia -p textlist` → `regolith-look set`).
+- **Looks:** só 3 instalados (`default`, `dracula`, `lascaille`) — **12 disponíveis** no repo
+  (`noble/v3.4`): `ayu`, `ayu-dark`, `ayu-mirage`, `blackhole`, `gruvbox`, `i3-default`, `nevil`,
+  `nord`, `solarized-dark`. Cada um é um pacote (`regolith-look-<nome>`) e puxa tema GTK + ícones
+  + Nerd Font. **Instalar todos** — mas só **depois do rollback pro 3.5**, para não misturar as
+  versões.
+- **Pendências:** o **rollback para o `noble/3.5`** (o próximo passo) e, depois, instalar os looks.
 
 ## Armadilhas do debug da sessão X11 (14/12)
 
@@ -1564,13 +1606,14 @@ detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "
    com a cache fria — evitar em diagnóstico.
 
 ## Passo atual
-**A sessão Regolith/X11 está funcionando** (máquina do trabalho) e as três frentes de debug estão
-fechadas e **commitadas** (2026-12-15): a causa raiz do laço da sessão (o `unset NOTIFY_SOCKET` no
-`i3-polybar-reload.sh`, commit `fc93657`), o loop do `pinentry` (o `checker` do LazyVim + o
-`insteadOf` do git, commits `b2f793a`/`32c136a`) e a **fonte v2 → v3** (commit `2b15f03`, que
-devolveu os 14 glifos que a barra perdia). O working tree está limpo (fora a memória). **Falta:** o
-**rollback do Regolith para o 3.5** (o `noble v3.4` era plano B de uma hipótese errada) e, na
-**outra máquina**, `git pull` + `fc-cache -f ~/.fonts`.
+**A sessão Regolith/X11 está funcionando** (máquina do trabalho) e o dotfiles foi **limpo e
+commitado** (2026-12-15): a causa raiz do laço da sessão, o loop do `pinentry`, a **fonte v2 → v3**
+e a **limpeza do `Xresources` legado** (namespace `i3-wm.*`) — com o **wallpaper (desktop +
+lockscreen)** no `Xresources` do usuário e o **`super+shift+b`** no menu bluetooth do rofi. A
+**underline do workspace agora segue o look** (`wm.client.focused.color.border`). **Próximo:** o
+**rollback do Regolith para o `noble/3.5`** (o `noble v3.4` era plano B de uma hipótese errada; o
+`regolith.list.v35.bak` tem a lista certa) e, depois, **instalar os looks** (9 disponíveis). E, na
+**outra máquina**, `git pull` + `fc-cache -f ~/.fonts` (reabrindo os apps).
 `origin/master` = `12e73c7`; o **master local está 6 commits à frente** (os fixes de 2026-12-15,
 `2b15f03`..`9c8ca44`, ainda **não empurrados**). Antes: o módulo do GitHub Status foi comitado e
 enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do trabalho + a **implementação dos nomes
@@ -1586,11 +1629,10 @@ Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-
 (8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
 
 ## Próximo passo
-1. **Sessão X11 do Regolith (máquina do trabalho)**: **fechado** (13ª–16ª rodadas) — a sessão roda
-   com a barra, o loop do `pinentry` está resolvido e a **fonte foi para a v3** (os 14 glifos
-   voltaram); os commits de 2026-12-15 saíram (`2b15f03`..`9c8ca44`, **falta empurrar**). Resta só
-   **voltar o Regolith ao 3.5** (rollback na 11ª rodada — o `noble v3.4` era plano B de uma
-   hipótese errada) e, na **outra máquina**, `git pull` + `fc-cache -f ~/.fonts`.
+1. **Rollback do Regolith para o `noble/3.5`** (o `noble v3.4` era plano B de uma hipótese errada):
+   restaurar o `regolith.list.v35.bak`, `apt update` e reinstalar os pacotes `regolith*` — **nunca**
+   `apt autoremove` aqui. Depois: **instalar os looks** que faltam e conferir o §10. (A sessão X11 e
+   o dotfiles já estão fechados — 13ª–17ª rodadas.)
 2. **Picom**: a pergunta mudou — o que vale é o `picom.conf` **do look**
    (`/usr/share/regolith-look/dracula/picom.conf`), não o do dotfiles. Decidir se
    o dotfiles **assume** o picom (link em `~/.config/regolith3/picom/config`, 1º
