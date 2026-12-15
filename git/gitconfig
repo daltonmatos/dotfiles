@@ -60,5 +60,11 @@
 
 [init]
  defaultBranch = main
-[url "ssh://git@github.com/"]
-	insteadOf = https://github.com/
+# Comentado em 2026-12-14: todo `https://github.com/` era reescrito para SSH. Como o
+# agente SSH da sessão tem a chave **no cartão** (YubiKey), qualquer fetch/push de
+# repo GitHub com remote HTTPS virava operação no cartão — e o `checker` do LazyVim
+# (que faz fetch dos plugins no startup) transformava isso em loop de prompt de PIN.
+# Remotes já em SSH (ex.: este dotfiles) não são afetados. Push por HTTPS passa a
+# pedir credencial (não há `credential.helper`). Para voltar atrás: descomentar.
+# [url "ssh://git@github.com/"]
+# 	insteadOf = https://github.com/
