@@ -542,6 +542,12 @@ Detalhes do protocolo que custam tempo:
   na resposta completa, então o script pede
   `{"pushing":{"sequence_id":"1","command":"pushall"}}` ao conectar e a cada 2 min;
 - se a conexão cair, o script termina e a polybar reinicia (`tail = true`);
+- a impressora tolera **poucos clientes MQTT** ao mesmo tempo e de vez em quando
+  **não responde** à conexão nova (~1 em 10, medido com 10 conexões curtas seguidas;
+  o módulo da barra já segura uma conexão permanente). Quem abre uma conexão curta
+  precisa de **retentativa** — e de `timeout` por tentativa, senão uma impressora
+  desligada prende o `mosquitto_sub` no TCP até o timeout do kernel e o cartão só
+  aparece **minutos** depois do clique (medido: 405 s sem `timeout`, 19 s com ele);
 - se ela cair **durante** a impressão, o módulo fica com o último texto (não há
   timeout de staleness);
 - ao ler campos com `read`, **não** use tab como `IFS`: tab é IFS "branco" e come
