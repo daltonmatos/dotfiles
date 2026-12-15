@@ -640,6 +640,16 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 | `busctl` responde `rofication` (3.4) | a sessão executa o rofication direto, vencendo a ativação D-Bus | `wm.program.notifications` para o xfce4-notifyd (§5) |
 | clique no Wi-Fi mostra "sem conexão" e o módulo está conectado | falta o `iw` | `apt install iw` (§3.6) |
 | duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive`; no dracula é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` |
+| sessão cai em **laço de ~6 s** (i3 e a barra voltam sozinhos), ou volta pro GDM do nada | a `regolith-x11.service` é `Type=notify` + `NotifyAccess=all`: **qualquer** processo do cgroup que mande `STOPPING=1` pelo `NOTIFY_SOCKET` faz o systemd **encerrar a sessão** — e o `systemctl` manda isso em **toda** invocação | `unset NOTIFY_SOCKET` no topo de todo script que o i3 sobe (ver a nota abaixo) |
+
+**A armadilha do `NOTIFY_SOCKET` (por que ela engana):** o **i3 limpa o `NOTIFY_SOCKET` do
+próprio ambiente** — mas **depois** de rodar os `exec`/`exec_always` iniciais. Então só quem sobe
+**na janela de startup** herda a variável (o `99_polybar.conf` é um `exec_always`); rodar o mesmo
+comando à mão, minutos depois, **não** derruba nada — o que faz o diagnóstico parecer mentira.
+Hoje o `i3/scripts/i3-polybar-reload.sh` começa com `unset NOTIFY_SOCKET`, e a regra vale para
+qualquer script novo chamado por `exec`/`exec_always` que vá subir outra coisa (ou chamar
+`systemctl`). Para pegar o autor em flagrante: `systemctl --user log-level debug` e procure
+`Got notification message from PID … (STOPPING=1)` — o PID diz quem mandou.
 
 ### Barra (polybar)
 
@@ -648,7 +658,7 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 | barra dupla; `super+i` traz a barra de volta | pacote `regolith-i3-i3xrocks` presente | `apt remove` (§3.4) |
 | `i3 -C` acusa `Duplicate keybinding` em tudo | o checker não lê Xresources | validar atalho **na sessão** (xdotool), não no `-C` |
 | `Duplicate keybinding` só para **uma** tecla nova | a tecla já é de um bind do Regolith **via variável** | ver "teclas ocupadas" abaixo |
-| ícone some da barra | o codepoint não existe na fonte e a polybar **descarta** | ver `Dropping unmatched character` no log e trocar o glifo |
+| ícones somem da barra (`Dropping unmatched character`) | a fonte do dotfiles era da geração **v2** do Nerd Fonts e o config usa glifos da **v3** (Octicons, MDI, Codicons) | o dotfiles agora traz a **v3** (`fonts/nerdfonts-firamono-regular.otf`); em máquina já montada: `git pull` + `fc-cache -f ~/.fonts` |
 | módulo com **só** o ícone não aparece | script termina sem `\n` (`printf`) | terminar a saída com newline |
 | espaço no fim de um valor do config "desaparece" | a polybar tira whitespace das bordas | pôr o espaço **entre** elementos do format, ou na saída do script |
 | `${colors.x}` no `exec` chega literal | referência só é expandida em format | ler a cor com `xrescat` dentro do script |
@@ -667,6 +677,24 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 | `Invalid network interface` no log | nome de interface de outra máquina | `WIFI_INTERFACE`/`WIRED_INTERFACE` (§8.2) |
 | `mic-volume.sh` sem leitura | `pacmd` não existe no PipeWire | usar `pactl` |
 | brilho travado em 0 | tampa fechada / `intel_backlight` = 0 | testar com a tampa aberta (`brightnessctl` se preciso) |
+
+**A armadilha da fonte (por que "sumiram de repente"):** o dotfiles versiona a fonte em `fonts/`
+(linkada em `~/.fonts`). Se ela for da geração **v2** do Nerd Fonts, só existem os glifos da faixa
+PUA do BMP — e os ícones que o config usa da **v3** (Octicons como o do CPU, Material Design Icons
+como teclado/mouse/volume-mudo, Codicons) são **descartados em silêncio** (aparecem só como
+`Dropping unmatched character` no log). O `fc-cache -f ~/.fonts` é **obrigatório** depois de trocar
+a fonte: sem ele, o fontconfig continua com o cache antigo e os ícones seguem faltando.
+
+### Cartão (YubiKey) / GPG
+
+| sintoma | causa | correção |
+|---|---|---|
+| abrir o `nvim` acende o YubiKey e pede PIN | o `checker` do LazyVim faz `git fetch` nos plugins **no startup**; o `git/gitconfig` reescrevia `https://github.com/` → SSH, e a única chave do agente é a **do cartão** | `checker.enabled = false` no `nvim/lazyvim/lua/config/lazy.lua` (atualizar com `:Lazy update`) **e** o `insteadOf` comentado |
+| `pinentry` em **loop modal** (prende o input; não dá nem para trocar de janela) | dezenas de fetches concorrentes: um prompt cancela o outro (`IPC call has been cancelled`) e ninguém aceita o PIN | emergência: `Ctrl+Alt+F3` → `pkill -u $USER gcr-prompter; gpgconf --kill gpg-agent` → `Ctrl+Alt+F2`. De fundo: o fix acima |
+| "sempre pede o PIN" | cache curtíssima **de propósito** (`~/.gnupg/gpg-agent.conf`: `default-cache-ttl 60`, `max-cache-ttl 300`) | é esperado, não é bug; mudar no `gpg-agent.conf` |
+| SSH "às vezes" não acha a chave | há **três** agentes na sessão — `gpg-agent` (cartão), gnome-keyring (`/run/user/$UID/keyring/ssh`) e `gcr-ssh-agent` (`/run/user/$UID/gcr/ssh`, pacote `gcr4`, unit ligada por padrão) — e o `SSH_AUTH_SOCK` varia conforme de onde o processo nasceu | deixar só o `gpg-agent` dono do SSH: `systemctl --user mask gcr-ssh-agent.socket` |
+| módulo `gpg-key-status` da barra some/atrasa | rodava `gpg -k` a cada **5 s** | hoje lê de um **cache** (TTL 12 h), sempre com `--batch`, e o `interval` é 300 |
+| diagnóstico | — | `journalctl --user -f \| grep -E 'scdaemon\|gpg-agent'` mostra `asking for PIN` e `IPC call has been cancelled`; o **ritmo** diz se é um pedido normal ou laço (no laço: ~28 prompts e 58 cancelamentos em um minuto) |
 
 ### Protocolo / dados
 
