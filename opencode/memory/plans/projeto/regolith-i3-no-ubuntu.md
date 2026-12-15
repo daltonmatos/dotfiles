@@ -1682,6 +1682,36 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   upgrade — o `ExecStartPre` falhava), o **cliente da Netskope conectou** (`Status: Connected (User
   Tunnel)` — o par daemon+agente nasceu junto) e o **escudo ficou cheio** na barra.
 
+### 21ª rodada (2026-12-15: a máquina pessoal recebe o pull e os looks)
+
+- **Pull**: `62734d6` → `29cf1b7` (22 commits da máquina do trabalho: fixes da sessão,
+  fonte v3, limpeza do `Xresources`, powermenu, wired, Netskope, look `ayu-dark` etc.).
+  `origin` já era **SSH** (`git@github.com:daltonmatos/dotfiles.git`) — nada a trocar.
+- **`fc-cache -f ~/.fonts`** rodado (exigido pela 16ª rodada; o cache tinha um arquivo
+  inválido e foi refeito; apps gráficos abertos podem precisar ser reabertos). Observação:
+  o `fonts/` desta máquina tem 29 arquivos antigos **não versionados** (Nerd Fonts v3.4.0)
+  e o fontconfig ainda resolve `FiraMono Nerd Font` para `fonts/FiraMonoNerdFont-Regular.otf`
+  (v3.4.0), não para o `fonts/nerdfonts-firamono-regular.otf` v3.5.1 versionado; **os dois
+  cobrem os glifos usados** (0 faltando no inventário de amostra), por isso ficou como
+  decisão pendente de limpeza.
+- **`~/.Xresources`**: o symlink legado ficou quebrado depois que o arquivo saiu do repo;
+  removido (a limpeza da 17ª rodada).
+- **Looks**: instalados os 10 que faltavam
+  (`regolith-look-{ayu,ayu-dark,ayu-mirage,blackhole,gruvbox,i3-default,lascaille,nevil,nord,solarized-dark}`)
+  — **12 looks** no total, como na máquina do trabalho.
+- **`regolith-look refresh`** aplicado: look **ayu-dark**, `wm.client.focused.color.border`
+  passou a `#73B8FF` (azul do ayu, lido pelo namespace `wm.*`), wallpaper e lockscreen no
+  `gsettings` (desktop e screensaver) apontando para o `nature-sunrise…jpg` do dotfiles,
+  GTK `Ayu-Dark` e ícones `Arc`; `wm.binding.reboot: F34`/`split_v: F35` no xrdb.
+- **Validação**: polybar recarregada (`pgrep -cx polybar` = 1, i3 = 1), barra desenhando a
+  underline azul e os glifos; BT reais `headset OFF`/`mouse ON 85%`/`keyboard ON 100%`;
+  Netskope sai calado (linha vazia, cliente inexistente); sintaxe ok nos scripts; `rofi`
+  + `bluetoothctl` + `rfkill` presentes para o `super+shift+b`. Working tree limpo (só os
+  untracked antigos de `fonts/` e `__pycache__/`).
+- **Depois do pull**, a máquina do trabalho ainda empurrou `dd9d0e2`..`e89bd58` (o cartão
+  da Bambu com retentativa à conexão MQTT recusada + runbook/memória); integrados no rebase
+  deste commit (`origin/master` = `e89bd58` + esta rodada).
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1714,58 +1744,41 @@ detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "
    com a cache fria — evitar em diagnóstico.
 
 ## Passo atual
-**A sessão Regolith/X11 está funcionando** (máquina do trabalho) e o dotfiles foi **limpo e
-commitado** (2026-12-15): a causa raiz do laço da sessão, o loop do `pinentry`, a **fonte v2 → v3**
-e a **limpeza do `Xresources` legado** (namespace `i3-wm.*`) — com o **wallpaper (desktop +
-lockscreen)** no `Xresources` do usuário e o **`super+shift+b`** no menu bluetooth do rofi. A
-**underline do workspace agora segue o look** (`wm.client.focused.color.border`). **O rollback para o
-`noble/3.5` foi feito** (18ª rodada: `REGOLITH_VERSION=3.5`, 59 pacotes subidos, 0 remoções).
-Nesta sessão entraram o **módulo do Netskope** (o escudo cheio/vazado/calado), o **ícone do wired**
-(RJ45) e os **12 looks** (o ativo é o **ayu-dark**). O **reboot foi feito** (15/12 13:40) e
-**validou** o conjunto: a sessão nasceu em 3.5, o `falcon-sensor` subiu `active`, o cliente da
-Netskope conectou (`Connected (User Tunnel)`) e o escudo ficou **cheio**. **Pendente:** só os
-**commits** (o módulo do Netskope + os 2 scripts). E, na **outra máquina**, `git pull` +
-`fc-cache -f ~/.fonts`.
-`origin/master` = `29cf1b7` (**tudo empurrado** — e o remote do dotfiles virou **SSH**, porque em
-HTTPS não havia credencial nesta máquina): os fixes de 2026-12-15 `2b15f03`..`9c8ca44`, o rollback, o
-powermenu, o wired, o look ayu-dark, o **módulo do Netskope** (`ec7dae7`), a 20ª rodada (`a42df4e`) e
-o harness do cartão (`29cf1b7`). Antes: o módulo do GitHub Status foi comitado e
-enviado em `e1e634b`/`7c5094e`, e a 8ª rodada da máquina do trabalho + a **implementação dos nomes
-de BT** (lib + script + clique + config/runbook) foram empurradas em `67226ae`..`12e73c7`. Fechados:
-terminal, barra dupla (pacote removido), `$mod+v`, `mic-volume` (`pactl`),
-notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
-(`super+Shift+Return`), ícones da polybar (0 glifos descartados), interfaces de rede
-por env, atalho de layout (`super+m`), `super+v` liberado, system tray desligada
-(solaar sem autostart), o sinal de carregando no mouse, o módulo da Bambu e os
-atalhos de workspace livre (`super+comma`/`shift`/`alt`).
-
-Na **máquina do trabalho** (24.04) o 3.5 foi instalado e verificado em 2026-12-14
-(8ª rodada): falta só o logout para a sessão X11 e o checklist do §10.
+**Setup fechado nas duas máquinas** e `origin/master` = `e89bd58` + o commit da 21ª rodada
+(**push feito**; working tree limpo, só os untracked antigos de `fonts/` e `__pycache__/`).
+**Máquina do trabalho** (24.04, `noble v3.5`): sessão X11 estável (o laço era o `STOPPING=1`
+do `systemctl` pelo `NOTIFY_SOCKET` — `unset NOTIFY_SOCKET` no `i3-polybar-reload.sh`),
+`falcon-sensor` e cliente Netskope de pé, **12 looks** (ativo **ayu-dark**), módulo do
+Netskope, ícone do wired e reboot de 15/12 validado; a **Bambu entrou no ar**
+(`mosquitto-clients`, `printer.env` + `bbl-ca.pem`) e o cartão ganhou **retentativa** para
+a conexão MQTT recusada (~1 em 10; `dd9d0e2`). **Máquina pessoal** (26.04, 3.5): recebeu o
+pull (`62734d6`..`29cf1b7`, 22 commits; depois `dd9d0e2`..`e89bd58`, 4) em 2026-12-15 —
+`fc-cache -f ~/.fonts`, link legado `~/.Xresources` removido, **10 looks** instalados (12 no
+total) e `regolith-look refresh` aplicado (look **ayu-dark**, underline `#73B8FF`,
+wallpaper/lockscreen no gsettings, GTK `Ayu-Dark`, ícones `Arc`, `wm.binding.reboot: F34`,
+polybar recarregada); BT conferido (mouse 85%/teclado 100%/headset desconectado), Netskope
+calado (não existe aqui). Fechados antes: terminal, barra dupla, `$mod+v`, `mic-volume`
+(`pactl`), notificações (`xfce4-notifyd`), screenshot (`flameshot`), launchers rofi, browser
+(`super+Shift+Return`), glifos da polybar (fonte v3), interfaces de rede por env, atalho de
+layout (`super+m`), `super+v`, system tray desligada, carregando do mouse, Bambu e
+workspaces livres (`super+comma`/`shift`/`alt`).
 
 ## Próximo passo
-1. **Commitar o módulo do Netskope** (o `i3/polybar/config`, o `netskope-mitm-status.sh` e o
-   `module-detail.sh`). O **reboot já foi** (15/12 13:40) e validou tudo: a sessão X11 nasceu no
-   **3.5**, o `falcon-sensor` subiu **`active`**, o cliente da Netskope conectou
-   (`Status: Connected (User Tunnel)`) e o escudo ficou **cheio**. Os **12 looks** já estão
-   instalados (o ativo é o ayu-dark).
-2. **Picom**: a pergunta mudou — o que vale é o `picom.conf` **do look**
-   (`/usr/share/regolith-look/dracula/picom.conf`), não o do dotfiles. Decidir se
-   o dotfiles **assume** o picom (link em `~/.config/regolith3/picom/config`, 1º
-   da cadeia) ou se o `picom/` do dotfiles sai (hoje é config morta).
-3. **Nomes de BT por máquina**: fechado (implementado, comitado e empurrado em
-   `67226ae`..`12e73c7`; conferência dos devices feita — os três casam com os
-   defaults). Falta só o **clique real** na sessão X11.
-4. **Brilho**: só dá para validar com a tampa aberta (o `intel_backlight` estava em 0
-   com ela fechada); `xbacklight` instalado, senão ver `brightnessctl`.
-5. **Polybar**: o Dalton abriu uma lista de pontos em 2026-12-10 e ela foi sendo
-   resolvida item a item — se aparecer mais algum, é a mesma rotina (ver 3ª/4ª rodada).
-6. **Bambu — staleness**: se a impressora cair no meio da impressão, o
-   `mosquitto_sub` morre, a polybar reinicia o script e o módulo fica com o **último
-   texto**. Dar validade ao dado: guardar o horário da última mensagem e limpar o módulo
-   (só o ícone ou nada) depois de N segundos sem nada. O comportamento atual está
-   documentado no runbook, §5.2.
-7. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`.
-   O `apt-updates` está zerado (upgrade feito em 2026-12-13) e a contagem agora limpa.
+1. **Picom**: o que vale é o `picom.conf` **do look**
+   (`/usr/share/regolith-look/<look>/picom.conf`), não o do dotfiles; decidir se o dotfiles
+   assume o picom (link em `~/.config/regolith3/picom/config`, 1º da cadeia) ou se o
+   `picom/` do dotfiles sai (hoje é config morta).
+2. **Brilho**: validar com a tampa aberta (o `intel_backlight` estava em 0); `xbacklight`
+   instalado, senão ver `brightnessctl`.
+3. **Fontes não versionadas na máquina pessoal**: `fonts/` tem 29 arquivos antigos (Nerd
+   Fonts v3.4.0) que o fontconfig prefere ao `fonts/nerdfonts-firamono-regular.otf` v3.5.1
+   versionado (os dois cobrem os glifos usados); decidir se arquiva/remove os não
+   versionados para a fonte versionada ser a usada.
+4. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.
+5. **Bambu — staleness**: dar validade ao dado quando a impressora cai no meio (hoje o
+   módulo fica com o último texto); comportamento atual no runbook §5.2.
+6. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`;
+   o `apt-updates` está zerado.
 
 ## Handoff
 
