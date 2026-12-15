@@ -290,26 +290,45 @@ detalhe_bambu() {
   topico="device/$BAMBU_SERIAL/report"
   pedido="device/$BAMBU_SERIAL/request"
 
-  # o pedido sai depois que o subscribe já está de pé
-  ( sleep 0.7
-    mosquitto_pub --quiet --cafile "$ca_file" --insecure \
-      -h "$BAMBU_HOST" -p "$porta" -u bblp -P "$BAMBU_CODE" \
-      -t "$pedido" -m '{"pushing":{"sequence_id":"1","command":"pushall"}}' \
-      2>/dev/null ) &
+  # A impressora tolera poucos clientes MQTT ao mesmo tempo (o módulo da barra
+  # já segura uma conexão) e de vez em quando **não responde** à conexão nova —
+  # medido: ~1 em 10 tentativas volta sem CONNACK, e aí o `mosquitto_sub` sai
+  # calado. Como o cartão abre **uma** conexão só, sem retentativa ele diria
+  # "offline" com a impressora no ar. Daí as 3 tentativas.
+  #
+  # Cada tentativa tem `timeout`: sem ele, uma impressora desligada (IP que não
+  # responde) prende o `mosquitto_sub` no TCP até o timeout do kernel e o cartão
+  # só aparece **minutos** depois do clique (medido: 405 s no total). Com o
+  # `timeout 6` o pior caso são 18 s, e o `-W 4` cabe folgado dentro dele.
+  dados=""
+  tentativa=1
+  while [ "$tentativa" -le 3 ]; do
+    # o pedido sai depois que o subscribe já está de pé
+    ( sleep 0.7
+      timeout 6 mosquitto_pub --quiet --cafile "$ca_file" --insecure \
+        -h "$BAMBU_HOST" -p "$porta" -u bblp -P "$BAMBU_CODE" \
+        -t "$pedido" -m '{"pushing":{"sequence_id":"1","command":"pushall"}}' \
+        2>/dev/null ) &
 
-  dados=$(mosquitto_sub --quiet --cafile "$ca_file" --insecure \
-    -h "$BAMBU_HOST" -p "$porta" -u bblp -P "$BAMBU_CODE" \
-    -t "$topico" -W 4 -F '%p' 2>/dev/null |
-    jq -s -r '
-      reduce .[] as $m ({}; . * $m) | (.print // {}) |
-      [ .subtask_name // "", .gcode_state // "", .mc_percent // "",
-        .layer_num // "", .total_layer_num // "", .mc_remaining_time // "",
-        .nozzle_temper // "", .nozzle_target_temper // "",
-        .bed_temper // "", .bed_target_temper // "",
-        ([.ams.ams[]?.tray[]? | select((.tray_type // "") != "") |
-          (if (.remain // -1) >= 0 then "\(.tray_type) \(.remain)%"
-           else .tray_type end)] | unique | .[0:2] | join(" · "))
-      ] | map(tostring) | join("|")' 2>/dev/null)
+    bruto=$(timeout 6 mosquitto_sub --quiet --cafile "$ca_file" --insecure \
+      -h "$BAMBU_HOST" -p "$porta" -u bblp -P "$BAMBU_CODE" \
+      -t "$topico" -W 4 -F '%p' 2>/dev/null)
+    # nada chegou: conexão recusada ou impressora calada -> vale outra tentativa
+    if [ -n "$bruto" ]; then
+      dados=$(printf '%s\n' "$bruto" | jq -s -r '
+        reduce .[] as $m ({}; . * $m) | (.print // {}) |
+        [ .subtask_name // "", .gcode_state // "", .mc_percent // "",
+          .layer_num // "", .total_layer_num // "", .mc_remaining_time // "",
+          .nozzle_temper // "", .nozzle_target_temper // "",
+          .bed_temper // "", .bed_target_temper // "",
+          ([.ams.ams[]?.tray[]? | select((.tray_type // "") != "") |
+            (if (.remain // -1) >= 0 then "\(.tray_type) \(.remain)%"
+             else .tray_type end)] | unique | .[0:2] | join(" · "))
+        ] | map(tostring) | join("|")' 2>/dev/null)
+      break
+    fi
+    tentativa=$((tentativa + 1))
+  done
 
   ultimos="$IFS"
   IFS='|' read -r nome estado pct camada total minutos bico bico_alvo mesa mesa_alvo ams <<EOF
