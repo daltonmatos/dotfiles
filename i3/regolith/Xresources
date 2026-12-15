@@ -1,6 +1,18 @@
 !regolith.look.path: /usr/share/regolith-look/blackhole
 regolith.look.path: /usr/share/regolith-look/dracula
 
+! ---------------------------------------------------------------------------
+! Wallpaper (desktop E tela de bloqueio). O look define os dele
+! (`dracula-regolith.png`); como este arquivo é re-mergeado DEPOIS do look, o
+! valor daqui vence — e sem as chaves de `lockscreen` a tela de bloqueio
+! seguiria o tema. (Antes isto estava no ~/.Xresources, onde o look passava por
+! cima — o wallpaper custom não valia.)
+! ---------------------------------------------------------------------------
+regolith.wallpaper.file: ~/.i3/wallpapers/nature-sunrise-digital-art-river-landscape-mountains-trees-uhdpaper.com-8K-31.jpg
+regolith.wallpaper.options: zoom
+regolith.lockscreen.wallpaper.file: ~/.i3/wallpapers/nature-sunrise-digital-art-river-landscape-mountains-trees-uhdpaper.com-8K-31.jpg
+regolith.lockscreen.wallpaper.options: zoom
+
 ! Barra do Regolith (i3bar/i3xrocks) não existe mais: o pacote
 ! regolith-i3-i3xrocks foi removido (2026-12-10), então o bloco `bar {}` e o
 ! binding super+i sumiram. A chave abaixo é no-op hoje; fica só para o caso de
@@ -17,6 +29,12 @@ wm.binding.resize_mode: u
 ! ilia apps sai do super+space (fica em super+F12); ilia windows segue em
 ! super+ctrl+space e o ilia terminal em super+shift+space.
 wm.binding.launcher.app: F12
+
+! super+shift+b era o REBOOT do Regolith; agora é o menu bluetooth do rofi (ver
+! 80_keybindings.conf). Aqui o reboot vai para F34 (tecla inexistente) — mesma
+! receita do split_v (que usa F35): o bind nunca dispara e o log do i3 fica
+! limpo. O reboot continua no powermenu (super+p).
+wm.binding.reboot: F34
 
 ! Browser (super+shift+Return): chromium direto, no lugar do `gtk-launch` do
 ! xdg-settings (que apontava para o chromium de qualquer forma). super+w segue

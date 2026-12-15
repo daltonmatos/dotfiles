@@ -44,8 +44,6 @@
       path: code
     ~/.fonts:
       path: fonts
-    ~/.Xresources:
-      path: Xresources
     ~/.config/opencode/AGENTS.md:
       path: opencode/AGENTS.md
       backup: true
