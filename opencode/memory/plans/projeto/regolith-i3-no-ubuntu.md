@@ -1594,6 +1594,19 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
 - **Pendências:** o **reboot** (aplica os restarts deferidos de `dbus`/`gdm`/`logind`, sobe o
   falcon-sensor e **testa a sessão X11 no 3.5** — §10) e, depois, **instalar os 9 looks**.
 
+### 19ª rodada (2026-12-15, sessão 2: o logout do powermenu)
+
+- **Sintoma:** o "Logout" do powermenu (`super+p`, `i3/scripts/powermenu.sh`) **não saía** — só
+  "recarregava tudo" (a sessão voltava). O Dalton teve que sair pelo `super+shift+e`.
+- **Causa:** o item fazia `i3-msg exit` — que **mata o i3**, o processo principal da
+  `regolith-x11.service`. Com o **`Restart=always`** da unit (o mesmo da 13ª rodada), o systemd
+  **reinicia a sessão** em vez de sair. São os **2 restarts espúrios** que apareceram no login de
+  11:48 (`Scheduled restart job, restart counter 1/2`) — que eu tinha atribuído ao logout em si.
+- **Fix:** `gnome-session-quit --logout --no-prompt` (o mesmo que o `super+shift+e` do Regolith usa,
+  e que funciona). `--no-prompt` porque o menu já é a escolha explícita (não tem campo de
+  digitação). O **Restart** e o **Shutdown** foram alinhados no mesmo caminho
+  (`gnome-session-quit --reboot`/`--power-off`), no lugar do `systemctl` — shutdown limpo da sessão.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O

@@ -669,6 +669,7 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 | clique no Wi-Fi mostra "sem conexão" e o módulo está conectado | falta o `iw` | `apt install iw` (§3.6) |
 | duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive`; no dracula é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` |
 | sessão cai em **laço de ~6 s** (i3 e a barra voltam sozinhos), ou volta pro GDM do nada | a `regolith-x11.service` é `Type=notify` + `NotifyAccess=all`: **qualquer** processo do cgroup que mande `STOPPING=1` pelo `NOTIFY_SOCKET` faz o systemd **encerrar a sessão** — e o `systemctl` manda isso em **toda** invocação | `unset NOTIFY_SOCKET` no topo de todo script que o i3 sobe (ver a nota abaixo) |
+| o **"Logout" do powermenu** só "recarrega tudo" (a sessão volta) | o item fazia `i3-msg exit` — **mata o i3**, o processo principal da unit; com o `Restart=always`, o systemd **reinicia a sessão** em vez de sair | usar `gnome-session-quit --logout` (o do `super+shift+e`) — corrigido no `powermenu.sh` em 2026-12-15 |
 
 **A armadilha do `NOTIFY_SOCKET` (por que ela engana):** o **i3 limpa o `NOTIFY_SOCKET` do
 próprio ambiente** — mas **depois** de rodar os `exec`/`exec_always` iniciais. Então só quem sobe
