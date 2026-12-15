@@ -1,5 +1,31 @@
 #!/usr/bin/env bash
 
+# CRÍTICO — a causa raiz do laço da sessão (13ª rodada, 2026-12-14):
+# a `regolith-x11.service` é **`Type=notify` com `NotifyAccess=all`** — qualquer
+# processo do cgroup da sessão pode falar com o systemd pelo `NOTIFY_SOCKET`.
+# Quem manda a mensagem fatal **não é a polybar**: são os **`systemctl`** que os
+# módulos dela chamam (ex.: `bt-device-status.sh` roda
+# `systemctl is-active bluetooth.service`). O `systemctl` é um cliente curto do
+# systemd e anuncia o próprio ciclo de vida no socket — **`STOPPING=1`** +
+# `EXIT_STATUS=%i` (o literal está no binário dele). Com `NotifyAccess=all`, o
+# systemd aceita isso de qualquer processo do cgroup e conclui que a **sessão**
+# está parando → derruba i3, picom, a barra, tudo → volta pro GDM.
+#
+# Por que só no login: o **i3 tira o `NOTIFY_SOCKET` do próprio ambiente** (a
+# string está no binário dele — é proteção do i3) **depois** de rodar os
+# `exec`/`exec_always` iniciais. Só o que sobe na janela de startup do i3 herda a
+# variável — e este script é um `exec_always`. Depois disso nada que o i3 suba a
+# tem (por isso a polybar rodada à mão no terminal nunca derrubou nada, e o
+# `picom` de um `i3-msg restart` não tem a variável).
+#
+# Reproduzido sem login: um serviço `Type=notify`+`NotifyAccess=all` rodando a
+# polybar (ou só `systemctl`) morre em 5 s com
+# `Got notification message from PID … (STOPPING=1)`; a polybar com config
+# mínima (sem módulos) não manda nada; e com o `NOTIFY_SOCKET` fora do ambiente
+# tudo fica de pé. O `unset` vem antes de tudo: nada que este script suba (a
+# polybar e os módulos dela) pode alcançar o systemd da sessão.
+unset NOTIFY_SOCKET
+
 # Uma instância só: sem isso, dois reloads (ex.: exec_always + um manual) sobem
 # duas polybar, e a primeira é órfã. O lock vem **antes** do pkill — se outro
 # reload está no meio do caminho, este sai sem matar a polybar que já existe.
