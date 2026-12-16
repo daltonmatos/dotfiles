@@ -23,6 +23,10 @@ O **H1** do arquivo e as **referências** entre regras usam esse key: `# p-07. R
 `# w-02. …`; cite outra regra como `(p-01)`, `(w-02)` — **nunca "regra N"** (o número
 sozinho colide entre os buckets: `p-01` e `w-01` são regras diferentes).
 
+**Direção das referências:** uma regra `w-*` pode citar `p-*` (e outra `w-*`); uma regra
+**`p-*` NUNCA cita `w-*`** — o `personal/` é **publicado**, e citar vaza o nome de uma regra
+privada. Se a `p-*` precisa do conteúdo, escreva-o nela (sem apontar pra `w-*`).
+
 ## Skills (versionadas)
 
 As **skills** do opencode vivem nos dotfiles, com o mesmo split personal × work:
