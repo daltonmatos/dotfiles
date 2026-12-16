@@ -102,6 +102,18 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   um terminal resolve (o `i3/scripts/rofi-launcher.sh` ficou só com o `apps`).
   `super+ctrl+space` (ilia windows) e `super+shift+space` (ilia terminal) seguem como o
   Regolith os define.
+- **`Print` = flameshot vs. gnome-flashback (2026-12-16)**: o `gnome-flashback-media-keys` (que
+  o `exec` do i3 sobe, `/usr/libexec/gnome-flashback-media-keys`) segura o `Print` pelo schema
+  `org.gnome.gnome-flashback.keybindings` e **disputa o grab** com o
+  `bindsym Print exec flameshot gui` do dotfiles. Quando o daemon ganha, a tecla só "pisca a
+  tela" (salvando em `~/Pictures/Screenshot from …png`) e o flameshot nunca dispara — sem nada
+  no journal. Sintoma que datou a virada: o flameshot salvou pela última vez às **11:03** e às
+  **15:14** o `Print` já era do flashback. Fix: `gsettings set
+  org.gnome.gnome-flashback.keybindings screenshot '[]'` (o valor era o **default do schema**, e
+  o override fica no dconf), `i3-msg reload` (o i3 pega a tecla) e reiniciar o daemon. Os outros
+  atalhos do flashback (`Shift+Print`/`Alt+Print`/`Ctrl+Print`) seguem — não brigam com o
+  `super+*` do i3. Diagnóstico: `i3-msg -t subscribe -m '["binding"]'` + `xdotool key Print`
+  (o evento prova se a tecla chega no i3). Runbook §8.2 e a armadilha no §9.
 - **`i3 -C` é falso positivo com `set_from_resource`**: o checker **não lê o
   Xresources** (prova: bind de teste com default `ZZTOP` acusou duplicata com
   `$mod+ZZTOP`). Validar atalho **na sessão** (xdotool + janela), não no `-C`.
@@ -1741,6 +1753,11 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
 - **Observação (não é bug)**: o `xrdb` avisa `"wm.program.browser" on line 90 overrides entry on
   line 38` — é o `Xresources.d/machine` (não versionado) sobrescrevendo o `chromium` do repo
   **de propósito** (`google-chrome-stable` nesta máquina).
+- **Bônus da rodada — o `Print` do flameshot (2026-12-16)**: a tecla estava caindo no
+  `gnome-flashback-media-keys` (grab do schema do flashback) — "piscava a tela" e salvava em
+  `~/Pictures`. Corrigido com o `gsettings` do §8.2 + `i3-msg reload` + restart do daemon, e
+  validado pelo evento de binding do i3 (`{"symbol":"Print","command":"exec flameshot gui"}`).
+  Detalhe na seção dos atalhos.
 
 ## Armadilhas do debug da sessão X11 (14/12)
 
