@@ -10,6 +10,12 @@
 # `styles.rasi`/`colors.rasi` num diretório próprio, com paleta fora da do
 # desktop — foi tudo removido em 2026-12-13.
 #
+# A linha de baixo (o `border-bottom` de 4px do `listpick.rasi`, cor `ac` do
+# `colors.rasi`) acompanha o look atual: o rofi não lê Xresources, então lemos
+# `wm.client.focused.color.border` — a mesma chave que a polybar usa no
+# underline do workspace focado — e sobrescrevemos `ac` via `-theme-str`. O
+# fallback é o amarelo do look padrão (o mesmo da polybar).
+#
 # O menu **não tem campo de digitação**: o `inputbar` fica só com o `prompt`, que
 # mostra o **uptime** no lugar do campo (pedido do Dalton, 2026-12-13). Sem o
 # `entry` não existe filtro; navega-se com os mesmos bindings do rofi —
@@ -29,6 +35,10 @@ set -u
 
 THEME=${ROFI_THEME:-$HOME/.i3/rofi/dialogs/listpick.rasi}
 
+# Cor de destaque do look (fallback: o default do Regolith/da polybar).
+ACCENT=$(xrescat wm.client.focused.color.border '#fba922' 2>/dev/null)
+ACCENT=${ACCENT:-#fba922}
+
 # `uptime -p` sai como "up 21 hours, 46 minutes"; o "up " é redundante na frente
 # do rótulo, então é cortado.
 uptime=$(uptime -p | sed 's/^up //')
@@ -42,7 +52,7 @@ shutdown="  Shutdown"
 escolha=$(printf '%s\n%s\n%s\n' "$logout" "$restart" "$shutdown" |
   rofi -dmenu -no-custom -theme "$THEME" \
     -p "Uptime: $uptime" \
-    -theme-str 'inputbar { children: [ prompt ]; } prompt { expand: true; }') || exit 0
+    -theme-str "* { ac: ${ACCENT}; } inputbar { children: [ prompt ]; } prompt { expand: true; }") || exit 0
 [ -n "$escolha" ] || exit 0
 
 # Logout: `gnome-session-quit --logout` (o mesmo que o `super+shift+e` do Regolith
