@@ -9,6 +9,13 @@ um diário de tudo o que aconteceu, nem uma transcrição — é o **índice** d
 Grave as memórias de daily **sempre** no bucket **`work/`**, a não ser que o Dalton peça
 **explicitamente** que seja no bucket `personal/`.
 
+**Máquina sem o bucket `work/`** (sem o repo privado — `~/.config/opencode/memory/work` não
+existe): **não crie nada em silêncio**. Avise que o bucket não está montado e **pergunte** — o
+registro pode ir pro `personal/` (e aí vale a **sanitização**: nada de nome interno/Jira, porque o
+`personal/` é publicado) ou simplesmente não ser feito. **Nunca** crie `memory/work/...` quando o
+link não existe: isso vira um diretório avulso fora dos dois repos (não versionado, invisível nos
+dois buckets).
+
 ## Quando — o gatilho é o FECHO, não o tempo nem o tamanho
 
 **Fechar um laço** = mudou o estado de algo que **tem ponteiro**:

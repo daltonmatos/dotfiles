@@ -6,7 +6,7 @@ visibility: public
 repos: []
 cards: []
 tags: [opencode, memoria, agents, planos, projetos, ideias, watches, daily, skills, conhecimento, meta, processo, dotfiles, publico-privado]
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 
 # Sistema de memória do Dalton no opencode (meta)
@@ -325,7 +325,9 @@ dia. O eixo é a **data** (diferente de `conhecimento/`, que é atemporal). Serv
   pra o daily ser um **índice navegável** do dia (ler o resumo e saltar pro detalhe), sem repetir o
   conteúdo do plano.
 - **Bucket:** daily de trabalho → `work/` (tem Jira/nome interno; links internos são ok no privado). Num
-  daily de `personal/` (público) os links passariam pela **sanitização**.
+  daily de `personal/` (público) os links passariam pela **sanitização**. **Sem o bucket `work/`**
+  (máquina sem o repo privado — o link nem existe, `## Versionamento`): **não** gravar em silêncio;
+  avisar que o bucket não está montado e **perguntar** (`p-15`).
 - **Origem:** criado em 2026-12-09 (ver Histórico); avaliou-se uma categoria genérica `journal/`, mas
   optou-se por `daily/` até aparecer o **2º tipo datado**.
 
