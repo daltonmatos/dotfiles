@@ -1762,6 +1762,13 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   (Nerd Fonts v3.4.0, que o fontconfig preferia ao `fonts/nerdfonts-firamono-regular.otf`
   v3.5.1 versionado) foram resolvidos por ele na máquina pessoal — o item saiu do "Próximo
   passo" (a 21ª rodada tinha deixado a limpeza como decisão pendente).
+- **Aplicado na máquina pessoal (16/12)**: `xrdb -cpp /usr/lib/regolith/regolith-xres-cpp
+  -merge ~/.config/regolith3/Xresources` + `i3-msg reload` (xrescat `Shift+r`/`Mod1+r`),
+  `gsettings set org.gnome.gnome-flashback.keybindings screenshot '[]'` + restart do
+  `gnome-flashback-media-keys`. Validado na sessão: `super+shift+r` → evento de mode
+  `Resize Mode`, `Escape` → `default`; `super+e` sem binding; `Print` → `exec flameshot gui`
+  (flameshot abriu); `super+alt+r` → `exec --no-startup-id /usr/bin/regolith-look refresh`
+  (rc=0, chaves preservadas); i3 e polybar = 1.
 
 ## Armadilhas do debug da sessão X11 (14/12)
 
@@ -1817,7 +1824,10 @@ workspaces livres (`super+comma`/`shift`/`alt`).
 Shift+r`), com o "Refresh Session" indo para `super+alt+r` e o `super+e` (`rofi -show run`,
 binários do PATH) removido; validado na sessão pelo evento de `mode` do i3 (22ª rodada). No
 mesmo dia, o **`Print` do flameshot** (o grab do `gnome-flashback-media-keys`) e as **fontes
-não versionadas da máquina pessoal** — resolvidas pelo Dalton.
+não versionadas da máquina pessoal** — resolvidas pelo Dalton. Na **máquina pessoal** (16/12),
+a 22ª rodada também foi aplicada e validada: `xrdb` com `Shift+r`/`Mod1+r`, `gsettings` do
+`Print` zerado + daemon reiniciado, `super+shift+r` → `Resize Mode`, `super+e` sem bind,
+`Print` → flameshot e `super+alt+r` → refresh.
 
 ## Próximo passo
 1. **Picom**: o que vale é o `picom.conf` **do look**
