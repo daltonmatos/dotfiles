@@ -8,8 +8,6 @@
       path: nvim/lazyvim
     ~/.config/starship.toml:
       path: ./zsh/starship.toml
-    ~/.config/picom/picom.conf:
-      path: ./picom/picom.conf
     ~/.gitconfig:
       path: git/config
     ~/.config/xfce4/terminal/accels.scm:
