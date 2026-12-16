@@ -6,7 +6,9 @@ configuration {
 	font:							"FiraMono Nerd Font 10";
   show-icons:                     true;
 	icon-theme: 					"Adwaita";
-  display-drun: 					"";
+  /* Ícone de apps do look (md-apps U+F003B); o U+E9CC antigo não existe na
+     FiraMono Nerd Font v3 e virava quadradinho no campo de filtro. */
+  display-drun: 					"󰀻";
   drun-display-format:            "{name}";
   disable-history:                false;
 	sidebar-mode: 					false;

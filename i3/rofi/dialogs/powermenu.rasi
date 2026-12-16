@@ -1,0 +1,41 @@
+/* Powermenu (super+p): só 3 itens, sem campo de digitação (o inputbar fica só
+   com o prompt do uptime, via -theme-str no powermenu.sh). Mais compacto e com
+   cantos suavizados; a cor `ac` (borda de baixo/destaque) vem do look via
+   -theme-str em powermenu.sh. */
+
+@import "listpick.rasi"
+
+
+window {
+    width:                            320px;
+    border-radius:                    8px;
+}
+
+mainbox {
+    padding:                          8px;
+    spacing:                          8px;
+}
+
+inputbar {
+    padding:                          8px 12px;
+    border-radius:                    6px;
+}
+
+listview {
+    lines:                            3;
+    fixed-height:                     false;
+    spacing:                          4px;
+}
+
+element {
+    padding:                          8px 10px;
+    border-radius:                    4px;
+}
+
+element selected {
+    background-color:                 @bga;
+}
+
+element-text selected {
+    text-color:                       @ac;
+}

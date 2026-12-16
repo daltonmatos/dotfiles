@@ -4,11 +4,12 @@
 #
 # Uso: powermenu.sh   (sem argumentos)
 #
-# Tema: o mesmo `listpick.rasi` dos launchers do dotfiles (`super+r`/`super+e`),
-# então não existe mais tema próprio de menu. O menu antigo vinha da coleção
-# adi1090x/rofi e trazia `powermenu.rasi`/`confirm.rasi`/`message.rasi`/
-# `styles.rasi`/`colors.rasi` num diretório próprio, com paleta fora da do
-# desktop — foi tudo removido em 2026-12-13.
+# Tema: `powermenu.rasi` (importa `listpick.rasi`, o mesmo dos launchers do
+# dotfiles, e sobrescreve só o layout do power menu: 320px, cantos suavizados,
+# lista compacta). O menu antigo vinha da coleção adi1090x/rofi e trazia
+# `powermenu.rasi`/`confirm.rasi`/`message.rasi`/`styles.rasi`/`colors.rasi` num
+# diretório próprio, com paleta fora da do desktop — foi tudo removido em
+# 2026-12-13.
 #
 # A linha de baixo (o `border-bottom` de 4px do `listpick.rasi`, cor `ac` do
 # `colors.rasi`) acompanha o look atual: o rofi não lê Xresources, então lemos
@@ -33,7 +34,7 @@
 # POWERMENU_DRY_RUN=1 imprime o comando em vez de executar (usado no teste).
 set -u
 
-THEME=${ROFI_THEME:-$HOME/.i3/rofi/dialogs/listpick.rasi}
+THEME=${ROFI_THEME:-$HOME/.i3/rofi/dialogs/powermenu.rasi}
 
 # Cor de destaque do look (fallback: o default do Regolith/da polybar).
 ACCENT=$(xrescat wm.client.focused.color.border '#fba922' 2>/dev/null)

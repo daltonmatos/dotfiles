@@ -20,6 +20,11 @@
 divider="---------"
 goback="Back"
 
+# Cor de destaque do look (mesma chave do underline do workspace focado; o rofi
+# daqui usa o tema padrão do config.rasi -> listpick.rasi).
+ACCENT=$(xrescat wm.client.focused.color.border '#fba922' 2>/dev/null)
+ACCENT=${ACCENT:-#fba922}
+
 # Checks if bluetooth controller is powered on
 power_on() {
     if bluetoothctl show | grep -q "Powered: yes"; then
@@ -232,7 +237,7 @@ device_menu() {
     options="$connected\n$paired\n$trusted\n$divider\n$goback\nExit"
 
     # Open rofi menu, read chosen option
-    chosen="$(echo -e "$options" | $rofi_command "$device_name")"
+    chosen="$(echo -e "$options" | $rofi_command "$device_name" -theme-str "* { ac: ${ACCENT}; }")"
 
     # Match chosen option to command
     case "$chosen" in
@@ -277,7 +282,7 @@ show_menu() {
     fi
 
     # Open rofi menu, read chosen option
-    chosen="$(echo -e "$options" | $rofi_command "Bluetooth")"
+    chosen="$(echo -e "$options" | $rofi_command "Bluetooth" -theme-str "* { ac: ${ACCENT}; }")"
 
     # Match chosen option to command
     case "$chosen" in

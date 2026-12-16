@@ -1,9 +1,13 @@
 /* colors */
 
+/* Paleta base dos pickers do rofi. O `ac` aqui é fallback (vermelho); os
+   scripts (powermenu, rofi-launcher, rofi-bluetooth) sobrescrevem com a cor
+   de destaque do look via `-theme-str`. O fundo é translúcido (~90%) e o picom
+   compõe a janela (`transparency: "real"` no listpick.rasi). */
 * {
   al:   #00000000;
-  bg:   #272727FF;
-  bga:  #383838FF;
+  bg:   #272727E6;
+  bga:  #383838E6;
   fga:  #CACACAFF;
   fg:   #CACACAFF;
   ac:   #e53935FF;
