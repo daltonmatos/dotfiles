@@ -5,7 +5,7 @@ type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-15
+updated: 2026-12-16
 status: ativo
 ---
 
@@ -91,11 +91,17 @@ Instalado (script) e logado em **Regolith on X11**. Ajustes já feitos no dotfil
   some o `super+i`. A chave `wm.bar.mode: invisible` ficou no `Xresources` como no-op
   documentado (protege caso o pacote volte).
 - **Atalhos no padrão do dotfiles** (`i3/regolith/i3/config.d/80_keybindings.conf` +
-  `Xresources`): `super+space` = rofi janelas (`listpick-wide`), `super+r` = rofi run
-  (`listpick`), `super+p` = powermenu do dotfiles. Para liberar as teclas, o ilia apps
-  foi para **`super+F12`** (`wm.binding.launcher.app`) e o **resize mode** para
-  **`super+u`** (`wm.binding.resize_mode`). `super+ctrl+space` (ilia windows) e
-  `super+shift+space` (ilia terminal) seguem como o Regolith os define.
+  `Xresources`): `super+space` = rofi janelas (`listpick-wide`), `super+r` = rofi apps
+  (drun, `launcher.rasi`), `super+p` = powermenu do dotfiles. Para liberar as teclas, o
+  ilia apps foi para **`super+F12`** (`wm.binding.launcher.app`) e o **resize mode** para
+  **`super+shift+r`** (`wm.binding.resize_mode`; era `super+u` e, antes dele, o `super+r`
+  clássico do Regolith — o "r" de [R]esize é a memória muscular). Como o
+  `super+shift+r` era o "Refresh Session" (`regolith-look refresh`), o refresh foi para
+  **`super+alt+r`** (`wm.binding.refresh`). O **`super+e`** (`rofi -show run`, binários do
+  PATH) **saiu em 2026-12-16**: casa só com o nome do binário e não aceita argumento —
+  um terminal resolve (o `i3/scripts/rofi-launcher.sh` ficou só com o `apps`).
+  `super+ctrl+space` (ilia windows) e `super+shift+space` (ilia terminal) seguem como o
+  Regolith os define.
 - **`i3 -C` é falso positivo com `set_from_resource`**: o checker **não lê o
   Xresources** (prova: bind de teste com default `ZZTOP` acusou duplicata com
   `$mod+ZZTOP`). Validar atalho **na sessão** (xdotool + janela), não no `-C`.
@@ -1712,6 +1718,30 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   da Bambu com retentativa à conexão MQTT recusada + runbook/memória); integrados no rebase
   deste commit (`origin/master` = `e89bd58` + esta rodada).
 
+### 22ª rodada (2026-12-16: o resize mode volta para o "r")
+
+- **O resize mode existia no `super+u`** (desde a rodada em que o `super+r` virou o launcher de
+  apps) e o Dalton não o achava — a memória muscular do i3 é o **`super+r`**. Decisão: o atalho
+  vai para **`super+shift+r`** (`wm.binding.resize_mode: Shift+r`), mantendo o "r" de [R]esize.
+- **O `super+shift+r` era o "Refresh Session"** (`regolith-look refresh`,
+  `/usr/share/regolith/i3/config.d/55_session_keybindings:18`) → foi para **`super+alt+r`**
+  (`wm.binding.refresh: Mod1+r`; o `super+alt` só tinha q/space/l/comma/setas).
+- **O `super+e` (`rofi -show run`) saiu**: casa só com o nome do binário e não aceita argumento
+  (um terminal resolve). O `i3/scripts/rofi-launcher.sh` ficou só com o `apps` — e o binding
+  perdeu o argumento.
+- **Validação na sessão** (`i3-msg -t subscribe -m '["mode"]'` + `xdotool`, depois de
+  `xrdb -cpp … -merge` + `i3-msg reload`): o **`super+u` não emite evento nenhum** (bind antigo
+  morto), o **`super+shift+r` emite `{"change":"Resize Mode"}`** e o `Escape` volta pro
+  `default`; o `super+alt+r` rodou o refresh de verdade (os `/run/user/1001/regolith-*` foram
+  regravados) e **não desfez** a chave (`xrescat` segue `Shift+r` — o merge do look passa antes
+  do `Xresources` do usuário, como o arquivo documenta).
+- **O `resize` em si**: com a janela **sozinha** no workspace não dá pra provar — o i3 estica a
+  única janela de volta (2560x1054 antes e depois). **Validado à mão pelo Dalton (16/12)**: o
+  modo funciona (o partial é o do Regolith, intacto).
+- **Observação (não é bug)**: o `xrdb` avisa `"wm.program.browser" on line 90 overrides entry on
+  line 38` — é o `Xresources.d/machine` (não versionado) sobrescrevendo o `chromium` do repo
+  **de propósito** (`google-chrome-stable` nesta máquina).
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1762,6 +1792,9 @@ calado (não existe aqui). Fechados antes: terminal, barra dupla, `$mod+v`, `mic
 (`super+Shift+Return`), glifos da polybar (fonte v3), interfaces de rede por env, atalho de
 layout (`super+m`), `super+v`, system tray desligada, carregando do mouse, Bambu e
 workspaces livres (`super+comma`/`shift`/`alt`).
+**16/12**: o **resize mode voltou para o "r"** — `super+shift+r` (`wm.binding.resize_mode:
+Shift+r`), com o "Refresh Session" indo para `super+alt+r` e o `super+e` (`rofi -show run`,
+binários do PATH) removido; validado na sessão pelo evento de `mode` do i3 (22ª rodada).
 
 ## Próximo passo
 1. **Picom**: o que vale é o `picom.conf` **do look**
