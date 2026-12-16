@@ -652,6 +652,24 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 - **Layout de teclado**: no Control Center (`super+c` → Keyboard) e confira
   `gsettings get org.gnome.desktop.input-sources sources`. **Não** use
   `setxkbmap`: no flashback quem manda é o `gnome-settings-daemon`.
+- **`Print` = flameshot (e não o print do flashback)**: o `gnome-flashback-media-keys` (que o
+  `exec` do i3 sobe) segura a tecla `Print` pelo schema
+  `org.gnome.gnome-flashback.keybindings`, e ele e o `bindsym Print exec flameshot gui` do
+  dotfiles **disputam o grab** da tecla — quando o daemon ganha, o `Print` só "pisca a tela"
+  (salvando em `~/Pictures/Screenshot from …png`) e o flameshot nunca abre. Tirar o `Print` do
+  schema:
+
+  ```sh
+  gsettings set org.gnome.gnome-flashback.keybindings screenshot '[]'
+  ```
+
+  O valor é o **default do schema**, então isto é um override no `dconf` (sobrevive ao logout).
+  Depois de mudar, o daemon precisa reler e o i3 precisa pegar a tecla de volta:
+  `i3-msg reload` + reiniciar o daemon
+  (`pkill -f gnome-flashback-media-keys` e
+  `i3-msg 'exec --no-startup-id /usr/libexec/gnome-flashback-media-keys'`). Os outros atalhos do
+  flashback (`Shift+Print` área, `Alt+Print` janela, `Ctrl+Print` clipboard) **não** brigam com
+  o `super+*` do i3 — deixe como estão.
 
 ## 9. Armadilhas conhecidas
 
@@ -677,6 +695,8 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 | duas janelas com borda roxa (parece dois focos) | o i3 pinta a "última focada do container" com `focused_inactive`; no dracula é o **mesmo roxo** do foco | override no `Xresources`: `wm.client.focused_inactive.color.{border,indicator,child_border}` = `#44475a` |
 | sessão cai em **laço de ~6 s** (i3 e a barra voltam sozinhos), ou volta pro GDM do nada | a `regolith-x11.service` é `Type=notify` + `NotifyAccess=all`: **qualquer** processo do cgroup que mande `STOPPING=1` pelo `NOTIFY_SOCKET` faz o systemd **encerrar a sessão** — e o `systemctl` manda isso em **toda** invocação | `unset NOTIFY_SOCKET` no topo de todo script que o i3 sobe (ver a nota abaixo) |
 | o **"Logout" do powermenu** só "recarrega tudo" (a sessão volta) | o item fazia `i3-msg exit` — **mata o i3**, o processo principal da unit; com o `Restart=always`, o systemd **reinicia a sessão** em vez de sair | usar `gnome-session-quit --logout` (o do `super+shift+e`) — corrigido no `powermenu.sh` em 2026-12-15 |
+| o `Print` só **"pisca a tela"** e não abre o flameshot | o `gnome-flashback-media-keys` ganhou o **grab** do `Print` (schema do flashback) e o bind do i3 nunca dispara; os prints dele vão para `~/Pictures/Screenshot from …png` | §8.2 — `gsettings set … screenshot '[]'`, `i3-msg reload` e reiniciar o daemon |
+| a tecla `Print` **não faz nada** (nem pisca) | o i3 está com o grab, mas o `flameshot` não subiu (ele não reclama no journal) | rodar `flameshot gui` num terminal e ver o erro; o bind está em `80_keybindings.conf` |
 
 **A armadilha do `NOTIFY_SOCKET` (por que ela engana):** o **i3 limpa o `NOTIFY_SOCKET` do
 próprio ambiente** — mas **depois** de rodar os `exec`/`exec_always` iniciais. Então só quem sobe
