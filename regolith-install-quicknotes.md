@@ -118,7 +118,7 @@ Como ler o que importa:
 | browser | o da máquina (`chromium` na referência) | `wm.program.browser` (§8) |
 | notificações | `xfce4-notifyd` | dunst sem tema disputa o nome (§5) |
 | screenshot | `flameshot gui` no `Print` | não existe a UI do GNOME Shell |
-| launchers | rofi | `super+space` janelas, `super+r` apps, `super+e` PATH, `super+p` powermenu |
+| launchers | rofi | `super+space` janelas, `super+r` apps, `super+p` powermenu |
 | teclado | layouts do **gsettings** | `super+m` cicla; `setxkbmap` é sobrescrito |
 | foco | `focused_inactive` na cor da `unfocused` | o dracula pinta as duas de roxo (§9) |
 
@@ -381,7 +381,8 @@ pgrep -x polybar
 Não refaça na mão o que já está no repositório:
 
 - `i3/regolith/Xresources`: look, terminal (`wm.program.terminal`), browser
-  (`wm.program.browser`), resize mode em `super+u`, ilia apps em `super+F12`,
+  (`wm.program.browser`), resize mode em `super+shift+r` (o "Refresh Session"
+  foi para `super+alt+r`), ilia apps em `super+F12`,
   `wm.bar.mode` como no-op documentado, `split_v` neutralizado, a **paleta da
   polybar** (`polybar.*`) e as teclas do workspace livre/scratchpad.
 - `i3/regolith/i3/config.d/`: `80_keybindings.conf` (rofi, flameshot, `super+m`),
@@ -805,7 +806,8 @@ gsettings get org.gnome.desktop.input-sources sources
 xdotool key super+m            # o módulo keymap deve trocar de us para de
 
 # atalhos principais
-# super+Return terminal | super+space janelas | super+r apps | super+e PATH
+# super+Return terminal | super+space janelas | super+r apps
+# super+shift+r resize mode (sai com Esc/Enter/super+r) | super+alt+r refresh do look
 # super+p powermenu | Print flameshot | super+Esc trava a tela
 # super+comma próximo livre | super+shift+comma manda e fica
 # super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
@@ -833,7 +835,7 @@ rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica ve
 ```
 
 Agora existe **um** conjunto só: `i3/rofi/dialogs/colors.rasi` (`al/bg/bga/fga/fg/ac`),
-usado por `super+space`, `super+r`/`super+e`, o `askpass.sh` e o **powermenu**
+usado por `super+space`, `super+r`, o `askpass.sh` e o **powermenu**
 (`super+p`, `i3/scripts/powermenu.sh` usa o `listpick.rasi`). O conjunto próprio do
 menu antigo (`polybar/scripts/powermenu/colors.rasi` + `styles.rasi`) saiu em
 2026-12-13, junto com o resto do tema do adi1090x.
