@@ -1871,6 +1871,74 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   `#73B8FF`; `super+r` (`600x510`) idem (`y=506..509`); `Escape` fechou os dois;
   i3 = polybar = 1.
 
+### 28ª rodada (2026-12-16: polish visual do powermenu e do super+space)
+
+- **Pedido do Dalton**: deixar as duas janelas (powermenu e menu de janelas do
+  `super+space`) mais bonitas.
+- **`i3/rofi/dialogs/powermenu.rasi` (novo)**: importa `listpick.rasi` e sobrescreve
+  só o layout do power menu — 320px, `border-radius: 8px` na janela, `mainbox` padding
+  8/spacing 8, `inputbar` radius 6/padding 8×12, `listview { lines: 3; fixed-height:
+  false; spacing: 4px; }` (o menu tem 3 itens; sem área vazia), `element` padding
+  8×10/radius 4 e item selecionado com texto na cor `ac` do look (fundo `@bga`).
+  `powermenu.sh` passou a usar `powermenu.rasi` como default (`ROFI_THEME` continua
+  sobrescrevendo).
+- **`i3/rofi/dialogs/listpick-wide.rasi`** (super+space): 800px (era 50% = 1280px em
+  2560), mesmos cantos/paddings/radius, `entry { placeholder: "Filtrar janelas…"; }`,
+  `listview { lines: 6; fixed-height: false; spacing: 4px; }` (a janela encolhe para o
+  número de janelas), selected com texto `ac`; `element-icon` padding 0 mantido.
+- **Validado por screenshot real**: powermenu `320x188` (sem área vazia; Uptime + 3
+  itens, Logout selecionado em azul), super+space `800x146` com 2 janelas (sem área
+  vazia; placeholder visível; BambuStudio selecionado em azul); `Escape` fechou os
+  dois; sintaxe ok; `i3 = polybar = 1`.
+- **Transparência (pedido em seguida)**: `powermenu.rasi` e `listpick-wide.rasi`
+  sobrescrevem `bg: #272727E6` e `bga: #383838E6` (~90% de opacidade; `transparency:
+  "real"` já vem do `listpick.rasi` e o picom compõe). O `bga` sobre o `bg` deixa
+  inputbar/selecionado quase opacos (o `askpass` ainda existia, mas foi removido na
+  29ª por falta de uso). Validado por `-dump-theme` (rgba 90%) e screenshot do root
+  (texto do terminal aparecendo de leve atrás).
+- **`super+r` apps (`launcher.rasi`)**: pedido seguinte — é o menu de apps (rofi drun);
+  recebeu o mesmo polish/transparência: 640px, cantos 8px, `inputbar` radius 6,
+  placeholder “Buscar aplicativo…”, `lines: 8` com `fixed-height: false`, selected com
+  texto `ac`, `bg`/`bga` `#272727E6`/`#383838E6`. Validado por screenshot real:
+  `640x410`, borda inferior `y=406..409` = `#73B8FF`, texto do terminal atrás sutil;
+  `Escape` fechou. `super+space`/`powermenu` ficaram como estavam.
+- **Ícone do filtro do super+r**: o `display-drun` em `i3/rofi/config.rasi:9` usava
+  U+E9CC (não existe na FiraMono Nerd Font v3 → quadradinho quebrado no campo);
+  trocado para U+F003B (`󰀻`, md-apps, o mesmo `i3xrocks.label.app_launcher`), validado
+  no screenshot do topo do `super+r`.
+
+### 29ª rodada (2026-12-16: askpass sai, rofi base/bluetooth e ilia por CSS override)
+
+- **`askpass.sh`/`askpass.rasi` removidos**: verificado sem uso (`SUDO_ASKPASS` não
+  está em env/arquivos de config; último caller era o `rofi-menu` antigo, removido no
+  `e79a4e4`; `sudo` no terminal usa o tty).
+- **Rofi base**: `colors.rasi` centralizou o fundo translúcido (`bg: #272727E6`,
+  `bga: #383838E6`; `ac` segue fallback vermelho) e `listpick.rasi` ganhou o polish
+  (360px, radius 8, inputbar radius 6/padding 8×12, placeholder “Buscar…”, `lines: 7`,
+  `fixed-height: false`, `spacing: 4px`, element padding 8×10/radius 4, selected fundo
+  `bga` + texto `ac`, `element-icon` padding 0). `powermenu.rasi`, `listpick-wide.rasi`
+  e `launcher.rasi` agora só sobrescrevem tamanho/linhas/placeholder (blocos
+  `* { bg/bga }` duplicados removidos).
+- **`rofi-bluetooth.sh`** (`super+shift+b`): lê `wm.client.focused.color.border` via
+  `xrescat` (fallback `#fba922`) e passa `-theme-str "* { ac: ${ACCENT}; }"` nas duas
+  chamadas (menu principal e device); sem `-theme`, usa `config.rasi` → `listpick.rasi`
+  base. Validado por screenshot: `360x366`, cantos/transparência, selecionado azul,
+  borda inferior `#73B8FF`; `Escape` fechou.
+- **Ilia (original do Regolith) via override**: `i3/regolith/Xresources` ganhou
+  `ilia.stylesheet: ~/.config/regolith3/ilia.css` (o `~/.config/regolith3` é symlink
+  para `i3/regolith`) e o novo `i3/regolith/ilia.css` estiliza todos os launchers do
+  ilia (apps, windows, terminal, tracker, keybindings, seletor de look): fundo
+  `#272727`, selecionado `#383838` com texto `#73B8FF`, cantos 8px, borda inferior 4px
+  `#73B8FF`, `.filter_entry` radius 6, fonte FiraMono 10pt, notebook. O ilia GTK **não
+  tem transparência real** (janela opaca); o resto acompanha o vocabulário do rofi.
+  Validado aplicando xrdb + `i3-msg reload`, conferindo
+  `xrescat ilia.stylesheet = ~/.config/regolith3/ilia.css` e capturando o ilia apps
+  (`490x460`, cantos arredondados, borda inferior `#73B8FF`); via `i3-msg exec` o ilia
+  abriu com o CSS do symlink. Observação: o `super+F12` não gerou evento no `xdotool`
+  durante o teste (validação pelo comando); a tecla física fica para o Dalton conferir.
+  Se trocar o look, o destaque do CSS do ilia fica fixo em `#73B8FF` (o rofi segue
+  dinâmico pelo xrdb).
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1938,7 +2006,12 @@ validado com a tampa aberta (renderização + scroll, 90% → 80% → 100% → 8
 com MQTT falso e com a impressora real. **26ª rodada (16/12)**: a linha de baixo do powermenu segue o look
 (`xrescat wm.client.focused.color.border` → `-theme-str ac`; `#73B8FF` no ayu-dark;
 fallback `#fba922`). **27ª rodada (16/12)**: `super+space` (janelas) e `super+r` (apps)
-seguem o mesmo `ac` via `rofi-launcher.sh` (modos `windows`/`apps`).
+seguem o mesmo `ac` via `rofi-launcher.sh` (modos `windows`/`apps`). **28ª rodada (16/12)**: polish visual das duas janelas
+(`powermenu.rasi` novo e `listpick-wide.rasi`: cantos/paddings, listas compactas com
+`fixed-height: false`, largura 320/800, placeholder e destaque `ac` no selecionado). **29ª rodada (16/12)**: `askpass` removido (sem uso), rofi base
+(`listpick.rasi`/`colors.rasi`) e `rofi-bluetooth.sh` no mesmo estilo, e ilia
+estilizado por override (`ilia.stylesheet` → `i3/regolith/ilia.css`; GTK opaco, sem
+transparência real).
 
 ## Próximo passo
 1. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.

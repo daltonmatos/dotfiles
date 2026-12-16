@@ -869,17 +869,18 @@ hora da chamada — testado:
 rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica vermelha
 ```
 
-Agora existe **um** conjunto só: `i3/rofi/dialogs/colors.rasi` (`al/bg/bga/fga/fg/ac`),
-usado por `super+space`, `super+r`, o `askpass.sh` e o **powermenu**
-(`super+p`, `i3/scripts/powermenu.sh` usa o `listpick.rasi`). O conjunto próprio do
-menu antigo (`polybar/scripts/powermenu/colors.rasi` + `styles.rasi`) saiu em
-2026-12-13, junto com o resto do tema do adi1090x.
+Existe **um** conjunto só: `i3/rofi/dialogs/colors.rasi` (`al/bg/bga/fga/fg/ac`),
+usado por `super+space`, `super+r`, `super+shift+b` (bluetooth) e o **powermenu**
+(`super+p`, `i3/scripts/powermenu.sh` usa `powermenu.rasi`, que importa
+`listpick.rasi`). O conjunto próprio do menu antigo
+(`polybar/scripts/powermenu/colors.rasi` + `styles.rasi`) saiu em 2026-12-13, junto
+com o resto do tema do adi1090x. O `askpass.sh`/`askpass.rasi` foram removidos em
+2026-12-16 (sem uso desde que o `rofi-menu` antigo saiu no `e79a4e4`).
 
-Para ligar tudo ao Xresources: um helper `i3/scripts/rofi-colors.sh` que imprime
-`* { ... }` a partir de `xrescat`, e cada chamada ganha `-theme-str "$(…)"` — os
-pontos são `rofi-launcher.sh` (apps/run), um modo `windows` novo para o
-`super+space` (o bind direto não aceita aspas), o `askpass.sh` e o
-`powermenu.sh`. O `colors.rasi` versionado fica como fallback.
+Esse caminho foi implementado sem helper: `powermenu.sh`, `rofi-launcher.sh`
+(modos `apps`/`windows`) e `rofi-bluetooth.sh` leem
+`wm.client.focused.color.border` via `xrescat` (fallback `#fba922`) e passam
+`-theme-str "* { ac: <cor>; }"`. O `colors.rasi` fica com o vermelho como fallback.
 
 Duas variantes de paleta:
 
@@ -894,9 +895,48 @@ Decisão (2026-12-12): **não mexer agora**; fica registrado para quando der von
 e `i3/scripts/rofi-launcher.sh` (modos `apps`/`windows`) leem
 `wm.client.focused.color.border` via `xrescat` (fallback `#fba922`, o mesmo da polybar)
 e sobrescrevem `ac` no `-theme-str` (`* { ac: <cor>; }`), então a borda inferior de 4px
-segue a mesma cor do underline do workspace focado. O `bg`/`bga`/`fg` do `colors.rasi`
-e o `askpass.sh` continuam como estavam (a ideia do helper `rofi-colors.sh` segue em
-aberto para quando der vontade).
+segue a mesma cor do underline do workspace focado.
+
+**Polish visual (2026-12-16):** o powermenu ganhou `i3/rofi/dialogs/powermenu.rasi`
+(importa `listpick.rasi`; 320px, cantos 8px, `inputbar` radius 6, `listview` compacto
+com `lines: 3` e `fixed-height: false`, item selecionado com texto `ac`) e o
+`super+space` (`listpick-wide.rasi`) ficou com 800px (era `50%`), cantos/paddings iguais,
+placeholder “Filtrar janelas…” no `entry` e `lines: 6` com `fixed-height: false` (a
+janela encolhe para o número de janelas em vez de reservar 5 linhas vazias).
+
+**Transparência e terceiro menu (2026-12-16):** os três ganharam fundo com alpha
+(`* { bg: #272727E6; bga: #383838E6; }` ~90%; `transparency: "real"` já vem do
+`listpick.rasi` e o picom compõe a janela). O `bga` por cima do `bg` deixa inputbar e
+item selecionado quase opacos. O `launcher.rasi` (`super+r` apps, rofi drun) recebeu o
+mesmo polish: 640px, cantos 8px, `inputbar` radius 6, placeholder “Buscar aplicativo…”,
+`lines: 8` com `fixed-height: false`, selected com texto `ac`; screenshot `640x410`
+com a borda inferior em `#73B8FF`. O glifo do campo de filtro (`display-drun` em
+`i3/rofi/config.rasi`) saiu de U+E9CC (não existe na FiraMono Nerd Font v3 → quadradinho)
+para U+F003B (`󰀻`, md-apps, o mesmo `i3xrocks.label.app_launcher`).
+
+**Base, bluetooth e askpass (2026-12-16):** `colors.rasi` centralizou o fundo
+translúcido (`bg: #272727E6`, `bga: #383838E6`; o `ac` segue fallback vermelho) e
+`listpick.rasi` ganhou o mesmo polish (360px, cantos 8px, inputbar radius 6/padding
+8×12, placeholder “Buscar…”, `lines: 7` com `fixed-height: false`, element padding
+8×10/radius 4, selected texto `ac`, `element-icon` padding 0). Os temas específicos só
+sobrescrevem tamanho/linhas/placeholder. `rofi-bluetooth.sh` (`super+shift+b`) passou a
+ler `wm.client.focused.color.border` via `xrescat` e mandar
+`-theme-str "* { ac: ${ACCENT}; }"` nas duas chamadas; o menu usa a base via
+`config.rasi` (screenshot `360x366`, borda inferior `#73B8FF`). `askpass.sh` e
+`askpass.rasi` foram **removidos** (sem uso; último caller era o `rofi-menu` antigo,
+fora no `e79a4e4`).
+
+**Ilia (2026-12-16):** override só no dotfiles. `i3/regolith/Xresources` ganhou
+`ilia.stylesheet: ~/.config/regolith3/ilia.css` (`~/.config/regolith3` é symlink para
+`i3/regolith`), e o novo `i3/regolith/ilia.css` estiliza todos os launchers do ilia
+(apps, windows, terminal, tracker, keybindings, seletor de look): fundo `#272727`,
+selecionado `#383838` com texto `#73B8FF`, cantos 8px, borda inferior 4px `#73B8FF`,
+`.filter_entry` radius 6, fonte FiraMono 10pt e notebook. **Diferença:** a janela GTK
+do ilia é **opaca** (não tem a transparência real do rofi); o resto acompanha o mesmo
+vocabulário visual. Validado com `xrdb` + `i3-msg reload`, `xrescat ilia.stylesheet` e
+screenshot do ilia apps (`490x460`, cantos arredondados, borda inferior `#73B8FF`).
+Se trocar o look, o destaque do CSS do ilia fica fixo em `#73B8FF` (o rofi continua
+dinâmico lendo o xrdb).
 
 ## Links
 
