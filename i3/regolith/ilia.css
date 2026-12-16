@@ -1,0 +1,65 @@
+/* Estilo dos launchers do ilia (Regolith original), via override do Xresources:
+   `ilia.stylesheet: ~/.config/regolith3/ilia.css` no i3/regolith/Xresources.
+   Mesmo vocabulário visual dos pickers do rofi no look ayu-dark (fundo #272727,
+   selecionado #383838 com texto #73B8FF, cantos 8px e linha de 4px embaixo).
+   A janela do ilia é GTK e não suporta transparência real como o rofi; o resto
+   (cores, borda, cantos, fonte, padding) fica no mesmo estilo.
+   A pasta `i3/regolith` é o symlink ~/.config/regolith3; nada em /usr/share é
+   alterado. Se trocar o look, ajuste o destaque #73B8FF aqui se quiser. */
+
+.root_box {
+    margin: 8px;
+}
+
+window {
+    background-color: #272727;
+    color: #CACACA;
+    border-style: solid;
+    border-width: 0px 0px 4px 0px;
+    border-color: #73B8FF;
+    border-radius: 8px;
+    font-family: "FiraMono Nerd Font";
+    font-size: 10pt;
+}
+
+.filter_entry {
+    background-color: #383838;
+    color: #CACACA;
+    caret-color: #73B8FF;
+    border-style: solid;
+    border-width: 1px;
+    border-color: #383838;
+    border-radius: 6px;
+    min-height: 32px;
+    min-width: 320px;
+    padding: 6px 12px;
+}
+
+treeview.view {
+    background-color: #272727;
+    color: #CACACA;
+}
+
+treeview.view:selected {
+    background-color: #383838;
+    color: #73B8FF;
+}
+
+.notebook {
+    border: none;
+    background-color: #272727;
+}
+
+.notebook tab {
+    background-color: #272727;
+    color: #CACACA;
+    border: none;
+}
+
+.notebook tab:checked {
+    color: #73B8FF;
+}
+
+.keybindings {
+    font-family: "FiraMono Nerd Font";
+}

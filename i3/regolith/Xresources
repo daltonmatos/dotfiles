@@ -49,6 +49,11 @@ wm.program.browser: chromium
 ! válida que não existe no teclado, então o bind nunca dispara e o log fica limpo.
 wm.binding.split_v: F35
 
+! Launchers do ilia (Regolith original: apps, janelas, terminal, keybindings,
+! seletor de look): o upstream chama `ilia -p … -t $ilia.stylesheet`. Apontamos
+! para o CSS versionado no dotfiles (o look continua mandando no tema GTK).
+ilia.stylesheet: ~/.config/regolith3/ilia.css
+
 ! Paleta da polybar. O config lê por ${xrdb:polybar.*} e o battery-health.sh
 ! lê pelo xrescat — os dois apontam pra cá.
 polybar.background: #272727
