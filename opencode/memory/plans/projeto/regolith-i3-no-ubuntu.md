@@ -1758,6 +1758,10 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   `~/Pictures`. Corrigido com o `gsettings` do §8.2 + `i3-msg reload` + restart do daemon, e
   validado pelo evento de binding do i3 (`{"symbol":"Print","command":"exec flameshot gui"}`).
   Detalhe na seção dos atalhos.
+- **Fontes da máquina pessoal (fechado pelo Dalton, 16/12)**: os 29 arquivos **não versionados**
+  (Nerd Fonts v3.4.0, que o fontconfig preferia ao `fonts/nerdfonts-firamono-regular.otf`
+  v3.5.1 versionado) foram resolvidos por ele na máquina pessoal — o item saiu do "Próximo
+  passo" (a 21ª rodada tinha deixado a limpeza como decisão pendente).
 
 ## Armadilhas do debug da sessão X11 (14/12)
 
@@ -1811,7 +1815,9 @@ layout (`super+m`), `super+v`, system tray desligada, carregando do mouse, Bambu
 workspaces livres (`super+comma`/`shift`/`alt`).
 **16/12**: o **resize mode voltou para o "r"** — `super+shift+r` (`wm.binding.resize_mode:
 Shift+r`), com o "Refresh Session" indo para `super+alt+r` e o `super+e` (`rofi -show run`,
-binários do PATH) removido; validado na sessão pelo evento de `mode` do i3 (22ª rodada).
+binários do PATH) removido; validado na sessão pelo evento de `mode` do i3 (22ª rodada). No
+mesmo dia, o **`Print` do flameshot** (o grab do `gnome-flashback-media-keys`) e as **fontes
+não versionadas da máquina pessoal** — resolvidas pelo Dalton.
 
 ## Próximo passo
 1. **Picom**: o que vale é o `picom.conf` **do look**
@@ -1820,14 +1826,10 @@ binários do PATH) removido; validado na sessão pelo evento de `mode` do i3 (22
    `picom/` do dotfiles sai (hoje é config morta).
 2. **Brilho**: validar com a tampa aberta (o `intel_backlight` estava em 0); `xbacklight`
    instalado, senão ver `brightnessctl`.
-3. **Fontes não versionadas na máquina pessoal**: `fonts/` tem 29 arquivos antigos (Nerd
-   Fonts v3.4.0) que o fontconfig prefere ao `fonts/nerdfonts-firamono-regular.otf` v3.5.1
-   versionado (os dois cobrem os glifos usados); decidir se arquiva/remove os não
-   versionados para a fonte versionada ser a usada.
-4. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.
-5. **Bambu — staleness**: dar validade ao dado quando a impressora cai no meio (hoje o
+3. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.
+4. **Bambu — staleness**: dar validade ao dado quando a impressora cai no meio (hoje o
    módulo fica com o último texto); comportamento atual no runbook §5.2.
-6. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`;
+5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`;
    o `apt-updates` está zerado.
 
 ## Handoff
