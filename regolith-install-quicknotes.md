@@ -422,6 +422,18 @@ Não refaça na mão o que já está no repositório:
   `polybar.foreground` descarregando e `polybar.alert` (vermelho) em
   `battery.low-at` ou abaixo. Cada `format-*` precisa do seu
   `format-*-padding`: sem ele o bloco encolhe quando muda de estado.
+- **Brilho do painel**: `module/brightness` (custom/script, `interval = 1`) mostra
+  `󰃠 NN%` (`md-brightness`, U+F00E0) lendo `brightness`/`max_brightness` do
+  `/sys/class/backlight/intel_backlight` (fallback: primeiro `/sys/class/backlight/*`).
+  **Some com a tampa fechada** (linha vazia lendo `/proc/acpi/button/lid/*/state`,
+  mesmo padrão do Netskope) e quando não há backlight. O scroll (`scroll-up`/
+  `scroll-down`) sobe/desce **10%** (clamp 0–100) chamando `i3/polybar/scripts/
+  brightness.sh inc|dec`, que grava pelo **`logind`** (`SetBrightness ssu backlight
+  <device> <valor>`) — sem sudo nem `xbacklight`/`brightnessctl`. Fica entre
+  `battery-health` e `sound` com `background-alt`; é condicional (some com a tampa
+  fechada): fechado, a alternância original fica intacta (`battery`+`battery-health`
+  alt → `sound` bg); aberto, o `brightness` (alt) encosta no `battery-health` (alt) e
+  repete a cor — trade-off aceito (16/12).
 - **Bateria baixa**: um único limite, `battery.low-at` no Xresources, alimenta as
   duas pontas — o `low-at` do módulo e o `i3/scripts/battery-alert.sh`, que manda
   notificação pelo xfce4-notifyd e **repete a cada 5 min** (com `-r 4242`, a nova
@@ -549,8 +561,11 @@ Detalhes do protocolo que custam tempo:
   precisa de **retentativa** — e de `timeout` por tentativa, senão uma impressora
   desligada prende o `mosquitto_sub` no TCP até o timeout do kernel e o cartão só
   aparece **minutos** depois do clique (medido: 405 s sem `timeout`, 19 s com ele);
-- se ela cair **durante** a impressão, o módulo fica com o último texto (não há
-  timeout de staleness);
+- se ela cair **durante** a impressão (nenhum relatório por **20 s**; dá para mudar
+  com `BAMBU_STALE_SECS` no `printer.env` ou no ambiente), o watchdog (`read -t` do
+  bash) reseta o estado e imprime linha vazia — o módulo some; o stream continua
+  aberto e o próximo relatório mostra de novo sem reiniciar. Se a conexão MQTT cair
+  de vez (EOF), o script limpa o label, sai e a polybar reinicia (`tail = true`);
 - ao ler campos com `read`, **não** use tab como `IFS`: tab é IFS "branco" e come
   as pontas. O script usa `|`.
 

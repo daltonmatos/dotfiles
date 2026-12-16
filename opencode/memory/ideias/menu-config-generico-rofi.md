@@ -31,12 +31,13 @@ de energia, módulos da barra etc.
   - **só o campo, centralizado**: `listview { enabled: false; }` + o
     `location: center` que já existe.
 - **Depende do compositor (picom):** a transparência **real** e a **sombra** ao
-  redor da janela de cantos redondos são do picom — o `shadow-exclude` do
-  `picom/picom.conf` **não** exclui o rofi, e `shadow-ignore-shaped = false` +
-  `detect-rounded-corners = true` fazem a sombra acompanhar o canto. **Atenção:**
-  a 9ª rodada do plano `memory/personal/plans/projeto/regolith-i3-no-ubuntu.md`
-  mostra que o `picom.conf` do dotfiles **não** é lido pelo Regolith 3.5 (vale o
-  `/etc`) — resolver isso antes de contar com o efeito.
+  redor da janela de cantos redondos são do picom. O dotfiles não tem mais config
+  de picom (23ª rodada) — vale o `picom.conf` do look ativo
+  (`/usr/share/regolith-look/<look>/picom.conf`; no `ayu-dark`, `corner-radius = 0`,
+  `detect-rounded-corners = false` e `shadow-ignore-shaped = true`, ou seja, sombra
+  retangular, sem acompanhar cantos). Se o menu tiver cantos redondos e a sombra
+  precisar acompanhar, é override em `~/.config/regolith3/picom/config` (1º da
+  cadeia) ou ajuste no look.
 - **Aninhamento não é nativo** — é script que se re-invoca (um nível por
   chamada do rofi):
   1. `-modi "menu:script"` + `-show menu`: o script emite as opções do nível; a

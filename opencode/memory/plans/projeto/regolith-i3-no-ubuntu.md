@@ -1770,6 +1770,72 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   (flameshot abriu); `super+alt+r` → `exec --no-startup-id /usr/bin/regolith-look refresh`
   (rc=0, chaves preservadas); i3 e polybar = 1.
 
+### 23ª rodada (2026-12-16: o picom sai do dotfiles)
+
+- **Decisão do Dalton**: ficar com o `picom.conf` **default dos looks** do Regolith; o
+  dotfiles não mantém config de picom. Removidos `picom/picom.conf`, o link em
+  `install.conf.yaml` (`~/.config/picom/picom.conf`) e, na máquina pessoal, o symlink
+  `~/.config/picom/picom.conf` + o diretório vazio `~/.config/picom`.
+- **Efetivo (inalterado)**: `picom --config /usr/share/regolith-look/ayu-dark/picom.conf`,
+  via `regolith-compositor-picom.service` (`/usr/share/regolith-compositor/init:14-20`: 1º
+  `~/.config/regolith3/picom/config` se existir, senão `regolith.compositor.picom.config`
+  do look). O `picom.conf` antigo do dotfiles era config morta (nunca era lido porque o
+  init sempre passa `--config`) e ainda emitia warnings de depreciação no picom v12.5
+  (`xinerama-shadow-crop`, especificadores `@:c`/`@:32a`).
+- **Pendência na máquina do trabalho**: o `git pull` não apaga symlink; rodar
+  `rm ~/.config/picom/picom.conf && rmdir ~/.config/picom` lá (ou só remover o link).
+
+### 24ª rodada (2026-12-16: status de brilho na polybar)
+
+- **Desenho (decidido pelo Dalton)**: em vez de binds nas teclas de brilho do notebook,
+  um módulo na barra: **some com a tampa fechada**; com a tampa aberta mostra ícone +
+  porcentagem (0–100%); **scroll** sobe/desce o brilho.
+- **Implementação**: `i3/polybar/scripts/brightness.sh` (`show|inc|dec`) + `[module/brightness]`
+  no `i3/polybar/config` (custom/script, `interval = 1`, `format-padding = 1`,
+  `format-background = ${colors.background-alt}`), em `modules-right` entre
+  `battery-health` e `sound`. Ícone `󰃠` (U+F00E0, Material `md-brightness`), passo **10%**
+  com clamp 0–100. Lê `brightness`/`max_brightness` de `/sys/class/backlight/intel_backlight`
+  (fallback: primeiro `/sys/class/backlight/*`); tampa fechada lida em
+  `/proc/acpi/button/lid/*/state` → linha vazia (mesmo padrão do Netskope).
+- **Escrita sem sudo**: `busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto
+  org.freedesktop.login1.Session SetBrightness ssu backlight intel_backlight <valor>` —
+  testado (7500 → 3750 → 7500), sem precisar de `xbacklight`/`brightnessctl`.
+- **Testes**: `brightness.sh show` com a tampa fechada = linha vazia; cópia temporária com
+  tampa "aberta" validou `show` (`󰃠 100%`), `dec` (7500 → 6750 → 90%), `inc`
+  (6750 → 7500 → 100%), clamp no 100% e no 0% (12× `dec` → 0); restaurado 7500.
+  Polybar recarregada (1 polybar) e barra refeita sem o módulo (tampa fechada).
+  **Validado com a tampa aberta (16/12)**: eDP-1 voltou ativo (`dpms=On`,
+  `brightness=6750/7500`, `actual=6750`), o módulo apareceu entre o coração da bateria e
+  o volume (`󰃠 90%`); scroll down → 6000/80% (sysfs e `actual_brightness` mudaram), scroll
+  up 2× → 7500/100%, scroll down 2× → 6000/80%; restaurado 6750/90%. Polybar/i3 = 1.
+- **Listra de fundo (16/12): tentado flipar e revertido.** Chegamos a trocar o fundo dos
+  módulos fixos à esquerda do `brightness` (e descobrimos que o `internal/network`
+  ignora `format-background` — só `format-connected-background`/
+  `format-disconnected-background` funcionam), mas o `brightness` é **dinâmico**
+  (some com a tampa fechada): fechado, a alternância original já volta
+  (`battery`+`battery-health` alt → `sound` bg), então o certo é reverter. Com a tampa
+  **aberta**, o `brightness` (alt) encosta no `battery-health` (alt) e repete a cor —
+  trade-off aceito pelo Dalton (16/12).
+
+### 25ª rodada (2026-12-16: staleness do módulo da Bambu)
+
+- **Problema**: se a impressora cai no meio (Wi-Fi/desligada), o módulo ficava com o
+  último texto (`RUNNING`/camadas); o `tail = true` mantém o label anterior e o
+  `mosquitto_sub` pode ficar pendurado no TCP.
+- **Implementação** (`i3/scripts/bambu-status.sh`, agora `#!/bin/bash`): watchdog com
+  `read -t` no loop que lê o `jq`; `STALE=${BAMBU_STALE_SECS:-20}`. Timeout (>128)
+  reseta `online/estado/camada/total/minutos` e imprime linha vazia (offline =
+  invisível), mantendo o stream aberto — o próximo relatório mostra o módulo de
+  novo sem reiniciar. EOF (mosquitto_sub/jq saíram) limpa e sai (polybar reinicia);
+  o script imprime linha vazia no startup (não herda label velho). O pedidor
+  periódico de `pushall` passou a subir com stdout/stderr em `/dev/null` (um
+  `sleep 120` órfão não segura mais o pipe).
+- **Teste com MQTT falso** (shims de `mosquitto_sub`/`mosquitto_pub`, `BAMBU_STALE_SECS=3`):
+  `+00s` vazio (start), `+00s` `RUNNING 12m 10/50`, `+01s` parcial atualiza
+  `camada=11`, `+04s` timeout → vazio, `+07s` `IDLE` → só ícone, `+09s` timeout →
+  vazio. Com a impressora real e a polybar recarregada, o módulo segue mostrando
+  `󰐫 28m 47/52`; 1 polybar, 1 `mosquitto_sub`.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1827,19 +1893,18 @@ mesmo dia, o **`Print` do flameshot** (o grab do `gnome-flashback-media-keys`) e
 não versionadas da máquina pessoal** — resolvidas pelo Dalton. Na **máquina pessoal** (16/12),
 a 22ª rodada também foi aplicada e validada: `xrdb` com `Shift+r`/`Mod1+r`, `gsettings` do
 `Print` zerado + daemon reiniciado, `super+shift+r` → `Resize Mode`, `super+e` sem bind,
-`Print` → flameshot e `super+alt+r` → refresh.
+`Print` → flameshot e `super+alt+r` → refresh. Nova **23ª rodada** (16/12): o **picom sai do
+dotfiles** — decisão do Dalton de ficar com o `picom.conf` do look; removidos `picom/`, o
+link do `install.conf.yaml` e o symlink `~/.config/picom` (máquina pessoal); o picom segue
+rodando com `/usr/share/regolith-look/ayu-dark/picom.conf`. **24ª rodada (16/12)**: módulo `brightness` na polybar (some com a tampa fechada;
+`󰃠 NN%` com a tampa aberta; scroll ±10%, `logind SetBrightness`) — implementado e
+validado com a tampa aberta (renderização + scroll, 90% → 80% → 100% → 80%, restaurado 90%). **25ª rodada (16/12)**: staleness do módulo da Bambu — 20 s sem relatório
+(há `BAMBU_STALE_SECS`) limpa o módulo e o próximo relatório o traz de volta; testado
+com MQTT falso e com a impressora real.
 
 ## Próximo passo
-1. **Picom**: o que vale é o `picom.conf` **do look**
-   (`/usr/share/regolith-look/<look>/picom.conf`), não o do dotfiles; decidir se o dotfiles
-   assume o picom (link em `~/.config/regolith3/picom/config`, 1º da cadeia) ou se o
-   `picom/` do dotfiles sai (hoje é config morta).
-2. **Brilho**: validar com a tampa aberta (o `intel_backlight` estava em 0); `xbacklight`
-   instalado, senão ver `brightnessctl`.
-3. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.
-4. **Bambu — staleness**: dar validade ao dado quando a impressora cai no meio (hoje o
-   módulo fica com o último texto); comportamento atual no runbook §5.2.
-5. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`;
+1. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.
+2. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`;
    o `apt-updates` está zerado.
 
 ## Handoff
