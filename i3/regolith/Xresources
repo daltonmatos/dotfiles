@@ -21,9 +21,13 @@ wm.bar.mode: invisible
 ! que no 26.04 aponta para o ptyxis (sai na hora nesta sessão).
 wm.program.terminal: xfce4-terminal
 
-! Atalhos do dotfiles: super+space/super+r são rofi (ver 80_keybindings.conf) e
-! super+r era o resize mode do Regolith — vai para super+u.
-wm.binding.resize_mode: u
+! Atalhos do dotfiles: super+space (janelas) e super+r (apps) são rofi — ver
+! 80_keybindings.conf. O resize mode do Regolith sai do super+r (a tecla virou o
+! launcher de apps) para super+shift+r, mantendo o "r" de [R]esize.
+wm.binding.resize_mode: Shift+r
+! O super+shift+r era o "Refresh Session" (`regolith-look refresh`); com ele
+! ocupado pelo resize, o refresh vai para super+alt+r (mesmo "r", tecla livre).
+wm.binding.refresh: Mod1+r
 ! ilia apps sai do super+space (fica em super+F12); ilia windows segue em
 ! super+ctrl+space e o ilia terminal em super+shift+space.
 wm.binding.launcher.app: F12
