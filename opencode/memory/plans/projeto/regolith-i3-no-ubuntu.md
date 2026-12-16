@@ -1836,6 +1836,41 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   vazio. Com a impressora real e a polybar recarregada, o módulo segue mostrando
   `󰐫 28m 47/52`; 1 polybar, 1 `mosquitto_sub`.
 
+### 26ª rodada (2026-12-16: a linha do powermenu segue o look)
+
+- **Pedido do Dalton**: a linha vermelha embaixo do powermenu (`listpick.rasi`,
+  `window { border: 0px 0px 4px 0px; border-color: @ac; }`) acompanhar o tema atual,
+  como o underline do workspace focado (`i3/polybar/config:64` lê
+  `wm.client.focused.color.border`).
+- **Implementação** (`i3/scripts/powermenu.sh`): lê `xrescat wm.client.focused.color.border
+  '#fba922'` (fallback `#fba922`, o mesmo da polybar) e passa `-theme-str "* { ac:
+  ${ACCENT}; } inputbar { ... } prompt { ... }"`; agora `ac` = `#73B8FF` no ayu-dark
+  (antes `#e53935` hardcoded em `i3/rofi/dialogs/colors.rasi:9`) e acompanha qualquer
+  look via `regolith-look refresh`/xrdb. `bg`/`bga`/`fg` do `colors.rasi` continuam
+  como estavam; o helper `rofi-colors.sh` para os outros pickers segue ideia no runbook.
+- **Testado**: `sh -n` ok; rofi falso capturou `-theme-str * { ac: #73B8FF; } ...`;
+  `xrescat` vazio → fallback `#fba922`; `rofi -dump-theme` resolveu `ac` para
+  `rgba(115,184,255,100%)`; powermenu real em dry-run aberto com screenshot: os 4px de
+  baixo da janela (`y=274..277`) = `srgb(115,184,255)` = `#73B8FF`; `Escape` fechou sem
+  executar nada.
+
+### 27ª rodada (2026-12-16: Super+Space e super+r seguem o look)
+
+- **Pedido do Dalton**: aplicar a mesma cor do look no `super+space` (menu de janelas).
+- **Implementação**: `i3/scripts/rofi-launcher.sh` ganhou os modos `apps` (default,
+  `super+r`) e `windows` (`super+space`), lê `xrescat wm.client.focused.color.border
+  '#fba922'` (fallback `#fba922`) e passa `-theme-str "* { ac: ${ACCENT}; }"`; o bind do
+  `super+space` em `80_keybindings.conf` deixou o rofi direto e passou a chamar
+  `~/.i3/scripts/rofi-launcher.sh windows` (o parser do i3 não aceita aspas/`{}`/`[]` no
+  `-theme-str` sem script). O `super+r` usa o mesmo script e também passou a acompanhar o
+  look.
+- **Testado**: rofi falso capturou os args dos dois modos (`* { ac: #73B8FF; }`; com
+  `xrescat` vazio → `#fba922`); `i3-msg reload` e o evento de binding de `super+space` =
+  `exec --no-startup-id ~/.i3/scripts/rofi-launcher.sh windows`; screenshot do menu de
+  janelas (`1280x280`): últimas 4 linhas (`y=276..279`) = `srgb(115,184,255)` =
+  `#73B8FF`; `super+r` (`600x510`) idem (`y=506..509`); `Escape` fechou os dois;
+  i3 = polybar = 1.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1900,7 +1935,10 @@ rodando com `/usr/share/regolith-look/ayu-dark/picom.conf`. **24ª rodada (16/12
 `󰃠 NN%` com a tampa aberta; scroll ±10%, `logind SetBrightness`) — implementado e
 validado com a tampa aberta (renderização + scroll, 90% → 80% → 100% → 80%, restaurado 90%). **25ª rodada (16/12)**: staleness do módulo da Bambu — 20 s sem relatório
 (há `BAMBU_STALE_SECS`) limpa o módulo e o próximo relatório o traz de volta; testado
-com MQTT falso e com a impressora real.
+com MQTT falso e com a impressora real. **26ª rodada (16/12)**: a linha de baixo do powermenu segue o look
+(`xrescat wm.client.focused.color.border` → `-theme-str ac`; `#73B8FF` no ayu-dark;
+fallback `#fba922`). **27ª rodada (16/12)**: `super+space` (janelas) e `super+r` (apps)
+seguem o mesmo `ac` via `rofi-launcher.sh` (modos `windows`/`apps`).
 
 ## Próximo passo
 1. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.

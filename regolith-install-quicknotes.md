@@ -889,6 +889,14 @@ Duas variantes de paleta:
 | **B** chaves novas `rofi.*` | valores atuais preservados (`bga #383838`, `ac #e53935`), só centraliza a configuração |
 
 Decisão (2026-12-12): **não mexer agora**; fica registrado para quando der vontade.
+**Atualização (2026-12-16):** o **powermenu**, o **`super+space`** (janelas) e o
+**`super+r`** (apps) já acompanham o look na linha de baixo: `i3/scripts/powermenu.sh`
+e `i3/scripts/rofi-launcher.sh` (modos `apps`/`windows`) leem
+`wm.client.focused.color.border` via `xrescat` (fallback `#fba922`, o mesmo da polybar)
+e sobrescrevem `ac` no `-theme-str` (`* { ac: <cor>; }`), então a borda inferior de 4px
+segue a mesma cor do underline do workspace focado. O `bg`/`bga`/`fg` do `colors.rasi`
+e o `askpass.sh` continuam como estavam (a ideia do helper `rofi-colors.sh` segue em
+aberto para quando der vontade).
 
 ## Links
 
