@@ -5,7 +5,7 @@ type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-16
+updated: 2026-12-17
 status: ativo
 ---
 
@@ -1939,6 +1939,71 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   Se trocar o look, o destaque do CSS do ilia fica fixo em `#73B8FF` (o rofi segue
   dinâmico pelo xrdb).
 
+### 30ª rodada (2026-12-16: super menu hierárquico no `super+space`)
+
+- **Pedido do Dalton**: menu hierárquico no rofi, na mesma janela/campo, com Áudio e
+  Bluetooth (e espaço para Vídeo); `super+space` continua abrindo o picker de janelas.
+- **`super+space`** (`rofi-launcher.sh windows`): `-modes "window,menu:$HOME/.i3/scripts/super-menu/menu.sh"`
+  `-show window -kb-mode-next "Control+Tab,greater"` — digitar `>` (ou `Ctrl+Tab`)
+  troca para o modo `menu` na MESMA janela/campo (tema `listpick-wide.rasi`:
+  placeholder “Filtrar…”, `lines: 11`, `fixed-height: false`).
+- **`i3/scripts/super-menu/` (novo)**:
+  - `menu.sh`: entrypoint/dispatcher do modo `menu` — raiz (Áudio, Bluetooth, Vídeo;
+    Emoji entrou na 31ª) e tela `Vídeo` (`Monitores (em breve)`, `nonselectable`);
+    delega `audio:*`/`bt:*` (e `emoji:*` na 31ª) via `ROFI_INFO`; `ROFI_RETV=10`
+    (`Ctrl+Backspace`) sobe um nível usando o estado em `ROFI_DATA`.
+  - `audio.sh`: Saída/Entrada listam `pactl -f json list sinks/sources` (esconde
+    `.monitor`; `●` na cor do look no default; selecionar troca o default e move
+    streams/source-outputs); `Volume da saída/entrada: NN%` abre `Aumentar 5%` /
+    `Diminuir 5%` (`keep-selection: true` para repetir Enter) e `Mudo` dentro de cada
+    volume (ícone de estado); o parse do volume pega o primeiro canal de `.volume`
+    (`to_entries[0]`) para funcionar também no canal `mono` da fonte do fone BT
+    EDIFIER (94%).
+  - `bluetooth.sh`: menu principal só lista os dispositivos (Power/Scan/Pairable/
+    Discoverable comentados), cada um com 3 ícones de estado em 14pt (Connected
+    `󰂱`/`󰂲`, Paired `󰌷`/`󰌸`, Trusted `󰌾`/`󰌿`); o submenu do device mostra
+    Connected/Paired/Trusted com as ações (comandos comentados; sem Exit/Voltar).
+- **Títulos/breadcrumbs**: toda tela manda `\0message` em Pango
+  (`<span foreground="#CACACA">`, cor via `xrescat polybar.foreground`): `Menu`,
+  `Menu > Audio`, `Menu > Audio > Saída`/`Entrada`,
+  `Menu > Audio > Volume da saída/entrada · Volume atual: NN%`, `Menu > Bluetooth`,
+  `Menu > Bluetooth > <dispositivo>` e `Menu > Vídeo`. O `message` foi para o
+  `mainbox` do `listpick.rasi`.
+- **Navegação sem `Voltar`**: o `Voltar` e os divisores `---------` foram removidos de
+  todos os menus; `Ctrl+Backspace` (`kb-custom-1: "Control+BackSpace"` no
+  `config.rasi`; `kb-remove-word-back` só `Control+Alt+h`; `Ctrl+w` continua limpando
+  a linha) sobe um nível com `use-hot-keys` + `\0data` (`root`, `video`, `audio:menu`,
+  `audio:out`, `audio:in`, `audio:vol-out`, `audio:vol-in`, `bt:menu`,
+  `bt:dev:<mac>`); `Esc` fecha e na raiz é no-op. Voltar de volume/Saída/Entrada
+  destaca a opção de origem via `keep-selection: true` + `new-selection: <índice>`
+  (o `keep-selection` é sticky no modo do rofi — `menu_audio` sempre reenvia o
+  índice: Saída 0, Entrada 1, Volume da saída 2, Volume da entrada 3; menus
+  não-áudio resetam `keep-selection: false`).
+- **Validado no rofi real**: screenshots de raiz, Áudio, Saída/Entrada, volumes e
+  device BT; `Ctrl+Backspace` de volume → Audio com a opção destacada → raiz;
+  device → Bluetooth; filtro por digitação (`ent` + Enter) segue funcionando;
+  `sh -n` ok. Commit `176585d feat(rofi): super menu hierárquico no super+space`
+  (push feito).
+
+### 31ª rodada (2026-12-17: submenu Emoji + atalho `super+shift+;`)
+
+- **Feito pelo Dalton na outra máquina e já no `origin/master`**
+  (`d697877 feat(rofi): submenu de emojis com atalho super+shift+;`; pull feito
+  aqui em 17/12).
+- **`i3/scripts/super-menu/emoji.sh`** (modo script): lista emojis dos dicionários
+  do IBus (`emoji-pt.dict`/`emoji-en.dict`, lidos com `python3-gi`/IBus) +
+  shortcodes (`emoji-shortcodes.tsv`, 1903 linhas de `iamcal/emoji-data`).
+  `emoji-data.py` gera o cache `~/.cache/super-menu/emoji.tsv` (refeito se
+  dicionários/script/shortcodes mudarem). Linha visível `emoji  descrição  :shortcode`
+  (descrição pt-BR); a busca casa descrição/categoria/anotações pt+en, versão sem
+  acento e todos os shortcodes (`:tada` acha 🎉). Selecionar copia o emoji
+  (`xclip -selection clipboard`) e fecha.
+- **No super menu**: item `Emoji` na raiz (`emoji:menu`, dispatch no `menu.sh`),
+  título `Menu > Emoji`, `data=emoji:menu`, `Ctrl+Backspace` volta à raiz.
+- **Atalho direto**: `super+shift+semicolon` → `rofi-launcher.sh emoji` (rofi
+  `-modi "emoji:.../emoji.sh"`, mesmo `listpick-wide.rasi` + `ac` do look);
+  binding em `80_keybindings.conf`.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -1971,8 +2036,8 @@ detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "
    com a cache fria — evitar em diagnóstico.
 
 ## Passo atual
-**Setup fechado nas duas máquinas** e `origin/master` = `e89bd58` + o commit da 21ª rodada
-(**push feito**; working tree limpo, só os untracked antigos de `fonts/` e `__pycache__/`).
+**Setup fechado nas duas máquinas** e `origin/master` = `d697877` (31ª rodada; **push feito**;
+working tree limpo, só os untracked antigos de `fonts/` e `__pycache__/`).
 **Máquina do trabalho** (24.04, `noble v3.5`): sessão X11 estável (o laço era o `STOPPING=1`
 do `systemctl` pelo `NOTIFY_SOCKET` — `unset NOTIFY_SOCKET` no `i3-polybar-reload.sh`),
 `falcon-sensor` e cliente Netskope de pé, **12 looks** (ativo **ayu-dark**), módulo do
@@ -2011,12 +2076,29 @@ seguem o mesmo `ac` via `rofi-launcher.sh` (modos `windows`/`apps`). **28ª roda
 `fixed-height: false`, largura 320/800, placeholder e destaque `ac` no selecionado). **29ª rodada (16/12)**: `askpass` removido (sem uso), rofi base
 (`listpick.rasi`/`colors.rasi`) e `rofi-bluetooth.sh` no mesmo estilo, e ilia
 estilizado por override (`ilia.stylesheet` → `i3/regolith/ilia.css`; GTK opaco, sem
-transparência real).
+transparência real). **30ª rodada (16/12)**: super menu hierárquico no `super+space` —
+`>`/`Ctrl+Tab` alterna do picker de janelas para o modo `menu` na mesma janela
+(`i3/scripts/super-menu/{menu,audio,bluetooth}.sh`); Áudio (Saída/Entrada, volumes ±5%,
+mudo, parse `mono` do BT), Bluetooth (dispositivos + 3 ícones de estado, submenu do
+device), títulos/breadcrumbs no `message`, `Voltar` removido de todos os menus e
+`Ctrl+Backspace` (`kb-custom-1`) sobe um nível via `ROFI_DATA`; commit `176585d` (push
+feito). **31ª rodada (17/12)**: submenu Emoji no super menu + atalho
+`super+shift+semicolon` (`rofi-launcher.sh emoji`), dicionários do IBus + shortcodes,
+cache em `~/.cache/super-menu/emoji.tsv` e cópia via `xclip`; commit `d697877` (push
+feito; feito na outra máquina e baixado por pull aqui).
 
 ## Próximo passo
-1. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas.
-2. Sem outra pendência de código aberta: o `i3/scripts/setxkbmap.sh` saiu no `e79a4e4`;
-   o `apt-updates` está zerado.
+1. **Validar na máquina do trabalho**: `git pull --ff-only origin master` + logout/login
+   (aplica 23ª–29ª + super menu + Emoji; opcional apagar o symlink órfão
+   `~/.config/picom/picom.conf`). Depois de validar o Bluetooth novo no super menu,
+   liberar o `super+shift+b` antigo (`rofi-bluetooth.sh`) e decidir remover binding/script.
+2. **Super menu**: revisão de arquitetura/ajustes sugeridos pelo Dalton (ia ler o código
+   no editor); documentar no runbook `regolith-install-quicknotes.md` (o plano/current
+   entraram em dia em 17/12).
+3. **Fases 2 de Áudio** (Perfis, Aplicativos/streams por app, ícones nos ±5%) e novos
+   domínios do super menu.
+4. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas; o
+   `i3/scripts/setxkbmap.sh` saiu no `e79a4e4` e o `apt-updates` está zerado.
 
 ## Handoff
 
