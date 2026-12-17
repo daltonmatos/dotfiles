@@ -82,9 +82,10 @@ fi
 
 # Uma linha por emoji: o texto visível é `emoji  descrição  :shortcode`; `meta`
 # leva as palavras-chave da busca e `info` leva o emoji escolhido de volta no
-# ROFI_RETV=1.
+# ROFI_RETV=1. No mawk do Ubuntu o `\0` dentro do formato do printf trunca a
+# string (sem newline e sem meta/info); `%c` com 0 emite o NUL de verdade.
 awk -F '\t' '{
   texto = $2
   if ($3 != "") texto = texto "  " $3
-  printf "%s  %s\0meta\037%s\037info\037emoji:pick:%s\n", $1, texto, $4, $1
+  printf "%s  %s%cmeta\037%s\037info\037emoji:pick:%s\n", $1, texto, 0, $4, $1
 }' "$CACHE"
