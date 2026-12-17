@@ -1,7 +1,8 @@
 #!/bin/sh
 # Launchers do rofi do dotfiles:
 #   apps    (super+r)    = entradas .desktop (sistema, flatpak, snap), com ícones;
-#   windows (super+space) = janelas do i3 (lista larga, `listpick-wide.rasi`).
+#   windows (super+space) = janelas do i3 (lista larga, `listpick-wide.rasi`);
+#   emoji   (super+shift+semicolon) = picker de emoji (script `super-menu/emoji.sh`).
 # Fica em script porque o parser de config do i3 trata aspas no meio do comando
 # como fim do token do `exec` (e o `i3 -C` não pega isso, só no reload) — e o
 # `-theme-str` tem aspas e `{}`/`[]` que quebrariam o bind direto.
@@ -11,7 +12,7 @@
 # workspace focado na polybar) e sobrescrevemos via `-theme-str` (o rofi não lê
 # Xresources). Fallback: o amarelo do look padrão, o mesmo da polybar.
 #
-# Uso: rofi-launcher.sh [apps|windows]   (default: apps)
+# Uso: rofi-launcher.sh [apps|windows|emoji]   (default: apps)
 
 ACCENT=$(xrescat wm.client.focused.color.border '#fba922' 2>/dev/null)
 ACCENT=${ACCENT:-#fba922}
@@ -32,8 +33,15 @@ case "${1:-apps}" in
       -theme ~/.i3/rofi/dialogs/listpick-wide.rasi \
       -theme-str "* { ac: ${ACCENT}; }"
     ;;
+  emoji)
+    exec rofi \
+      -modi "emoji:$HOME/.i3/scripts/super-menu/emoji.sh" \
+      -show emoji \
+      -theme ~/.i3/rofi/dialogs/listpick-wide.rasi \
+      -theme-str "* { ac: ${ACCENT}; }"
+    ;;
   *)
-    echo "uso: $0 [apps|windows]" >&2
+    echo "uso: $0 [apps|windows|emoji]" >&2
     exit 2
     ;;
 esac
