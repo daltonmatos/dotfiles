@@ -17,7 +17,7 @@ inputbar {
 }
 
 entry {
-    placeholder:                      "Filtrar janelas…";
+    placeholder:                      "Filtrar…";
 }
 
 prompt {
@@ -29,7 +29,7 @@ textbox-prompt-colon {
 }
 
 listview {
-    lines:                            6;
+    lines:                            11;
     fixed-height:                     false;
     spacing:                          4px;
 }

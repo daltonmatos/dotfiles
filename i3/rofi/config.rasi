@@ -10,8 +10,18 @@ configuration {
      FiraMono Nerd Font v3 e virava quadradinho no campo de filtro. */
   display-drun: 					"󰀻";
   drun-display-format:            "{name}";
-  disable-history:                false;
+  	disable-history:                false;
 	sidebar-mode: 					false;
+	/* Ctrl+a/Ctrl+e vão para a primeira/última opção da lista (no lugar de
+	   início/fim da linha, que o campo é só filtro de uma linha). */
+	kb-row-first: 					"Control+a,Home,KP_Home";
+	kb-row-last: 					"Control+e,End,KP_End";
+	kb-move-front: 					"";
+	kb-move-end: 					"";
+	/* Ctrl+Backspace = voltar um nível no super menu (script mode com
+	   use-hot-keys); sai do kb-remove-word-back para não conflitar. */
+	kb-custom-1: 					"Control+BackSpace";
+	kb-remove-word-back: 			"Control+Alt+h";
 }
 
 @theme "dialogs/listpick.rasi"

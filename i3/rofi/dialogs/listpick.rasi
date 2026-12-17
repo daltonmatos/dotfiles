@@ -55,12 +55,18 @@ listview {
     layout:                         vertical;
 }
 
+message {
+    background-color:               @al;
+    text-color:                     @fg;
+    padding:                        0px 4px;
+}
+
 mainbox {
     background-color:               @al;
     border:                         0px;
     border-radius:                  0px;
     border-color:                   @ac;
-    children:                       [ inputbar, listview ];
+    children:                       [ inputbar, message, listview ];
     spacing:                        8px;
     padding:                        8px;
 }

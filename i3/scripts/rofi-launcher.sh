@@ -23,7 +23,12 @@ case "${1:-apps}" in
       -theme-str "* { ac: ${ACCENT}; }"
     ;;
   windows)
-    exec rofi -modi window -show window \
+    # Dois modos: `window` (o picker de janelas) + `menu` (script hierárquico);
+    # digitar `>` (`greater`) alterna para o menu na mesma janela/campo.
+    exec rofi \
+      -modes "window,menu:$HOME/.i3/scripts/super-menu/menu.sh" \
+      -show window \
+      -kb-mode-next "Control+Tab,greater" \
       -theme ~/.i3/rofi/dialogs/listpick-wide.rasi \
       -theme-str "* { ac: ${ACCENT}; }"
     ;;
