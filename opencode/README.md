@@ -44,6 +44,27 @@ As **skills** vivem nos dotfiles, com o mesmo split personal × work, linkadas e
 apoio (`scripts/`, `references/`) moram dentro dela. **Agentes** ainda não são versionados (ver o
 doc do sistema, `## Futuro`).
 
+## Plugins — `plugins/`
+
+Plugins TUI/CLI versionados no dotfiles (o caso de servidor fica no `opencode.json`, que
+não é versionado aqui). Cada plugin é uma pasta com `package.json` (export `./tui`) e o
+entrypoint. Em `~/.config/opencode/plugins/<nome>/` o diretório precisa ser **real**, com
+os arquivos linkados um a um via `install.conf.yaml` (symlink no diretório do plugin
+quebra a resolução do `@opentui/solid` no loader local), e a ativação fica em
+`cli.json` → `plugins`.
+
+- `a-mcp-sidebar-status/` — a seção MCP da sidebar ordenada por status (`connected` →
+  `pending` → `needs_auth` → `failed` → `disabled`, depois por nome). Substitui o
+  embutido `opencode.sidebar.mcp`, desabilitado com `"-opencode.sidebar.mcp"` no
+  `cli.json`. Clicar numa linha abre o dialog de MCPs (`/mcps`). O nome com prefixo `a-`
+  faz o auto-discovery registrar antes dos demais plugins da sidebar e ficar acima deles;
+  e o diretório em `~/.config/opencode/plugins/` precisa ser real, com os
+  arquivos linkados um a um (`package.json` e `tui.js`): symlink no diretório do plugin
+  quebra a resolução do `@opentui/solid` no loader local. O `name` do `package.json` casa
+  com o nome do diretório. A env `OPENCODE_MCP_SIDEBAR_HIDDEN` (nomes separados por
+  vírgula/espaço) oculta MCPs da seção — o valor é da máquina e mora fora do dotfiles
+  (ex.: `~/.shell-extras.sh`); mudar exige relançar o TUI.
+
 ## Memórias — `memory/`
 
 Planos de card, planos de projeto, ideias, watches e conhecimentos, em `personal/` (público) e

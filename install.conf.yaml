@@ -51,6 +51,12 @@
     ~/.config/opencode/memory/personal:
       path: opencode/memory
       backup: true
+    ~/.config/opencode/plugins/a-mcp-sidebar-status/package.json:
+      path: opencode/plugins/a-mcp-sidebar-status/package.json
+      backup: true
+    ~/.config/opencode/plugins/a-mcp-sidebar-status/tui.js:
+      path: opencode/plugins/a-mcp-sidebar-status/tui.js
+      backup: true
     ~/.local/share/dbus-1/services/org.freedesktop.Notifications.service:
       path: desktop/dbus/org.freedesktop.Notifications.service
     ~/.themes/xfce4-notifyd:

@@ -1,0 +1,11 @@
+{
+  "name": "a-mcp-sidebar-status",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.js"
+  },
+  "files": [
+    "tui.js"
+  ]
+}
