@@ -2066,6 +2066,67 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   (secret agent do NetworkManager/nm-applet) abriu outra caixa para tentar de novo e,
   ao cancelar, voltou para a rede anterior (`Manolo`). Comportamento aprovado.
 
+### 33ª rodada (2026-12-18: fontes untracked fora e terminal em FiraMono)
+
+- **Estado no dotfiles:** `fonts/` é o alvo do symlink `~/.fonts`; o repo versiona só
+  `fonts/Input.ttf` e `fonts/nerdfonts-firamono-regular.otf` (Nerd Fonts v3.5.1). A
+  máquina pessoal tinha **29 arquivos untracked** de Nerd Fonts v3.4.0
+  (`FiraCodeNerdFont*`, `FiraMonoNerdFont*` + `LICENSE`/`README.md`), sobra de setup
+  antigo; `__pycache__/app.cpython-314.pyc` era lixo de um `app.py` extinto.
+- **Achados:** (1) o `xfce4-terminal` usa o **xfconf** (`font-name = FiraCode Nerd
+  Font 12`), não o `term/terminalrc` (que já dizia `FiraMono Nerd Font 12`); (2) o
+  `fc-match FiraMono Nerd Font` resolvia para o `FiraMonoNerdFont-Regular.otf` untracked
+  (v3.4.0), não para o versionado v3.5.1; (3) o versionado cobre todos os glifos usados
+  (inventário PUA: 0 faltando) e só existe peso Regular (Bold/Medium não são usados nos
+  configs); (4) `FiraMonoNerdFontMono/Propo` e `FiraCodeNerdFontMono/Propo` não eram
+  referenciadas em config nenhum (só cache do BambuStudio/tags antigas do GIMP).
+- **Feito na máquina pessoal:** `xfconf-query -c xfce4-terminal -p /font-name -s
+  "FiraMono Nerd Font 12"`; os 29 untracked de `fonts/` foram **movidos para backup no
+  /tmp** (`/tmp/opencode/fonts-untracked-2026-12-18/`, com `MANIFEST.txt` e
+  `RESTAURAR.txt`; /tmp limpa no boot); `__pycache__` removido; `fc-cache -f ~/.fonts`;
+  `fc-match` passou a resolver para `~/.fonts/nerdfonts-firamono-regular.otf`;
+  polybar recarregada (`~/.i3/scripts/i3-polybar-reload.sh`, 1 instância, ícones ok);
+  terminal **novo** (processo separado, `--disable-server`) renderizou FiraMono e os
+  glifos de teste (`󰌾 󰌆 󰖩 󰃠 󰐫`). O terminal **antigo** ficou com caixinhas pela reescrita
+  do cache do fontconfig (mesma armadilha da 16ª rodada) — precisa fechar e reabrir.
+  Working tree do dotfiles ficou limpo.
+- **Para repetir na máquina do trabalho (mesmos comandos):**
+
+  ```sh
+  cd ~/.dotfiles
+
+  # 1) anotar a fonte atual do terminal (para rollback) e ver o que é untracked
+  xfconf-query -c xfce4-terminal -p /font-name
+  git ls-files --others --exclude-standard fonts/
+
+  # 2) mover as fontes untracked para o /tmp (em vez de apagar direto; some no boot)
+  B=/tmp/opencode/fonts-untracked-$(date +%F)
+  mkdir -p "$B/fonts"
+  git ls-files --others --exclude-standard -z fonts/ |
+    while IFS= read -r -d '' f; do
+      mkdir -p "$B/$(dirname "$f")"
+      mv "$f" "$B/$f"
+    done
+
+  # 3) terminal no xfconf (o xfce4-terminal lê xfconf, não o term/terminalrc)
+  xfconf-query -c xfce4-terminal -p /font-name -s "FiraMono Nerd Font 12"
+
+  # 4) regerar cache e conferir a resolução (esperado o arquivo versionado)
+  fc-cache -f ~/.fonts
+  fc-match 'FiraMono Nerd Font'   # -> ~/.fonts/nerdfonts-firamono-regular.otf
+
+  # 5) recarregar a polybar e FECHAR/REABRIR o terminal (o cache reescrito
+  #    deixa o app antigo com caixinhas)
+  ~/.i3/scripts/i3-polybar-reload.sh
+  ```
+
+  - Antes do passo 2, `rm -rf __pycache__` se existir.
+  - Para voltar atrás: devolver `$B/fonts/*` para `~/.dotfiles/fonts/`, pôr o
+    xfconf de volta na fonte anotada no passo 1 (`FiraCode Nerd Font 12` na
+    máquina pessoal), `fc-cache -f ~/.fonts` e reabrir terminal/polybar.
+  - Se `git ls-files --others --exclude-standard fonts/` vier vazio na máquina do
+    trabalho, os passos 1–2 são no-op (só o xfconf + cache).
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
