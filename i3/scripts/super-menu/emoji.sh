@@ -72,7 +72,8 @@ printf '\0prompt\037Emoji\n'
 titulo 'Menu &gt; Emoji'
 printf '\0data\037emoji:menu\n'
 printf '\0use-hot-keys\037true\n'
-printf '\0keep-selection\037false\n'
+printf '\0keep-selection\037true\n'
+printf '\0new-selection\0370\n'
 printf '\0no-custom\037true\n'
 
 if [ ! -s "$CACHE" ]; then

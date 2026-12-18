@@ -137,7 +137,8 @@ menu_bluetooth() {
   titulo 'Menu &gt; Bluetooth'
   printf '\0data\037bt:menu\n'
   printf '\0use-hot-keys\037true\n'
-  printf '\0keep-selection\037false\n'
+  printf '\0keep-selection\037true\n'
+  printf '\0new-selection\0370\n'
   printf '\0no-custom\037true\n'
   printf '\0markup-rows\037true\n'
 
@@ -184,7 +185,8 @@ menu_device() {
   titulo "Menu &gt; Bluetooth &gt; ${nome_titulo}"
   printf '\0data\037bt:dev:%s\n' "$mac"
   printf '\0use-hot-keys\037true\n'
-  printf '\0keep-selection\037false\n'
+  printf '\0keep-selection\037true\n'
+  printf '\0new-selection\0370\n'
   printf '\0no-custom\037true\n'
   printf '\0markup-rows\037true\n'
 
