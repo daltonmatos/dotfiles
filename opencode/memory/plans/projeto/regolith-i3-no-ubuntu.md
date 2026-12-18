@@ -5,7 +5,7 @@ type: plan
 cards: []
 repos: [dotfiles]
 tags: [regolith, i3, desktop, ubuntu, dotfiles]
-updated: 2026-12-17
+updated: 2026-12-18
 status: ativo
 ---
 
@@ -2004,6 +2004,68 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
   `-modi "emoji:.../emoji.sh"`, mesmo `listpick-wide.rasi` + `ac` do look);
   binding em `80_keybindings.conf`.
 
+### 32ª rodada (2026-12-18: submenu Wifi no super menu)
+
+- **Pedido do Dalton**: mais um submenu no menu (chamado de "powermenu" no pedido;
+  colocado no **super menu**, onde ficam os submenus) — `Wifi`, para listar e conectar
+  em novas redes.
+- **`i3/scripts/super-menu/wifi.sh`** (modo script): lista as redes visíveis via
+  `nmcli -t` (NetworkManager), deduplicando por SSID (fica o AP de maior sinal; em uso
+  primeiro, depois maior sinal) e mostrando `●` na cor do look para a rede conectada,
+  `(sinal%)` e `󰌾` para redes com segurança. O terse do `nmcli` escapa `:`/`\` com
+  `\` — o awk do helper faz o split respeitando o escape; o SSID viaja no `ROFI_INFO`
+  em base64 (`wifi:net:<aberta|segura>:<b64>`).
+  - **Rescan/cache (causa da lentidão intermitente, corrigida em 18/12)**: o
+    `nmcli device wifi list` **sem flag** faz `--rescan auto`: garante lista com no
+    máximo 30 s e, quando o cache venceu, **dispara e espera o scan** (~7 s). Era por
+    isso que a abertura demorava "vez ou outra". Fix: `device wifi list --rescan no`
+    no `lista_redes` (lê o cache do NetworkManager na hora, ~0,2 s no total) + o
+    `nmcli device wifi rescan` assíncrono disparado ao abrir para a próxima abertura
+    vir fresca. Não há TTL nosso: o cache é do NetworkManager, atualizado pelo scan
+    periódico dele e pelo rescan pedido a cada abertura; abrir logo após o boot pode
+    pegar a varredura inicial ainda incompleta, mas a abertura em si não demora.
+  - **Ícones**: além do cadeado `󰌾` nas redes com segurança, a chave `󰌆` (md-key) marca as
+    redes que já têm perfil/senha salva no NetworkManager (`lista_ssids_salvos` via
+    `nmcli connection show` + `802-11-wireless.ssid`).
+  - **Conectar**: rede aberta → `nmcli device wifi connect SSID` direto e o menu
+    redesenha; rede já salva → `nmcli connection up <perfil>` pelo SSID (achado com
+    `nmcli -g 802-11-wireless.ssid connection show`); se falhar e for segura, pede a
+    senha e atualiza o perfil (`connection modify wifi-sec.psk` + `connection up`).
+    Rede nova com segurança → fecha o menu e abre um **rofi `-dmenu -password`**
+    (`listpick.rasi` + `ac` do look, placeholder "Digite a senha…", prompt
+    `Senha de <SSID>`) numa subshell em background (sleep 0.2 para o rofi pai fechar);
+    ao confirmar, `nmcli device wifi connect SSID password …` e notifica sucesso/falha
+    via `notify-send` (`-a Wifi -i network-wireless`). Selecionar a rede já conectada
+    só redesenha (não derruba a conexão).
+  - **`-theme-str` com vários blocos precisa de newline entre eles**: sem newline o
+    parser do rofi engole os blocos seguintes como valor do último campo (o
+    placeholder virou `"Digite a senha…"; } textbox-prompt-colon { str: ""`); com
+    newline o `-dump-theme` resolve cada um (`entry.placeholder`, `str=""`, `ac`).
+- **No super menu**: item `  Wifi` na raiz entre Bluetooth e Emoji (`wifi:menu`,
+  dispatch no `menu.sh`), título `Menu > Wifi`; `Ctrl+Backspace` volta à raiz.
+  - **Voltar destaca a origem**: a raiz repete o índice do domínio de origem
+    (`volta`: Áudio 0, Bluetooth 1, Wifi 2, Emoji 3, Vídeo 4) via
+    `keep-selection: true` + `new-selection`. Pegadinhas do rofi 2.0.0 achadas no
+    teste: `keep-selection: true` precisa estar já na **primeira** resposta do modo
+    (`false` depois nunca vira `true`; por isso todos os submenus agora mandam
+    `true` e resetam com `new-selection: 0`), e `new-selection: N` só vale se `N`
+    couber na lista **anterior** (com menos de 3 redes o índice 2 não cabe). O
+    `data` do Wifi carrega a contagem (`wifi:menu:<n>`); com `n < 3` a raiz rotaciona
+    o Wifi para o primeiro lugar (`volta_rotaciona=1`), e o Vídeo (submenu de 1 linha)
+    sempre rotaciona. Validado por screenshot por setas (sem filtro) e no fallback
+    com `nmcli` falso de 2 redes; Emoji também confere.
+- **Validado no rofi real (X11)**: caminho completo `super+space` → `>` → `wifi` →
+  Wifi → lista (Manolo com `●` azul, cadeado e `%`; deduplicado); `Ctrl+Backspace`
+  volta à raiz; selecionar rede nova segura (CasadoLeo) fecha o menu e abre o
+  prompt de senha com o tema certo (digitado aparece como `***`; Escape cancela sem
+  conectar); `sh -n` ok; fluxo simulado com `nmcli`/`rofi` falsos cobrindo rede nova
+  (senha), rede aberta (direta), rede salva (up) e rede salva falhando (pede senha e
+  atualiza PSK).
+- **Validado no uso real pelo Dalton (18/12)**: conexão em rede nova com senha
+  correta funcionou (notificação de sucesso); com senha errada, o **prompt do GNOME**
+  (secret agent do NetworkManager/nm-applet) abriu outra caixa para tentar de novo e,
+  ao cancelar, voltou para a rede anterior (`Manolo`). Comportamento aprovado.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -2036,8 +2098,9 @@ detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "
    com a cache fria — evitar em diagnóstico.
 
 ## Passo atual
-**Setup fechado nas duas máquinas** e `origin/master` = `d697877` (31ª rodada; **push feito**;
-working tree limpo, só os untracked antigos de `fonts/` e `__pycache__/`).
+**Setup fechado nas duas máquinas** e 32ª rodada commitada + **push feito**
+(`bab110a feat(rofi): submenu Wifi no super menu` + docs de memória); working tree
+limpo, só os untracked antigos de `fonts/` e `__pycache__/`.
 **Máquina do trabalho** (24.04, `noble v3.5`): sessão X11 estável (o laço era o `STOPPING=1`
 do `systemctl` pelo `NOTIFY_SOCKET` — `unset NOTIFY_SOCKET` no `i3-polybar-reload.sh`),
 `falcon-sensor` e cliente Netskope de pé, **12 looks** (ativo **ayu-dark**), módulo do
@@ -2085,7 +2148,18 @@ device), títulos/breadcrumbs no `message`, `Voltar` removido de todos os menus 
 feito). **31ª rodada (17/12)**: submenu Emoji no super menu + atalho
 `super+shift+semicolon` (`rofi-launcher.sh emoji`), dicionários do IBus + shortcodes,
 cache em `~/.cache/super-menu/emoji.tsv` e cópia via `xclip`; commit `d697877` (push
-feito; feito na outra máquina e baixado por pull aqui).
+feito; feito na outra máquina e baixado por pull aqui). **32ª rodada (18/12)**: submenu
+Wifi no super menu (`i3/scripts/super-menu/wifi.sh` + item no `menu.sh`): lista via
+`nmcli` (dedup por SSID, sinal, cadeado, `●` no conectado, rescan async), conecta rede
+aberta/salva direto e rede nova segura via rofi `-dmenu -password` + notificação;
+validado no rofi real, com `nmcli`/`rofi` falsos e no uso real (18/12): conexão com
+senha certa → notificação de sucesso; senha errada → prompt do GNOME permite nova
+tentativa; cancelar volta à rede anterior. Um rescan síncrono bloqueava ~7 s "vez ou
+outra" porque `nmcli device wifi list` default faz `--rescan auto` quando o cache
+passa de 30 s — corrigido com `--rescan no` (abertura ~0,2 s, medido após 35 s de
+cache). Segundo ícone: chave `󰌆` nas redes com perfil/senha salva. Voltar destaca a
+origem (`keep-selection`/`new-selection`; pegadinhas do rofi 2.0.0 e fallback de
+rotação com <3 redes). **Commit `bab110a`; push feito.**
 
 ## Próximo passo
 1. **Validar na máquina do trabalho**: `git pull --ff-only origin master` + logout/login
@@ -2094,10 +2168,13 @@ feito; feito na outra máquina e baixado por pull aqui).
    liberar o `super+shift+b` antigo (`rofi-bluetooth.sh`) e decidir remover binding/script.
 2. **Super menu**: revisão de arquitetura/ajustes sugeridos pelo Dalton (ia ler o código
    no editor); documentar no runbook `regolith-install-quicknotes.md` (o plano/current
-   entraram em dia em 17/12).
-3. **Fases 2 de Áudio** (Perfis, Aplicativos/streams por app, ícones nos ±5%) e novos
+   entraram em dia em 17/12; 32ª rodada em `bab110a`).
+3. **Wifi**: validado no uso real em 18/12 (senha certa e errada; cancelar volta à
+   rede anterior) e commitado (`bab110a`). Falta decidir se entra um atalho direto
+   (`super+...`) como o Emoji.
+4. **Fases 2 de Áudio** (Perfis, Aplicativos/streams por app, ícones nos ±5%) e novos
    domínios do super menu.
-4. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas; o
+5. **Polybar**: se aparecer mais algum ponto, a rotina é a das 3ª/4ª rodadas; o
    `i3/scripts/setxkbmap.sh` saiu no `e79a4e4` e o `apt-updates` está zerado.
 
 ## Handoff

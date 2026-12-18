@@ -5,8 +5,8 @@ type: plan
 cards: []
 repos: [daltonmatos.com]
 tags: [blog, hugo, tema, github-pages, manutencao]
-updated: 2026-12-12
-status: ativo
+updated: 2026-12-18
+status: concluido
 ---
 
 # Modernizar o blog (daltonmatos.com)
@@ -173,28 +173,54 @@ mantido — de modo que escrever e publicar um post novo não dependa de um Hugo
   (funciona no coder e mantém o resto do tema); commitado em `609a38d`. O
   Monochrome em si ficou de lado (stash da branch `vitrine/monochrome`).
 
+## Limpeza final (2026-12-17)
+
+- **GA/Disqus:** nunca chegaram ao coder — nada em `config.toml` (`services` vazio) nem
+  nos layouts do repo; o `_internal/google_analytics.html` do `baseof` do tema só emite
+  com `services.googleAnalytics` configurado. O que aparece no site é só herança do
+  tema: o seletor CSS `iframe[src*=disqus]` e os partials `analytics/*`, todos
+  condicionados a params não usados. **Nada a remover.**
+- **Layouts mortos removidos:** `layouts/partials/posts-list.html` (sobra do hyde-hyde,
+  sem referência) e `layouts/partials/header/custom.html` (o coder não lê esse path —
+  o `Fira Sans` que ele declarava **nunca renderizou**; `docs/` tem zero ocorrências).
+- **Shortcodes:** só os custom `gist.html` (12 usos) e `profile.html` (1 uso), ambos
+  vivos; os demais (`relref`, `ref`, `highlight`, `youtube`) são nativos.
+- **Validação:** `hugo -d /tmp/...` gerou 132 páginas e `diff -rq docs <build>` deu
+  **zero diferenças** — a remoção não muda o site. Commitado em **`2fba00f`**
+  (`chore: remove layouts mortos do hugo-coder`), 2026-12-18 — **sem push** (a `master`
+  está 1 commit à frente de `origin/master`).
+- **Sobras locais (gitignored, fora do commit):** `themes/hyde-hyde` (560K, sem `.git`)
+  e `themes/hugo-theme-monochrome` (11M) — **apagados em 2026-12-18**; ficou só o
+  `themes/hugo-coder` (usado no build).
+- **Ponto em aberto:** o override de fonte (Fira Sans) era morto; se o Dalton quiser
+  essa fonte, o caminho é `params.customCSS` ou um `head/custom-styles.html`, não o
+  `header/custom.html`. O gist claro (embed do GitHub força `data-color-mode="light"`)
+  segue como passo opcional (l.168).
+
 ## Tarefas
 
 - [x] baseline: Hugo 0.154 (apt) + hyde-hyde master, tema vendorado;
 - [x] protótipo na branch `chore/modernizar-hugo`, build local verde;
 - [x] validar URLs (30 posts preservados; só a duplicata com acento fica de fora);
 - [x] atualizar o README (`hugo server -M`, versão do Hugo, tema vendorado);
-- [ ] revisar/commitar o baseline (p-01);
-- [x] **vitrine hugo-coder** montada na branch `vitrine/hugo-coder` (em avaliação);
-- [ ] outras vitrines (Blowfish, PaperMod…) se o coder não fechar;
+- [x] revisar/commitar o baseline — superado: o coder foi mergeado na `master` e publicado (`ee471c6`);
+- [x] **vitrine hugo-coder** → escolhida pelo Dalton e publicada;
+- [x] outras vitrines (Blowfish, PaperMod…) — descartadas com a decisão final pelo coder;
 - [x] realce de sintaxe: Chroma nativo validado (python/go/rust/bash/json/yaml/sql);
 - [x] remover o `static/css/syntax.css` morto e o post de teste;
-- [ ] build/deploy via Actions → transferido para o projeto `blog-build-github-actions`;
-- [ ] remover analytics/Disqus/shortcodes mortos que sobrarem;
+- [x] build/deploy via Actions → transferido para o projeto `blog-build-github-actions`;
+- [x] remover analytics/Disqus/shortcodes mortos — nada de GA/Disqus; 2 layouts mortos removidos (2026-12-17);
 - [x] publicar: `hugo`, `docs/` commitado e site no ar (`ee471c6`).
 
 ## Próximo passo
 
-1. Revisar e commitar o baseline (tema vendorado + README + GA + `gist`).
-2. Atacar o **realce de sintaxe** (item 5).
-3. Montar a **vitrine de temas** (Blowfish, PaperMod + outros) para o Dalton ver.
-4. Quando for publicar: `hugo` (regenera `docs/`), conferir o diff/URLs e abrir o
-   PR levando o post do Anne Pro 2 junto (p-09; sem E2E).
+**Projeto concluído** (2026-12-18, limpeza em `2fba00f`). Opcionais que ficaram em
+aberto (não bloqueiam nada): ligar o `Fira Sans` de verdade via `params.customCSS`,
+escurecer o embed do gist. O que resta de blog mora em outros planos:
+
+- build/deploy via Actions → `plans/projeto/blog-build-github-actions.md`;
+- conteúdo novo → `post-annepro2-bluetooth` e `serie-blog-manifest-tf`;
+- `docs/` continua artefato gerado e commitado (qualquer mudança de build precisa regenerá-lo).
 
 ## Links
 
