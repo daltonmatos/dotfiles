@@ -2126,6 +2126,13 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
     máquina pessoal), `fc-cache -f ~/.fonts` e reabrir terminal/polybar.
   - Se `git ls-files --others --exclude-standard fonts/` vier vazio na máquina do
     trabalho, os passos 1–2 são no-op (só o xfconf + cache).
+  - **Máquina do trabalho (18/12): nada a ajustar.** `git ls-files --others
+    --exclude-standard fonts/` vazio (só os 2 versionados), `xfconf` do terminal **já**
+    em `FiraMono Nerd Font 12` (alinhado ao `terminalrc`), polybar `font-0` em
+    `FiraMono Nerd Font` e `font-1` em `Input` (versionado), rofi e ilia idem;
+    `fc-match 'FiraMono Nerd Font'` → `~/.fonts/nerdfonts-firamono-regular.otf`.
+    Rodados `fc-cache -f ~/.fonts` + `i3-polybar-reload.sh` (polybar 1, sessão ok) —
+    sem mudança de config (o `FiraCode` no xfconf era só da máquina pessoal).
 
 ## Armadilhas do debug da sessão X11 (14/12)
 
@@ -2228,8 +2235,10 @@ rotação com <3 redes). **Commit `bab110a`; push feito.**
    `~/.config/picom/picom.conf`). Depois de validar o Bluetooth novo no super menu,
    liberar o `super+shift+b` antigo (`rofi-bluetooth.sh`) e decidir remover binding/script.
 2. **Super menu**: revisão de arquitetura/ajustes sugeridos pelo Dalton (ia ler o código
-   no editor); documentar no runbook `regolith-install-quicknotes.md` (o plano/current
-   entraram em dia em 17/12; 32ª rodada em `bab110a`).
+   no editor) — pontos a olhar (anotados em 18/12, **não fazer agora**): possibilidade
+   de escrever **testes unitários** dos helpers (`super-menu/*.sh`). Documentar no
+   runbook `regolith-install-quicknotes.md` (o plano/current entraram em dia em 17/12;
+   32ª rodada em `bab110a`).
 3. **Wifi**: validado no uso real em 18/12 (senha certa e errada; cancelar volta à
    rede anterior) e commitado (`bab110a`). Falta decidir se entra um atalho direto
    (`super+...`) como o Emoji.
