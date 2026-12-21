@@ -1,0 +1,15 @@
+# Dispara a troca de entrada HDMI do monitor LG quando o dispositivo de input
+# Bluetooth configurado reconecta nesta máquina.
+#
+# Padrão: mouse Logitech MX Master 3S (vendor 046d, product b034).
+# Gatilho ÚNICO de propósito: se teclado e mouse disparassem os dois, o script
+# rodaria de novo quando o segundo dispositivo reconectasse e a tela piscaria à
+# toa. Para escolher outro dispositivo (ex.: o teclado), passe
+# --trigger-id VENDOR:PRODUCT para o install.sh.
+#
+# ACTION=="add" evita disparar de novo nos eventos de "change" que o
+# subsistema input gera depois da criação do device.
+#
+# O install.sh substitui os placeholders (@CONFIG_PATH@, @TRIGGER_VENDOR@,
+# @TRIGGER_PRODUCT@, @TRIGGER_REASON@) ao instalar.
+ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BUS}=="bluetooth", ATTRS{id/vendor}=="@TRIGGER_VENDOR@", ATTRS{id/product}=="@TRIGGER_PRODUCT@", RUN+="/usr/local/sbin/monitor-input-switch --config @CONFIG_PATH@ --reason @TRIGGER_REASON@"

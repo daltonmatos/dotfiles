@@ -1,0 +1,14 @@
+# Configuração do monitor-input-switch (uma por máquina, em ~/.config/monitor-input-switch.conf).
+
+# Código da entrada HDMI desta máquina no canal lateral LG (VCP xF4):
+#   0x0090 = HDMI-1
+#   0x0091 = HDMI-2
+INPUT_CODE=0x0090
+
+# Trecho do nome do monitor que aparece no EDID; usado para descobrir sozinho
+# qual /dev/i2c-N corresponde ao conector HDMI do monitor. Deixe vazio para
+# aceitar o único conector HDMI com EDID não vazio.
+MONITOR_NAME=LG HDR WFHD
+
+# Janela de debounce em segundos para eventos repetidos/rapidamente.
+DEBOUNCE_SECONDS=3

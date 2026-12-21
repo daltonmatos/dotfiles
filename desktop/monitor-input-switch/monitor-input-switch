@@ -1,0 +1,303 @@
+#!/usr/bin/python3
+"""Troca a entrada HDMI de um monitor LG via canal lateral DDC/CI (VCP xF4).
+
+Pensado para ser disparado pelo udev (como root) quando o mouse Bluetooth
+reconecta nesta máquina (o gatilho é definido na regra udev). Cada máquina tem
+a sua configuração em
+~/.config/monitor-input-switch.conf (principalmente INPUT_CODE: 0x0090 = HDMI-1,
+0x0091 = HDMI-2), arquivo do próprio usuário; o udev passa o caminho via
+--config. O barramento I2C é descoberto automaticamente pelo EDID do monitor,
+então não precisa fixar o /dev/i2c-N.
+"""
+
+import argparse
+import fcntl
+import glob
+import os
+import sys
+import time
+
+USER_CONFIG_RELATIVE = os.path.join(".config", "monitor-input-switch.conf")
+FALLBACK_CONFIG = "/etc/monitor-input-switch.conf"
+DEFAULT_MONITOR_NAME = "LG HDR WFHD"
+DEFAULT_DEBOUNCE_SECONDS = 3.0
+
+# ioctl do i2c-dev para selecionar o endereço escravo e endereço DDC/CI do monitor.
+I2C_SLAVE = 0x0703
+DDC_I2C_ADDR = 0x37
+
+# Endereço de origem alternativo (0x50) e VCP de troca de entrada do canal lateral LG.
+ALT_SOURCE_ADDR = 0x50
+VCP_INPUT_SWITCH = 0xF4
+
+ATTEMPTS = 4
+
+
+def resolve_config_path(cli_path):
+    """Resolve o caminho da config: --config > env > ~/.config > /etc (fallback)."""
+    if cli_path:
+        return cli_path
+    env_path = os.environ.get("MONITOR_INPUT_SWITCH_CONFIG")
+    if env_path:
+        return os.path.expanduser(env_path)
+    user_path = os.path.expanduser(os.path.join("~", USER_CONFIG_RELATIVE))
+    if os.path.exists(user_path):
+        return user_path
+    return FALLBACK_CONFIG
+
+
+def load_config(path):
+    """Lê o arquivo de config no formato CHAVE=VALOR (ignora comentários)."""
+    config = {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for raw_line in fh:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                config[key.strip().upper()] = value.strip().strip('"').strip("'")
+    except FileNotFoundError:
+        pass
+    return config
+
+
+def parse_input_code(value):
+    """Aceita 0x0090/0x90/144 e devolve o inteiro; falha se estiver fora de 0..0xffff."""
+    try:
+        code = int(value, 0)
+    except (TypeError, ValueError):
+        raise ValueError(f"código de entrada inválido: {value!r}") from None
+    if not 0 <= code <= 0xFFFF:
+        raise ValueError(f"código de entrada fora do intervalo 0..0xffff: {value!r}")
+    return code
+
+
+def log(log_path, message, verbose=False):
+    """Grava no log (arquivo) e, em modo verboso, também no stderr."""
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + message
+    if log_path:
+        try:
+            with open(log_path, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+            try:
+                os.chmod(log_path, 0o644)
+            except OSError:
+                pass
+        except OSError:
+            pass
+    if verbose:
+        print(line, file=sys.stderr)
+
+
+def find_monitor_bus(monitor_name):
+    """Descobre o /dev/i2c-N do conector HDMI ligado ao monitor pelo EDID.
+
+    Varre os conectores HDMI do DRM, lê o EDID e procura o nome do monitor
+    (ou aceita o único HDMI com EDID não vazio, se monitor_name for vazio).
+    """
+    matches = []
+    for edid_path in sorted(glob.glob("/sys/class/drm/card*-HDMI-A-*/edid")):
+        connector_dir = os.path.dirname(edid_path)
+        try:
+            with open(edid_path, "rb") as fh:
+                edid = fh.read()
+        except OSError:
+            continue
+        if not edid:
+            continue
+        text = edid.decode("latin-1", "ignore")
+        if monitor_name and monitor_name.casefold() not in text.casefold():
+            continue
+        ddc_link = os.path.join(connector_dir, "ddc")
+        if not os.path.exists(ddc_link):
+            continue
+        bus_dev = "/dev/" + os.path.basename(os.path.realpath(ddc_link))
+        if not os.path.exists(bus_dev):
+            continue
+        matches.append((os.path.basename(connector_dir), bus_dev))
+
+    if len(matches) == 1:
+        return matches[0]
+    if len(matches) > 1:
+        found = ", ".join(f"{connector} ({bus})" for connector, bus in matches)
+        raise RuntimeError(
+            f"mais de um monitor/conector casou com {monitor_name!r}: {found}"
+        )
+    raise RuntimeError(
+        f"nenhum conector HDMI com EDID casou com o monitor {monitor_name!r}"
+    )
+
+
+def build_packet(input_code):
+    """Monta os bytes do pacote DDC/CI setvcp xF4 <input_code> (origem 0x50).
+
+    O primeiro byte (0x6E = 0x37 << 1) é o endereço I2C do monitor: ele entra
+    no cálculo do checksum, mas NÃO é escrito como dado — o próprio driver I2C
+    já coloca o endereço no barramento (o ddcutil faz o mesmo: monta o raw
+    packet com 0x6E e escreve raw_bytes[1:] no escravo 0x37).
+    """
+    high = (input_code >> 8) & 0xFF
+    low = input_code & 0xFF
+    raw = bytes([
+        0x6E,                 # endereço I2C de destino (monitor), só p/ checksum
+        ALT_SOURCE_ADDR,      # endereço de origem alternativo do canal lateral LG
+        0x84,                 # tamanho 4 com bit de comando (0x80 | 4)
+        0x03,                 # opcode: Set VCP Feature
+        VCP_INPUT_SWITCH,     # VCP xF4
+        high,
+        low,
+    ])
+    checksum = 0
+    for byte in raw:
+        checksum ^= byte
+    return raw[1:] + bytes([checksum])
+
+
+def send_packet(bus_dev, packet):
+    """Escreve o pacote no barramento I2C com algumas tentativas."""
+    last_error = ""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            fd = os.open(bus_dev, os.O_RDWR)
+            try:
+                fcntl.ioctl(fd, I2C_SLAVE, DDC_I2C_ADDR)
+                written = os.write(fd, packet)
+            finally:
+                os.close(fd)
+            if written == len(packet):
+                time.sleep(0.05)
+                return True, ""
+            last_error = f"escrita curta: {written}/{len(packet)} bytes"
+        except OSError as exc:
+            last_error = f"{type(exc).__name__}: {exc}"
+        if attempt < ATTEMPTS:
+            time.sleep(0.2 * attempt)
+    return False, last_error
+
+
+def state_dir():
+    """Diretório para lock/stamp: /run quando root; XDG_RUNTIME_DIR/tmp caso contrário."""
+    if os.geteuid() == 0:
+        return "/run"
+    return os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+
+
+def log_path_for_user():
+    if os.geteuid() == 0:
+        return "/var/log/monitor-input-switch.log"
+    return os.path.join(state_dir(), "monitor-input-switch.log")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config",
+        help="caminho da config (padrão: ~/.config/monitor-input-switch.conf, "
+             "com fallback para /etc/monitor-input-switch.conf)",
+    )
+    parser.add_argument("--input-code", help="sobrescreve INPUT_CODE da config (ex.: 0x0090)")
+    parser.add_argument("--monitor-name", help="sobrescreve MONITOR_NAME da config")
+    parser.add_argument("--bus", help="força o barramento (ex.: /dev/i2c-3) em vez de autodetectar")
+    parser.add_argument("--reason", default="manual", help="origem do disparo (vai pro log)")
+    parser.add_argument("--force", action="store_true", help="ignora o debounce")
+    parser.add_argument("--dry-run", action="store_true", help="só mostra o que faria")
+    parser.add_argument("--verbose", action="store_true")
+    args = parser.parse_args()
+
+    log_path = log_path_for_user()
+    config_path = resolve_config_path(args.config)
+    config = load_config(config_path)
+
+    try:
+        input_code = parse_input_code(
+            args.input_code or config.get("INPUT_CODE") or "0x0090"
+        )
+        monitor_name = (
+            args.monitor_name
+            if args.monitor_name is not None
+            else config.get("MONITOR_NAME", DEFAULT_MONITOR_NAME)
+        )
+        try:
+            debounce = float(config.get("DEBOUNCE_SECONDS", DEFAULT_DEBOUNCE_SECONDS))
+        except ValueError:
+            debounce = DEFAULT_DEBOUNCE_SECONDS
+    except ValueError as exc:
+        log(log_path, f"ERRO reason={args.reason}: {exc}", args.verbose)
+        return 1
+
+    sd = state_dir()
+    lock_path = os.path.join(sd, "monitor-input-switch.lock")
+    stamp_path = os.path.join(sd, "monitor-input-switch.last")
+
+    try:
+        lock_fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o644)
+    except OSError as exc:
+        # Se não der para travar (ex.: rodando manualmente sem /run), segue sem lock.
+        lock_fd = None
+        log(log_path, f"AVISO reason={args.reason}: sem lock em {lock_path}: {exc}", args.verbose)
+
+    try:
+        if lock_fd is not None:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX)
+            os.ftruncate(lock_fd, 0)
+
+        if not args.force and not args.dry_run and os.path.exists(stamp_path):
+            try:
+                with open(stamp_path, encoding="utf-8") as fh:
+                    last = float(fh.read().strip())
+                remaining = debounce - (time.time() - last)
+                if remaining > 0:
+                    log(
+                        log_path,
+                        f"ignorado (debounce {remaining:.1f}s) reason={args.reason}",
+                        args.verbose,
+                    )
+                    return 0
+            except (OSError, ValueError):
+                pass
+
+        if args.bus:
+            connector = "forçado"
+            bus_dev = args.bus
+        else:
+            try:
+                connector, bus_dev = find_monitor_bus(monitor_name)
+            except RuntimeError as exc:
+                log(log_path, f"ERRO reason={args.reason}: {exc}", args.verbose)
+                return 1
+
+        packet = build_packet(input_code)
+        summary = (
+            f"reason={args.reason} input=0x{input_code:04x} config={config_path} "
+            f"connector={connector} bus={bus_dev} packet={packet.hex(' ')}"
+        )
+        if args.dry_run:
+            log(log_path, f"DRY-RUN {summary}", True)
+            return 0
+
+        ok, error = send_packet(bus_dev, packet)
+        if not ok:
+            log(log_path, f"ERRO reason={args.reason} ao enviar ({summary}): {error}", args.verbose)
+            return 1
+
+        try:
+            with open(stamp_path, "w", encoding="utf-8") as fh:
+                fh.write(f"{time.time():.3f}\n")
+        except OSError:
+            pass
+        log(log_path, f"OK {summary}", args.verbose)
+        if os.environ.get("MONITOR_INPUT_VERBOSE"):
+            print(f"OK {summary}", file=sys.stderr)
+        return 0
+    finally:
+        if lock_fd is not None:
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            os.close(lock_fd)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
