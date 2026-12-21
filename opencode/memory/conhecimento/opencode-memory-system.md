@@ -6,7 +6,7 @@ visibility: public
 repos: []
 cards: []
 tags: [opencode, memoria, agents, planos, projetos, ideias, watches, daily, skills, conhecimento, meta, processo, dotfiles, publico-privado]
-updated: 2026-12-16
+updated: 2026-12-21
 ---
 
 # Sistema de memória do Dalton no opencode (meta)
@@ -261,6 +261,7 @@ Além de regras e memória, as **skills** do opencode também vivem nos dotfiles
 
 - O **ID** da skill é a **pasta que contém o `SKILL.md`** (`.../work/<id>/SKILL.md` → `<id>`) — o `personal/`/`work/` **não** entra no ID.
 - **Verificado (2026-12-07):** o opencode descobre skills **através do symlink** e **recursivamente** — carreguei `keyvault-secret-migrator` pelo ID e o base dir veio como `.../skills/work/keyvault-secret-migrator`.
+- **Regra de ouro — verificado (2026-12-21): skill nova só aparece depois de REINICIAR o opencode.** O scan das skills acontece no **boot do processo**; o watcher só se inscreve nos `SKILL.md` que já existiam nesse boot (log: `watcher subscribe path=.../<skill>/SKILL.md`) e não percebe uma pasta nova criada depois dentro do symlink `skills/work/`. Sessão nova aberta no **mesmo processo** reusa a lista em cache (no banco `opencode.db`: `instruction_state` → `core/skill-guidance` → `instruction_blob` já com as 11 skills antigas, sem a nova) — a skill não entra no `available_skills` e o agente nem tenta carregá-la; sintoma real: a sessão foi fazer a tarefa por outro caminho (API do Temporal) e **não** era problema de descrição/gatilho. **Fix:** fechar e reabrir o opencode; conferir numa sessão nova que o `<id>` entrou na lista de skills.
 - Arquivos de apoio (`scripts/`, `references/`) moram **dentro** da pasta da skill (também versionados) — ex.: a skill `keyvault-secret-migrator` leva o `scripts/check-secret-keyvault.zsh`.
 - Primeira skill: **`keyvault-secret-migrator`** (work) — porta do agente homônimo do Claude (`~/.claude/agents/`).
 
