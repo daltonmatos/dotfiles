@@ -5,7 +5,7 @@ type: idea
 cards: []
 repos: [dotfiles]
 tags: [blog, blogpost, hdmi, ddc-ci, mccs, lg, monitor, automacao, teclado, mouse, dotfiles]
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Post: troca automática da entrada HDMI do monitor (a história do monitor-input-switch)
@@ -110,8 +110,7 @@ inflado com o que é narrativa de post; o que falta fica anotado aqui:
 
 ## Gatilho para retomar
 
-Quando o sistema estiver **funcionando de verdade** nas duas máquinas há uns
-dias (script instalado via `install.sh` em cada uma, troca automática
-confirmada pelo log `/var/log/monitor-input-switch.log`, gatilho único no mouse
-sem piscada extra). Aí escrever o post usando o README do projeto como base
+**Validado nas duas máquinas** — na pessoal já estava, e na do trabalho em
+21/12 (HDMI-2: instalado via `install.sh --input-code 0x0091`, troca automática
+confirmada no uso). Aí escrever o post usando o README do projeto como base
 técnica + estas notas de complemento, e, se der, incluir um vídeo/GIF da troca.
