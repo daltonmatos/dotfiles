@@ -43,7 +43,7 @@ pula. Ler, explorar, hipótese, rascunho não enviado: **não** entra.
 Passada mecânica **no artifact**, não na memória de ter checado (achado 22/12: o resumo da
 daily saiu sem o título na 1ª menção — a regra existia, faltou rodar a checagem):
 
-- `grep -n "FPSF-\|FPP-\|PR #\|#" <arquivo>` → a **primeira** ocorrência de cada key
+- `grep -nE "[A-Z][A-Z0-9]+-[0-9]+|PR #" <arquivo>` → a **primeira** ocorrência de cada key
   de card/PR confere com a **p-07** (estilo de menção de card/PR).
 - Ponteiros `plans/…`/`watches/…` apontam para arquivo que existe.
 - Frontmatter com `updated` de hoje.
