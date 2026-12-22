@@ -38,6 +38,16 @@ pula. Ler, explorar, hipótese, rascunho não enviado: **não** entra.
 2. **No fim do dia (consolidar):** reorganizar o acumulado no formato dos dailies existentes
    (**Resumo executivo** · seções por tema · **"Em aberto no dia"**).
 
+## Saída — antes de dizer "feito"
+
+Passada mecânica **no artifact**, não na memória de ter checado (achado 22/12: o resumo da
+daily saiu sem o título na 1ª menção — a regra existia, faltou rodar a checagem):
+
+- `grep -n "FPSF-\|FPP-\|PR #\|#" <arquivo>` → a **primeira** ocorrência de cada key
+  de card/PR confere com a **p-07** (estilo de menção de card/PR).
+- Ponteiros `plans/…`/`watches/…` apontam para arquivo que existe.
+- Frontmatter com `updated` de hoje.
+
 ## Autonomia
 
 - **Pode** criar/anexar na daily **do dia** **sem pedir OK** — é aditivo, é memória nossa, e o custo
