@@ -2134,6 +2134,37 @@ Depois da correção, dois problemas novos apareceram, na mesma sessão Regolith
     Rodados `fc-cache -f ~/.fonts` + `i3-polybar-reload.sh` (polybar 1, sessão ok) —
     sem mudança de config (o `FiraCode` no xfconf era só da máquina pessoal).
 
+### 34ª rodada (2026-12-24: tela preta no login X11 — xbrlapi pendurado no `::1`)
+
+**Sintoma (24/12, máquina do trabalho):** depois do boot, o login nas sessões X11 (Regolith e
+i3 "with debug log") ficava em **tela preta** (o Xorg sobe, nada carrega); o GNOME Wayland
+funcionava.
+
+**Diagnóstico:** o Xorg sobe igual aos boots que funcionaram (eDP-1 connected, HDMI-1
+disconnected, VT2) e o `/etc/gdm3/Xsession` roda os scripts do `Xsession.d` até o
+`90x11-common_ssh-agent` — e para; nenhum `gnome-session` / `regolith-x11.service` / `i3` no
+journal. Reprodução no Xephyr com trace (`BASH_XTRACEFD`) mostrou a parada em
+`/etc/X11/Xsession.d/90xbrlapi` → `/bin/xbrlapi` em foreground (o script roda o `xbrlapi`
+antes do `exec $STARTUP`): ele tenta o daemon BrlAPI (unix ENOENT, IPv4 4101 refused) e
+**pendura no `[::1]:4101`** — o `lo` está sem `::1` (`/etc/sysctl.d/99-disable-ipv6.conf`:
+`lo.disable_ipv6=1`) e o NetworkManager reabilita o IPv6 na wifi
+(`wlp0s20f3.disable_ipv6=0`, global `2804:…`). Sem IPv6 na wifi o connect falha rápido e o
+Xsession segue — o boot das 09:38 funcionou porque o login foi **antes** da wifi subir; os
+das 18:09/18:12 travaram porque o IPv6 global já estava ativo. O `i3` e o
+`regolith-session-x11` (testados no Xephyr) e os pacotes do regolith (`dpkg -V`) estão OK; o
+monitor LG (HDMI-A-1) também está disconnected desde manhã (não era a causa).
+
+**Correção:** `sudo apt-get purge xbrlapi` (o `remove` deixava o conffile
+`/etc/X11/Xsession.d/90xbrlapi`; o `purge` tira) + **pin negativo**
+`/etc/apt/preferences.d/no-xbrlapi` (`Package: xbrlapi` / `Pin: release *` /
+`Pin-Priority: -1`, com o porquê comentado). Verificado: `apt-cache policy xbrlapi` →
+`Installed: (none)`, `Candidate: (none)`; `apt-get -s install xbrlapi` → "no installation
+candidate"; `apt-get -s install --reinstall orca` não puxa. O pacote veio em 18/06/2026 como
+dependência automática do `ubuntu-desktop` (`orca` Recommends `xbrlapi`). O IPv6 do perfil
+da rede fica desligado (e deve ficar). Conhecimento:
+`conhecimento/xbrlapi-pendura-xsession-ipv6.md`; ideia de post:
+`ideias/blogpost-tela-preta-login-x11-xbrlapi.md`.
+
 ## Armadilhas do debug da sessão X11 (14/12)
 
 O "debug FEROCIOUS" (10ª–15ª rodadas) deixou armadilhas que **não são óbvias** e custaram tempo. O
@@ -2165,7 +2196,25 @@ detalhe está nas rodadas; aqui fica a lista curta (o runbook §9 é a versão "
 9. **Probe que acende o cartão:** `ssh-add -l` e `gpg-connect-agent 'KEYINFO --list'` **pedem PIN**
    com a cache fria — evitar em diagnóstico.
 
+## Armadilha da tela preta no login X11 (24/12)
+
+- **Sintoma:** login em sessão X11 (Regolith/i3) = tela preta com o Xorg vivo (nada carrega);
+  Wayland funciona.
+- **Causa:** `/etc/X11/Xsession.d/90xbrlapi` (pacote `xbrlapi`, do `ubuntu-desktop`/`orca`)
+  roda `/bin/xbrlapi` em foreground antes do `exec $STARTUP` (`99x11-common_start`); o
+  `xbrlapi` pendura no connect `[::1]:4101` porque o `lo` está sem `::1`
+  (`/etc/sysctl.d/99-disable-ipv6.conf`: `lo.disable_ipv6=1`) e o IPv6 está ativo na wifi
+  (`wlp0s20f3.disable_ipv6=0`). Sem IPv6 na wifi o connect falha rápido e a sessão sobe —
+  por isso o bug é intermitente.
+- **Fix:** `sudo apt-get purge xbrlapi` (o `remove` deixa o conffile `90xbrlapi`) + pin
+  negativo `/etc/apt/preferences.d/no-xbrlapi` (`Pin-Priority: -1`).
+- **Detalhe/receita:** `conhecimento/xbrlapi-pendura-xsession-ipv6.md`; ideia de post:
+  `ideias/blogpost-tela-preta-login-x11-xbrlapi.md`; runbook §9.
+
 ## Passo atual
+**24/12/2026 — tela preta no login X11 resolvida** (34ª rodada): `xbrlapi` removido com
+`purge` + pin negativo; o login X11 (Regolith/i3) volta mesmo com IPv6 ativo — ver a 34ª
+rodada e `conhecimento/xbrlapi-pendura-xsession-ipv6.md`.
 **Setup fechado nas duas máquinas** e 32ª rodada commitada + **push feito**
 (`bab110a feat(rofi): submenu Wifi no super menu` + docs de memória); working tree
 limpo, só os untracked antigos de `fonts/` e `__pycache__/`.

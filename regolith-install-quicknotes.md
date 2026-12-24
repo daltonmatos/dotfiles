@@ -712,6 +712,25 @@ polybar — e o env `BT_HEADSET`/`BT_MOUSE`/`BT_KEYBOARD` vence a chave).
 | o **"Logout" do powermenu** só "recarrega tudo" (a sessão volta) | o item fazia `i3-msg exit` — **mata o i3**, o processo principal da unit; com o `Restart=always`, o systemd **reinicia a sessão** em vez de sair | usar `gnome-session-quit --logout` (o do `super+shift+e`) — corrigido no `powermenu.sh` em 2026-12-15 |
 | o `Print` só **"pisca a tela"** e não abre o flameshot | o `gnome-flashback-media-keys` ganhou o **grab** do `Print` (schema do flashback) e o bind do i3 nunca dispara; os prints dele vão para `~/Pictures/Screenshot from …png` | §8.2 — `gsettings set … screenshot '[]'`, `i3-msg reload` e reiniciar o daemon |
 | a tecla `Print` **não faz nada** (nem pisca) | o i3 está com o grab, mas o `flameshot` não subiu (ele não reclama no journal) | rodar `flameshot gui` num terminal e ver o erro; o bind está em `80_keybindings.conf` |
+| login em sessão **X11** (Regolith/i3) cai em **tela preta** (o Xorg sobe, nada carrega); Wayland funciona | `/etc/X11/Xsession.d/90xbrlapi` roda `/bin/xbrlapi` em foreground antes do `exec` da sessão; com `lo` sem `::1` (`99-disable-ipv6.conf`) e IPv6 ativo na wifi, o `xbrlapi` pendura no `connect([::1]:4101)` | `sudo apt-get purge xbrlapi` + pin `-1` em `/etc/apt/preferences.d/no-xbrlapi` (ver a nota do `xbrlapi`, abaixo) |
+
+**A armadilha do `xbrlapi` (tela preta no login X11):** o `/etc/X11/Xsession.d/90xbrlapi`
+(do pacote `xbrlapi`, que veio como `Recommends` do `orca` no `ubuntu-desktop`) executa
+`/bin/xbrlapi` **em foreground, sem timeout**, antes do `exec $STARTUP` do
+`99x11-common_start`. O `xbrlapi` tenta o daemon BrlAPI (unix `/var/lib/BrlAPI/0` → ENOENT;
+IPv4 `127.0.0.1:4101` → recusado; IPv6 `[::1]:4101` → **pendura**) — e o `::1` pendura quando
+o `lo` está sem `::1` (`/etc/sysctl.d/99-disable-ipv6.conf`: `lo.disable_ipv6 = 1`) mas o
+IPv6 está ativo na wifi (o NetworkManager reabilita com `ipv6.method: auto` →
+`wlp…disable_ipv6 = 0`, endereço global). Sem IPv6 na wifi o connect falha rápido e o login
+sobe — o bug é **intermitente** (depende de o login X11 acontecer depois do IPv6 da wifi
+subir). Fix: `sudo apt-get purge xbrlapi` (o `remove` deixa o conffile `90xbrlapi`; o `purge`
+tira) + pin negativo em `/etc/apt/preferences.d/no-xbrlapi` (`Package: xbrlapi`,
+`Pin: release *`, `Pin-Priority: -1`). Diagnóstico: `sudo journalctl --system -b -N | grep -E
+'gdm-x-session|regolith-x11|gnome-session'` (o Xorg sobe e os scripts param depois de
+`90x11-common_ssh-agent`), `timeout 3 /bin/xbrlapi` (rc=124),
+`strace -f -e trace=connect,socket /bin/xbrlapi`, `sysctl net.ipv6.conf.lo.disable_ipv6`.
+Alternativa à remoção: `nmcli con mod '<perfil>' ipv6.method disabled`. Detalhe:
+`opencode/memory/conhecimento/xbrlapi-pendura-xsession-ipv6.md`.
 
 **A armadilha do `NOTIFY_SOCKET` (por que ela engana):** o **i3 limpa o `NOTIFY_SOCKET` do
 próprio ambiente** — mas **depois** de rodar os `exec`/`exec_always` iniciais. Então só quem sobe
