@@ -80,6 +80,15 @@ runbook `regolith-install-quicknotes.md` §9.
 - As lições de apt (`remove` × `purge`, pin `-1`) servem para qualquer um que já se perguntou
   "como faço esse pacote nunca voltar".
 
+
+## Dúvidas que podem ser uteis resonder
+
+- Porque mesmo com o ipv6 desligado no lo (loopback) o SYN fica no vazio por causa de ua interface wifi com ipv6 ativado? Porque uma coisa influencia na outra? Não dar o connectin refused imediato no [::1]:4141 é uma falha do kernl?
+- Se temos a opção ipv6.method: auto significa que podemos ter uma config fixa que desabilita o ipv6 em todas as interfaces wifi atuais e futuras?
+- Faz sentido considerar que o script de inicialização do brlapi está errado? Conectar sem timeout, no geral, é uma má pratica, certo?
+
+
+
 ## Gatilho para retomar
 
 Quando o Dalton quiser escrever o próximo post (depois do do `monitor-input-switch`) ou
