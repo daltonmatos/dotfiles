@@ -45,12 +45,6 @@
     ~/.config/opencode/AGENTS.md:
       path: opencode/AGENTS.md
       backup: true
-    ~/.config/opencode/rules/personal:
-      path: opencode/rules
-      backup: true
-    ~/.config/opencode/memory/personal:
-      path: opencode/memory
-      backup: true
     ~/.config/opencode/plugins/a-mcp-sidebar-status/package.json:
       path: opencode/plugins/a-mcp-sidebar-status/package.json
       backup: true

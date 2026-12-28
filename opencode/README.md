@@ -1,17 +1,18 @@
 # opencode — mapa (regras, skills, memórias)
 
-Este diretório é o bucket **público** das configurações do opencode; o privado vive em
-`~/.dotfiles-work/opencode/`. Os dois são linkados em `~/.config/opencode/`.
+Este diretório é a **configuração pública** do opencode (`AGENTS.md`, `README.md`, `plugins/`).
+As regras, skills e memórias vivem em repositórios privados — um para o bucket `personal/` e outro
+para o `work/` (só na máquina de trabalho) —, linkados em `~/.config/opencode/{rules,skills,memory}/`.
 
 > **Este README é pra leitura humana.** O texto **completo** de cada regra é injetado na sessão via
 > `opencode.json` → `instructions` (`rules/*/*.md`) — por isso o mapa abaixo **não** mora no
 > `AGENTS.md` (que também é injetado): lá fica só o que **não** é regra (as convenções de criar
 > regra, as skills e as memórias).
 
-## Regras — `rules/`
+## Regras — `~/.config/opencode/rules/`
 
-Dois buckets: **`personal/`** (este repo, **público** — publicado, porta de mão única) e
-**`work/`** (`~/.dotfiles-work/opencode/rules/`, **privado**). Na dúvida entre os dois, use `work/`.
+Dois buckets, cada um linkado do seu repo privado de memória: **`personal/`** (as `p-*`) e
+**`work/`** (as `w-*`, só na máquina de trabalho).
 
 ### p-01 — a mais importante: review do Dalton antes de commitar
 
@@ -37,9 +38,9 @@ externo (PR/Jira/Slack). Na dúvida, perguntar.
 - `p-13-mcp-indisponivel.md` — avisar (e não inventar) quando faltar um MCP.
 - `p-14-artefatos-da-memoria.md` — artefato citado pela memória não mora no `/tmp`: conhecimento versionado dentro da memória, runtime num dir estável.
 
-## Skills — `skills/`
+## Skills — `~/.config/opencode/skills/`
 
-As **skills** vivem nos dotfiles, com o mesmo split personal × work, linkadas em
+As **skills** vivem nos repos privados de memória, com o mesmo split personal × work, linkadas em
 `~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md`, e os arquivos de
 apoio (`scripts/`, `references/`) moram dentro dela. **Agentes** ainda não são versionados (ver o
 doc do sistema, `## Futuro`).
@@ -65,8 +66,8 @@ quebra a resolução do `@opentui/solid` no loader local), e a ativação fica e
   vírgula/espaço) oculta MCPs da seção — o valor é da máquina e mora fora do dotfiles
   (ex.: `~/.shell-extras.sh`); mudar exige relançar o TUI.
 
-## Memórias — `memory/`
+## Memórias — `~/.config/opencode/memory/`
 
-Planos de card, planos de projeto, ideias, watches e conhecimentos, em `personal/` (público) e
-`work/` (privado). As convenções completas estão no `AGENTS.md` (injetado) e no doc do sistema —
+Planos de card, planos de projeto, ideias, watches e conhecimentos, em `personal/` e `work/` (repos
+privados de memória). As convenções completas estão no `AGENTS.md` (injetado) e no doc do sistema —
 `memory/personal/conhecimento/opencode-memory-system.md`.

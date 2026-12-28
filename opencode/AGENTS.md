@@ -1,11 +1,11 @@
 # Regras do Dalton — índice
 
-> Regras em `~/.config/opencode/rules/`, em dois buckets: `personal/` (público) e `work/`
-> (privado). O opencode carrega via `opencode.json` → `instructions` (`rules/*/*.md`) — **o texto
-> completo de cada regra já está no contexto**.
-> **`personal/` é publicado** (porta de mão única) — na dúvida, `work/`.
+> Regras em `~/.config/opencode/rules/`, em dois buckets: `personal/` e `work/` (cada um
+> linkado do seu repo privado; a máquina pessoal não tem o `work/`). O opencode carrega via
+> `opencode.json` → `instructions` (`rules/*/*.md`) — **o texto completo de cada regra já está
+> no contexto**.
 >
-> O **detalhe do sistema** (os dois repos, versionamento, `visibility`, hierarquia) está
+> O **detalhe do sistema** (os três repos, versionamento, hierarquia) está
 > no conhecimento `opencode-memory-system`, em `memory/personal/conhecimento/`.
 
 ## A REGRA (a mais importante): review do Dalton antes de commitar (p-01)
@@ -16,21 +16,20 @@ externo (PR/Jira/Slack). Detalhe: `rules/personal/p-01-review-antes-de-commitar.
 
 ## Ao criar uma regra nova
 
-Prefixo `p-` nas **pessoais** (bucket `personal/`, público) e `w-` nas de **trabalho** (bucket
-`work/`, privado). A numeração é **independente por bucket**
+Prefixo `p-` nas **pessoais** (bucket `personal/`) e `w-` nas de **trabalho** (bucket
+`work/`). A numeração é **independente por bucket**
 (cada um começa em `01`), então o que identifica a regra é o **key** (`p-01`, `w-02`).
 O **H1** do arquivo e as **referências** entre regras usam esse key: `# p-07. Respostas`,
 `# w-02. …`; cite outra regra como `(p-01)`, `(w-02)` — **nunca "regra N"** (o número
 sozinho colide entre os buckets: `p-01` e `w-01` são regras diferentes).
 
 **Direção das referências:** uma regra `w-*` pode citar `p-*` (e outra `w-*`); uma regra
-**`p-*` NUNCA cita `w-*`** — o `personal/` é **publicado**, e citar vaza o nome de uma regra
-privada. Se a `p-*` precisa do conteúdo, escreva-o nela (sem apontar pra `w-*`).
+**`p-*` NUNCA cita `w-*`** — a máquina pessoal não monta o `work/`, então a referência
+ficaria pendurada. Se a `p-*` precisa do conteúdo, escreva-o nela (sem apontar pra `w-*`).
 
 ## Skills (versionadas)
 
-As **skills** do opencode vivem nos dotfiles, com o mesmo split personal × work:
-`~/.dotfiles/opencode/skills/` (público) e `~/.dotfiles-work/opencode/skills/` (privado), linkadas em `~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md` (o `personal/`/`work/` não entra no ID) e os arquivos de apoio (`scripts/`, `references/`) moram dentro da pasta da skill. **Agentes** ainda não são versionados (ver o doc do sistema, `## Futuro`).
+As **skills** do opencode vivem nos repos privados de memória, com o mesmo split personal × work: `~/.memory/personal/skills/` e `~/.memory/work/skills/`, linkadas em `~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md` (o `personal/`/`work/` não entra no ID) e os arquivos de apoio (`scripts/`, `references/`) moram dentro da pasta da skill. **Agentes** ainda não são versionados (ver o doc do sistema, `## Futuro`).
 
 > **Regra de ouro: skill nova só aparece pro opencode depois de reiniciar o processo.** O scan das skills roda no **boot**; sessão nova no mesmo processo reusa a lista em cache — a skill criada depois não entra no `available_skills` (o agente nem tenta carregá-la, e não é problema de descrição/gatilho). Crie a skill, feche e reabra o opencode, e **só então** valide numa sessão nova. (Achado em 2026-12-21; detalhe no doc do sistema, `## Skills`.)
 
@@ -38,12 +37,12 @@ As **skills** do opencode vivem nos dotfiles, com o mesmo split personal × work
 
 Planos de card, planos de projeto, ideias, **watches** (itens externos acompanhados),
 **dailies** (o registro do dia) e conhecimentos globais ficam em `~/.config/opencode/memory/`,
-em dois buckets: `personal/` (público) e `work/` (privado). **Plano de card só existe no
-`work/`** (é do Jira); os demais podem estar nos dois.
+em dois buckets privados: `personal/` e `work/` (a máquina pessoal só tem o `personal/`).
+**Plano de card só existe no `work/`** (é do Jira); os demais podem estar nos dois.
 
 > **Ao criar/atualizar um conhecimento** — ou ao mexer na **estrutura/convenção** da memória
 > — **leia antes** o doc do sistema (`memory/personal/conhecimento/opencode-memory-system.md`):
-> é onde estão o porquê e as convenções (buckets, `visibility`). **Plano não precisa** — as
+> é onde estão o porquê e as convenções (buckets). **Plano não precisa** — as
 > regras dele estão aqui embaixo.
 
 > **Não leia esses arquivos no início da sessão.** Leia-os **só** quando o usuário pedir algo ligado a um card/tema específico (ex.: "o plano do PROJ-123", "como faço o auth do serviço X em staging").
@@ -55,7 +54,7 @@ em dois buckets: `personal/` (público) e `work/` (privado). **Plano de card só
 > - **Listar as ideias** → `ls`/`glob` em `memory/*/ideias/` (o nome do arquivo é o slug).
 - **Listar os dailies** → `ls`/`glob` em `memory/*/daily/` (o nome do arquivo é a data `YYYY-MM-DD`); pra um dia específico, vá direto no path. Resumo de uma semana = leia os `daily/*.md` do intervalo.
 > - **Listar os watches** → `ls`/`glob` em `memory/*/watches/` (nome do arquivo = slug); filtre por `kind`/`last_checked` com `grep` no frontmatter.
-> - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`, `visibility:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
+> - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
 
 ### Hierarquia × memória
 
@@ -71,11 +70,11 @@ em dois buckets: `personal/` (público) e `work/` (privado). **Plano de card só
 - **Daily:** pra **registrar o dia** (o que foi feito), crie `memory/work/daily/<YYYY-MM-DD>.md` (`type: daily`; `name` = a data) — é **síntese derivada** (a fonte é o plano/PR), **1 arquivo por dia**, **sob demanda** (**buracos ok**). Cada item fecha com os **ponteiros** (o plano `plans/card/<KEY>.md` + os links de PR/thread/watch) — o daily é um **índice navegável** do dia. **Bucket: sempre `work/`** (ver `p-15`), salvo pedido explícito do Dalton pra `personal/`. Resumo de uma semana = leia os `daily/*.md` do intervalo.
 - **Discriminador:** `card` = tem Jira; `projeto` = comprometido, sem Jira, tem próximo passo; `ideia` = **não** comprometido, sem execução; `watch` = **ponteiro** pra item externo que se acompanha (não é trabalho meu); `daily` = **registro datado** do dia (o eixo é a **data**). Na dúvida projeto × ideia, a pergunta é "vou trabalhar nisso agora?": não → ideia.
 - **Sub-card:** cada card (o sub incluído) tem o seu próprio `<CARD-KEY>.md`. Registre o **pai** numa linha `**Pai:** <CARD-KEY>` (no topo) **e** inclua **os dois** em `cards:` — assim `grep 'cards:.*<pai>'` acha o pai e os filhos de uma vez.
-- **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre público e privado, PERGUNTE ao Dalton** — a resposta decide o bucket (`personal/` = público, `work/` = privado) **e** o `visibility`. Se já houver um sobre o tema, **atualize** em vez de duplicar.
+- **Conhecimento:** quando surgir um achado/receita **transversal** (não preso a um card), crie `memory/{personal,work}/conhecimento/<slug>.md` (slug em kebab-case, ex.: `auth-servico-x-stg.md`) — `work/` se citar trabalho, `personal/` se for genérico. **Na dúvida entre pessoal e trabalho, PERGUNTE ao Dalton.** Se já houver um sobre o tema, **atualize** em vez de duplicar.
 - **Nunca** crie memória fora do `memory/` (nem no repo, nem no lugar antigo do Claude).
 - **Artefato citado pela memória não mora no `/tmp`** — ver `p-14` (conhecimento versionado dentro da memória; runtime num dir estável do usuário).
-- **Frontmatter obrigatório**: `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`|`idea`|`watch`|`daily`), `cards` (lista; vazia nos não-card), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos planos não-card e nos watches**, também `status` (planos: `ativo`|`pausado`|`concluido`|`abandonado`; watches: `ativo`|`arquivado`) — plano de card não precisa (o Jira tem). **Só nos conhecimentos**, também `visibility` (`public`|`private` — o **bucket manda**; o campo só declara a intenção, **divergência nunca é autorização pra publicar**). **Só nos watches**, também `kind`, `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**.
-  - **Matriz por tipo:** `knowledge` → +`visibility`; `plan` de card → `cards: [<KEY>]`, sem `status`/`visibility`; `plan` de projeto → +`status`, `cards: []`; `idea` → sem `status`/`visibility`, `cards: []`; `watch` → +`kind`/`url`/`last_checked`/`last_seen_ts` (por `kind`)/âncoras do `kind`; `daily` → sem `status`/`visibility`, `cards: []`. Tabela completa: doc do sistema, `## Campos do frontmatter`.
+- **Frontmatter obrigatório**: `name` (slug), `description` (1 linha), `type` (`plan`|`knowledge`|`idea`|`watch`|`daily`), `cards` (lista; vazia nos não-card), `repos` (lista), `tags` (lista), `updated` (YYYY-MM-DD). **Só nos planos não-card e nos watches**, também `status` (planos: `ativo`|`pausado`|`concluido`|`abandonado`; watches: `ativo`|`arquivado`) — plano de card não precisa (o Jira tem). **Só nos watches**, também `kind`, `url`, `last_checked`, `last_seen_ts` (por `kind`) e as **âncoras do `kind`**.
+  - **Matriz por tipo:** `knowledge` → sem campo extra (o bucket é o path); `plan` de card → `cards: [<KEY>]`, sem `status`; `plan` de projeto → +`status`, `cards: []`; `idea` → sem `status`, `cards: []`; `watch` → +`kind`/`url`/`last_checked`/`last_seen_ts` (por `kind`)/âncoras do `kind`; `daily` → sem `status`, `cards: []`. Tabela completa: doc do sistema, `## Campos do frontmatter`.
 - **Na dúvida** entre *card-tied* (plano), *projeto*, *ideia*, *watch* e *conhecimento*: **pergunte** ao Dalton antes de criar.
 - Ao **criar/atualizar**, mostre o **path** e o **conteúdo** ao Dalton (pra ele conferir).
 
