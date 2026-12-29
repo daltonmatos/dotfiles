@@ -29,7 +29,7 @@ ficaria pendurada. Se a `p-*` precisa do conteúdo, escreva-o nela (sem apontar 
 
 ## Skills (versionadas)
 
-As **skills** do opencode vivem nos repos privados de memória, com o mesmo split personal × work: `~/.memory/personal/skills/` e `~/.memory/work/skills/`, linkadas em `~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md` (o `personal/`/`work/` não entra no ID) e os arquivos de apoio (`scripts/`, `references/`) moram dentro da pasta da skill. **Agentes** ainda não são versionados (ver o doc do sistema, `## Futuro`).
+As **skills** do opencode vivem nos repos privados de memória, com o mesmo split personal × work: `~/.memory/personal/skills/` e `~/.memory/work/skills/`, linkadas em `~/.config/opencode/skills/{personal,work}`. O **ID** é a pasta que tem `SKILL.md` (o `personal/`/`work/` não entra no ID) e os arquivos de apoio (`scripts/`, `references/`) moram dentro da pasta da skill. **Agentes** não são versionados (uso raro; decisão de 29/12 — sem `agents/` nos repos de memória).
 
 > **Regra de ouro: skill nova só aparece pro opencode depois de reiniciar o processo.** O scan das skills roda no **boot**; sessão nova no mesmo processo reusa a lista em cache — a skill criada depois não entra no `available_skills` (o agente nem tenta carregá-la, e não é problema de descrição/gatilho). Crie a skill, feche e reabra o opencode, e **só então** valide numa sessão nova. (Achado em 2026-12-21; detalhe no doc do sistema, `## Skills`.)
 
