@@ -804,9 +804,9 @@ reabrir** os apps (ou relogar).
 **Teclas que o Regolith já ocupa (e que enganam):** os binds usam variáveis
 (`$wm.binding.up` = `k`), então um `grep '$mod+k'` no config **não acha nada**.
 Já estão tomadas: `super+h/j/k/l` = foco, `super+alt+l` = seletor de look,
-`super+b` = Bluetooth (Control Center;
-`super+shift+b` = o menu bluetooth do rofi, `rofi-bluetooth.sh`),
-`super+Shift/k/j/h/l` = move a janela, `super+ctrl+m` = manda pro scratchpad e
+`super+b` = Bluetooth (Control Center; o Bluetooth do dia a dia está no super
+menu, `super+space` → `>`), `super+Shift/k/j/h/l` = move a janela,
+`super+ctrl+m` = manda pro scratchpad e
 `super+ctrl+a` = mostra/esconde o scratchpad. As teclas "antigas" de scratchpad
 (`super+shift+minus` e `super+shift+Return`) hoje são **outra coisa** — gaps −12 e
 o browser; não estranhe se um setup antigo parecer quebrado. Por isso o atalho de layout é
@@ -819,10 +819,11 @@ toggle`. **Não** usar `NoSymbol` — ele desliga o bind, mas o i3 loga
 `Could not translate string to key symbol` a cada reload. `F35` é keysym válido
 e não existe no teclado: o bind nunca dispara e o log fica limpo.
 
-A mesma receita libera o `super+shift+b` (era o REBOOT do Regolith, que foi para
-o menu bluetooth do rofi): `wm.binding.reboot: F34` — o reboot segue no powermenu
-(`super+p`). **Uma tecla-morta por bind desligado**: reusar a mesma (`F35` nos
-dois) faz o i3 acusar `Duplicate keybinding` no reload.
+A mesma receita desliga o REBOOT default do Regolith (que fica em `super+shift+b`):
+`wm.binding.reboot: F34` — o reboot mora no powermenu (`super+p`) e o `super+shift+b`
+fica livre (o antigo menu bluetooth do rofi saiu em 2026-12-28). **Uma tecla-morta
+por bind desligado**: reusar a mesma (`F35` nos dois) faz o i3 acusar
+`Duplicate keybinding` no reload.
 
 Para ver o mapa real de teclas (com as variáveis resolvidas), monte um config
 "efetivo" trocando `set_from_resource $var res default` por `set $var <valor>` e
@@ -889,15 +890,15 @@ rofi -theme listpick.rasi -theme-str '* { bg: #ff0000ff; }'   # a janela fica ve
 ```
 
 Existe **um** conjunto só: `i3/rofi/dialogs/colors.rasi` (`al/bg/bga/fga/fg/ac`),
-usado por `super+space`, `super+r`, `super+shift+b` (bluetooth) e o **powermenu**
+usado por `super+space`, `super+r` e o **powermenu**
 (`super+p`, `i3/scripts/powermenu.sh` usa `powermenu.rasi`, que importa
 `listpick.rasi`). O conjunto próprio do menu antigo
 (`polybar/scripts/powermenu/colors.rasi` + `styles.rasi`) saiu em 2026-12-13, junto
 com o resto do tema do adi1090x. O `askpass.sh`/`askpass.rasi` foram removidos em
 2026-12-16 (sem uso desde que o `rofi-menu` antigo saiu no `e79a4e4`).
 
-Esse caminho foi implementado sem helper: `powermenu.sh`, `rofi-launcher.sh`
-(modos `apps`/`windows`) e `rofi-bluetooth.sh` leem
+Esse caminho foi implementado sem helper: `powermenu.sh` e `rofi-launcher.sh`
+(modos `apps`/`windows`) leem
 `wm.client.focused.color.border` via `xrescat` (fallback `#fba922`) e passam
 `-theme-str "* { ac: <cor>; }"`. O `colors.rasi` fica com o vermelho como fallback.
 
@@ -938,9 +939,10 @@ translúcido (`bg: #272727E6`, `bga: #383838E6`; o `ac` segue fallback vermelho)
 `listpick.rasi` ganhou o mesmo polish (360px, cantos 8px, inputbar radius 6/padding
 8×12, placeholder “Buscar…”, `lines: 7` com `fixed-height: false`, element padding
 8×10/radius 4, selected texto `ac`, `element-icon` padding 0). Os temas específicos só
-sobrescrevem tamanho/linhas/placeholder. `rofi-bluetooth.sh` (`super+shift+b`) passou a
-ler `wm.client.focused.color.border` via `xrescat` e mandar
-`-theme-str "* { ac: ${ACCENT}; }"` nas duas chamadas; o menu usa a base via
+sobrescrevem tamanho/linhas/placeholder. O `rofi-bluetooth.sh` (`super+shift+b`,
+removido em 2026-12-28 junto com o bind — o Bluetooth ficou no super menu) lia
+`wm.client.focused.color.border` via `xrescat` e mandava
+`-theme-str "* { ac: ${ACCENT}; }"` nas duas chamadas; o menu usava a base via
 `config.rasi` (screenshot `360x366`, borda inferior `#73B8FF`). `askpass.sh` e
 `askpass.rasi` foram **removidos** (sem uso; último caller era o `rofi-menu` antigo,
 fora no `e79a4e4`).

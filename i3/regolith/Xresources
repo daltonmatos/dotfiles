@@ -32,10 +32,10 @@ wm.binding.refresh: Mod1+r
 ! super+ctrl+space e o ilia terminal em super+shift+space.
 wm.binding.launcher.app: F12
 
-! super+shift+b era o REBOOT do Regolith; agora é o menu bluetooth do rofi (ver
-! 80_keybindings.conf). Aqui o reboot vai para F34 (tecla inexistente) — mesma
-! receita do split_v (que usa F35): o bind nunca dispara e o log do i3 fica
-! limpo. O reboot continua no powermenu (super+p).
+! O REBOOT default do Regolith fica em super+shift+b; aqui vai para F34 (tecla
+! inexistente) — mesma receita do split_v (que usa F35): o bind nunca dispara e o
+! log do i3 fica limpo. O reboot mora no powermenu (super+p); o antigo menu
+! bluetooth do rofi nessa tecla saiu em 2026-12-28 (Bluetooth pelo super menu).
 wm.binding.reboot: F34
 
 ! Browser (super+shift+Return): chromium direto, no lugar do `gtk-launch` do

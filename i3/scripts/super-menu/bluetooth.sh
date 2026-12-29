@@ -1,8 +1,8 @@
 #!/bin/sh
 # Submenu de Bluetooth do super menu (`super-menu/menu.sh`), modo script do rofi.
 #
-# Reproduz o menu do antigo `super+shift+b` (`rofi-bluetooth.sh`) dentro da
-# mesma janela/campo do rofi: dispositivos, Power, Scan, Pairable,
+# Substitui o antigo `rofi-bluetooth.sh` (do `super+shift+b`, removido em
+# 2026-12-28) dentro da mesma janela/campo do rofi: dispositivos, Power, Scan, Pairable,
 # Discoverable; e por dispositivo Connected/Paired/Trusted. Exit é o Escape do
 # próprio rofi; voltar um nível é Ctrl+Backspace (kb-custom-1).
 # O caminho/ação viaja no `\0info` (`bt:...`) e é despachado pelo menu.sh,
