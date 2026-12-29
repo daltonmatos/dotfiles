@@ -118,7 +118,7 @@ Como ler o que importa:
 | browser | o da máquina (`chromium` na referência) | `wm.program.browser` (§8) |
 | notificações | `xfce4-notifyd` | dunst sem tema disputa o nome (§5) |
 | screenshot | `flameshot gui` no `Print` | não existe a UI do GNOME Shell |
-| launchers | rofi | `super+space` janelas, `super+r` apps, `super+p` powermenu |
+| launchers | rofi | `super+space` janelas (e o **super menu** com `>`/`Ctrl+Tab`; §7.4), `super+r` apps, `super+p` powermenu, `super+shift+;` emoji |
 | teclado | layouts do **gsettings** | `super+m` cicla; `setxkbmap` é sobrescrito |
 | foco | `focused_inactive` na cor da `unfocused` | o dracula pinta as duas de roxo (§9) |
 
@@ -392,7 +392,8 @@ Não refaça na mão o que já está no repositório:
   interfaces, mata os módulos de longa duração antes de subir a nova instância e
   tem `flock` para não rodar duas vezes (§9).
 - `i3/scripts/`: `xkb-cycle.sh`, `split-status.sh`, `battery-alert.sh`,
-  `module-detail.sh`, `powermenu.sh`, `rofi-launcher.sh`, `status-gpg-key-expire.sh`.
+  `module-detail.sh`, `powermenu.sh`, `rofi-launcher.sh`, `status-gpg-key-expire.sh`
+  e `super-menu/` (o super menu hierárquico do rofi, §7.4).
   (O `lock.sh` saiu em 2026-12-13: chamava `betterlockscreen`, que não existe aqui, e o
   `Super+Esc` do Regolith já trava a tela.)
 - `desktop/`: override D-Bus do `org.freedesktop.Notifications`, tema do popup e
@@ -594,6 +595,13 @@ Para testar sem adivinhar a posição: screenshot da barra, achar os blocos pelo
 fundo (`#272727` / `#3f3f3f`) numa linha sem texto e clicar no centro com
 `xdotool mousemove X Y click 1`, olhando o
 `dbus-monitor --session "interface='org.freedesktop.Notifications',member='Notify'"`.
+
+### 7.4 Super menu hierárquico (rofi)
+
+Os scripts moram em `i3/scripts/super-menu/` e a documentação completa — como
+abrir pelo `super+space` com `>`/`Ctrl+Tab`, os domínios (Áudio, Bluetooth, Wifi,
+Emoji, Vídeo), dependências e as pegadinhas do protocolo do rofi — está em
+[`i3/scripts/super-menu/README.md`](i3/scripts/super-menu/README.md).
 
 ## 8. Por máquina (fora do repo)
 
@@ -861,9 +869,10 @@ gsettings get org.gnome.desktop.input-sources sources
 xdotool key super+m            # o módulo keymap deve trocar de us para de
 
 # atalhos principais
-# super+Return terminal | super+space janelas | super+r apps
+# super+Return terminal | super+space janelas (digite > ou Ctrl+Tab = super menu) | super+r apps
 # super+shift+r resize mode (sai com Esc/Enter/super+r) | super+alt+r refresh do look
 # super+p powermenu | Print flameshot | super+Esc trava a tela
+# super+shift+semicolon emoji (direto) | super+space → > → Áudio/Bluetooth/Wifi/Emoji/Vídeo
 # super+comma próximo livre | super+shift+comma manda e fica
 # super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
 
