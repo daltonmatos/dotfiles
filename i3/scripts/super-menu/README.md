@@ -20,6 +20,9 @@ protocolo do rofi.
   origem é **rotacionada para o primeiro lugar** (ver pegadinhas abaixo).
 - O **Emoji** também abre direto no **`super+shift+semicolon`**
   (`rofi-launcher.sh emoji`).
+- O **Wifi** também abre direto no **`super+shift+w`** (`rofi-launcher.sh wifi`);
+  aberto direto, `Ctrl+Backspace` não sobe (só `Esc` fecha). O `super+w` segue
+  sendo o painel de Wi-Fi do Control Center do Regolith.
 - O Bluetooth do Control Center continua no `super+b` do Regolith. O antigo
   menu bluetooth do rofi no `super+shift+b` (`rofi-bluetooth.sh`) foi removido
   em 2026-12-28.
@@ -36,7 +39,7 @@ protocolo do rofi.
 | `emoji-data.py` | gera o TSV de emojis a partir dos dicionários do IBus + shortcodes |
 | `emoji-shortcodes.tsv` | shortcodes do Slack/GitHub (extraído de `iamcal/emoji-data`) |
 
-Quem chama o super menu é `../rofi-launcher.sh` (`windows` e `emoji`).
+Quem chama o super menu é `../rofi-launcher.sh` (`windows`, `emoji` e `wifi`).
 
 ## Domínios
 
@@ -44,7 +47,7 @@ Quem chama o super menu é `../rofi-launcher.sh` (`windows` e `emoji`).
 |---|---|---|
 | **Áudio** | `audio.sh` | Saída (`pactl list sinks`, `●` no default; trocar move os `sink-inputs`), Entrada (`sources`, esconde `.monitor`; trocar move os `source-outputs`), Volume da saída/entrada em **±5%** (clamp 0–100) e **Mudo** (alterna e troca o ícone). É o MVP: não tem perfis nem volume por aplicativo |
 | **Bluetooth** | `bluetooth.sh` | Lista `bluetoothctl devices` com 3 ícones de estado (Connected/Paired/Trusted); ao selecionar, um submenu com Connected/Paired/Trusted para alternar (conectar/desconectar, parear/remover, confiar/desconfiar). Power/Scan/Pairable/Discoverable estão **comentados** no menu (16/12); o Control Center segue no `super+b` |
-| **Wifi** | `wifi.sh` | Lista via `nmcli -t … device wifi list --rescan no` (cache do NetworkManager; abre rápido e dispara um `rescan` assíncrono), dedup por SSID (maior sinal), conectado primeiro e depois por sinal; `●` no conectado (cor de destaque), 󰌾 nas protegidas e 󰌆 nas que já têm perfil/senha salvo. Selecionar rede aberta ou já salva conecta direto; rede nova segura fecha o menu e abre um rofi de senha (`-dmenu -password`, tema/ac do look) e notifica sucesso/falha. Clicar na rede em uso só redesenha |
+| **Wifi** | `wifi.sh` | Lista via `nmcli -t … device wifi list --rescan no` (cache do NetworkManager; abre rápido e dispara um `rescan` assíncrono), dedup por SSID (maior sinal), conectado primeiro e depois por sinal; `●` no conectado (cor de destaque), 󰌾 nas protegidas e 󰌆 nas que já têm perfil/senha salvo. Selecionar rede aberta ou já salva conecta direto; rede nova segura fecha o menu e abre um rofi de senha (`-dmenu -password`, tema/ac do look) e notifica sucesso/falha. Clicar na rede em uso só redesenha. Abre também direto no **`super+shift+w`** (`rofi-launcher.sh wifi`; só `Esc` fecha) |
 | **Emoji** | `emoji.sh` + `emoji-data.py` | Lista os emojis dos dicionários do IBus (pt-BR; busca também em inglês, sem acento e por shortcode do Slack/GitHub), com cache em `~/.cache/super-menu/emoji.tsv` (refeito quando dicionário/script fica mais novo). Selecionar **copia com `xclip`** e fecha; o mesmo picker abre direto no **`super+shift+semicolon`** (`rofi-launcher.sh emoji`) |
 | **Vídeo** | (no `menu.sh`) | Placeholder `Monitores (em breve)`, nonselectable |
 

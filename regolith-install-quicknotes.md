@@ -118,7 +118,7 @@ Como ler o que importa:
 | browser | o da máquina (`chromium` na referência) | `wm.program.browser` (§8) |
 | notificações | `xfce4-notifyd` | dunst sem tema disputa o nome (§5) |
 | screenshot | `flameshot gui` no `Print` | não existe a UI do GNOME Shell |
-| launchers | rofi | `super+space` janelas (e o **super menu** com `>`/`Ctrl+Tab`; §7.4), `super+r` apps, `super+p` powermenu, `super+shift+;` emoji |
+| launchers | rofi | `super+space` janelas (e o **super menu** com `>`/`Ctrl+Tab`; §7.4), `super+r` apps, `super+p` powermenu, `super+shift+;` emoji, `super+shift+w` wifi |
 | teclado | layouts do **gsettings** | `super+m` cicla; `setxkbmap` é sobrescrito |
 | foco | `focused_inactive` na cor da `unfocused` | o dracula pinta as duas de roxo (§9) |
 
@@ -872,7 +872,8 @@ xdotool key super+m            # o módulo keymap deve trocar de us para de
 # super+Return terminal | super+space janelas (digite > ou Ctrl+Tab = super menu) | super+r apps
 # super+shift+r resize mode (sai com Esc/Enter/super+r) | super+alt+r refresh do look
 # super+p powermenu | Print flameshot | super+Esc trava a tela
-# super+shift+semicolon emoji (direto) | super+space → > → Áudio/Bluetooth/Wifi/Emoji/Vídeo
+# super+shift+semicolon emoji (direto) | super+shift+w wifi (direto)
+# super+space → > → Áudio/Bluetooth/Wifi/Emoji/Vídeo
 # super+comma próximo livre | super+shift+comma manda e fica
 # super+alt+comma manda e acompanha | super+ctrl+m / super+ctrl+a scratchpad
 

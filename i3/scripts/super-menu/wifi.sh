@@ -14,6 +14,10 @@
 # próxima abertura já vir fresca. `Ctrl+Backspace` volta ao menu raiz (quem
 # trata é o menu.sh, pelo ROFI_DATA `wifi:menu:<n>`).
 #
+# Também abre direto pelo `super+shift+w` via `rofi-launcher.sh wifi`; aberto
+# direto (sem o menu.sh) o `Ctrl+Backspace` não tem para onde subir — só `Esc`
+# fecha.
+#
 # Uso: chamado pelo menu.sh (lê ROFI_INFO/ROFI_RETV do ambiente).
 
 FOREGROUND=$(xrescat polybar.foreground '#CACACA' 2>/dev/null)
