@@ -55,6 +55,7 @@ em dois buckets privados: `personal/` e `work/` (a máquina pessoal só tem o `p
 - **Listar os dailies** → `ls`/`glob` em `memory/*/daily/` (o nome do arquivo é a data `YYYY-MM-DD`); pra um dia específico, vá direto no path. Resumo de uma semana = leia os `daily/*.md` do intervalo.
 > - **Listar os watches** → `ls`/`glob` em `memory/*/watches/` (nome do arquivo = slug); filtre por `kind`/`last_checked` com `grep` no frontmatter.
 > - **Buscar conhecimento por tema/repo** → **`grep` no frontmatter** (`tags:`, `description:`, `repos:`, `cards:`) em `memory/*/conhecimento/*.md`; leia **só o arquivo que casar** — e só quando o usuário quiser o conteúdo. Pra um "você tem conhecimento sobre X?", **o `grep` já responde** (não precisa abrir o arquivo).
+> - **"Com quem falar sobre X" / canal, time ou pessoa** → é conhecimento **nosso**, não web: `grep` em `memory/*/conhecimento/*.md` e ler o arquivo que casar **antes** de ir pra docs/GitHub/Discord/web.
 
 ### Hierarquia × memória
 
